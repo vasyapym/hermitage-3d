@@ -6,9 +6,9 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sq-polish-merge · 2026-11-28
-Wave: sq-polish-lane landed (the wave's first of three — the FULL gate rides the LAST merging session, deferred NOT waived); the other two lanes of the wave merge after; the rg-next battery ran on the office box 2026-11-26 (e2e 87/0); st-george second of three (room 4 of 7). The darwin goldens stay parked.
-Lanes: <!-- none open; the wave's two remaining lanes pend their merges (their sessions record them); the template: at integration insert the actual name, branch, phase and matching docs/budget-ledger.md open-row key. -->
+Tree: main @ sg-plate-merge · 2026-11-28
+Wave: sq-polish-lane landed (the wave's first of three) and sg-plate landed (the SECOND — the ornament plate re-drawn + the stage-2 slices: the drawn eagle/relief plates, five licensed chandeliers, glazing bars, the borrowed lm cells, the 2048² flip; the review 8/10); the FULL gate rides the LAST merging session, deferred NOT waived; the rg-next battery ran on the office box 2026-11-26 (e2e 87/0); st-george second of three (room 4 of 7). The darwin goldens stay parked.
+Lanes: <!-- none open on main; the wave's last lane (mg-1812-look) pends its merge (its session records it); the template: at integration insert the actual name, branch, phase and matching docs/budget-ledger.md open-row key. -->
 
 Owed:
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
@@ -27,7 +27,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-11-28 → docs/archive/2026-11-28-sqpolishlane.md (row: sq-polish-lane, the wave's first merge, the FULL gate rides the last) · 2026-11-27 → docs/archive/2026-11-27-teartbdr.md (row: tear-tbdr-lane, merge 084fa56, the FULL gate 87/0 + the review pass) · 2026-11-27 → docs/briefs/ROUNDS.md (row: sg-improve, merge eaa0bff)
+Recent: 2026-11-28 → docs/archive/2026-11-28-sgplate.md (row: sg-plate, the wave's second merge — the ornament plate + the stage-2 slices, the sitting pends) · 2026-11-28 → docs/archive/2026-11-28-sqpolishlane.md (row: sq-polish-lane, the wave's first merge, the FULL gate rides the last) · 2026-11-27 → docs/archive/2026-11-27-teartbdr.md (row: tear-tbdr-lane, merge 084fa56, the FULL gate 87/0 + the review pass)
 
 ## Standing protocol
 
