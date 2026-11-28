@@ -7,7 +7,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 ### Now
 
 Tree: main @ mg-1812-look-merge · 2026-11-28
-Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — deferred NOT waived; the darwin goldens re-baselined by the merge's DEC row.
+Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended.
 Lanes: <!-- none open; the template: at integration insert the actual name, branch, phase and matching docs/budget-ledger.md open-row key. -->
 
 Owed:
