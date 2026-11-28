@@ -129,7 +129,7 @@ describe('chandeliers (S2)', () => {
     expect(eyePlaneBackface([1, 0, 0], sq(18), EYE_PLANE_Y)).toBe(false);
     expect(EYE_PLANE_Y).toBe(law.rail[0].position[1]); // the rail's H0 eye y (11.65)
   });
-  it('relief (and eagle) clearance: every stop sightline to the top edge passes >= 0.25 m under every fixture', () => {
+  it('relief (and eagle) clearance: the stop sightline to the target top clears the fixture centre by >= 0.25 m', () => {
     const topEdge = (id) => {
       const vs = faces(id).flatMap((f) => f.vertices);
       const yTop = Math.max(...vs.map((v) => v[1]));
@@ -145,6 +145,10 @@ describe('chandeliers (S2)', () => {
         }
       }
     }
+    // the review's S6 asked for a per-vertex strengthening; the naive version false-positives
+    // on the ceiling-attached stem tops (they sit ABOVE the sightline by construction — the
+    // fixtures hang DOWN from y 20). The honest obstruction test is the ray-face
+    // intersection against the fixture faces — deferred to the law's next pass (FINDINGS S6).
   });
   it('census: drawn <= 9,000, 5,420 unique, slots [15, 16], provisional, licence AL-SG-2', () => {
     const r = row('chandeliers');

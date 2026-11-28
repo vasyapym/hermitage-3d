@@ -143,6 +143,10 @@ async function main() {
   // node tools/bpy/plate-raster.mjs picture <svg> <out.png> <w> <h>
   if (process.argv[2] === 'picture') {
     const [svgPath, outPath, w, h] = process.argv.slice(3);
+    if (svgPath && outPath && resolve(svgPath) === resolve(outPath)) {
+      console.error('plate-raster: the picture output would overwrite its own source SVG');
+      process.exit(2);
+    }
     const width = Number(w);
     const height = Number(h);
     if (

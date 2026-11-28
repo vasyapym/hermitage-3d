@@ -349,9 +349,11 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
         // branch-relative law as the base above (the review's R3/R4 shape): a lane
         // passes under its own key only, never a foreign row's name.
         const laneKey = head.replace(/-lane$/, '');
+        // the review's S9: ownership is the row's HEAD naming the lane — a foreign row
+        // that merely mentions this lane deep in its text must not pass.
         expect(
-          body.includes(laneKey),
-          `a records line of ${p} carries the lane key: ${body.slice(0, 80)}`,
+          body.slice(0, 80).includes(laneKey),
+          `a records line of ${p} carries the lane key in its head: ${body.slice(0, 80)}`,
         ).toBe(true);
       }
     }

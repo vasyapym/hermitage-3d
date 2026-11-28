@@ -641,8 +641,11 @@ function keyedBoxFaces(id, slot, min, max, keys) {
 // -> visibility 'bake-only', witness null, reason 'eye-plane-backface'. No committed class
 // opts in, so no committed census row moves.
 export function eyePlaneBackface(normal, vertices, eyeY) {
-  if (Math.abs(normal[1]) < 1 - 1e-9) return false;
+  // The shortcut is exact only for FLAT faces: a tilted one (the normal within 1e-9 of
+  // +y/-y) could front the rail where its extended plane does not — require equal vertex
+  // y instead of the normal tolerance (the review's S7; the certificate handles the rest).
   const ys = vertices.map((v) => v[1]);
+  if (Math.max(...ys) - Math.min(...ys) > 1e-9) return false;
   return normal[1] > 0 ? Math.min(...ys) > eyeY : Math.max(...ys) < eyeY;
 }
 
@@ -775,7 +778,7 @@ function chandelier(k, cx) {
   }
   return faces;
   // 1,084 triangles per fixture: stem 8 + foot 2 + rings 416 + spokes 18 + candles 624 +
-  // finial 16 (x6 = 6,504; the ring tops 104 x 6 bake-only -> drawn <= 5,880)
+  // finial 16 (x5 = 5,420; the ring tops 104 x 5 bake-only -> drawn <= 4,900)
 }
 // a square pyramid, open base, apex up; base order q0..q3 chosen so [q_i, q_{i+1}, apex]
 // has the outward normal (verified per side)

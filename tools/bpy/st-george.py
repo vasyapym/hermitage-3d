@@ -423,8 +423,9 @@ def _plate_image(slot):
         hint = 'node tools/bpy/plate-raster.mjs %s' % ORNAMENT_PLATES[slot]
     else:
         src = os.path.join(SCRIPT_DIR, PICTURE_PLATES[slot])
-        hint = 'node tools/bpy/plate-raster.mjs picture %s %s <w> <h>' % (
-            os.path.join(SCRIPT_DIR, slot + '.svg'), src)
+        svg_name = PICTURE_PLATES[slot].replace('.png', '.svg')
+        hint = ('node tools/bpy/plate-raster.mjs picture tools/bpy/%s tools/bpy/%s <w> <h>'
+                ' (the w:h = the drawing\'s own aspect)' % (svg_name, PICTURE_PLATES[slot]))
     if not os.path.exists(src):
         refuse('the ornament plate is missing at %s — run %s' % (src, hint))
     img = bpy.data.images.load(src, check_existing=False)
