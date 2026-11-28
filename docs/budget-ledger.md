@@ -51,6 +51,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 | branch / candidate | what it reserves | status |
 |---|---|---|
 | **mg-block-turn** (PARALLEL, own worktree; branch off main 1bf659c) | military-gallery textures: +50…210 KB against the 2,650,000 cap — the relief to 2,800,000 is the owner's gate G1, asked only with measured bytes; JS +0 (≤ +0.2 K: the HUD transcode line) | opened 2026-11-29; released at the merge or on abandonment |
+| **sg-greatness** (PARALLEL, own worktree; branch off main fd1d451) | st-george textures: the three plates' re-raster + re-encode on measured bytes, ±~60 KB declared at the open — a resolution bump is the creative's ruling and re-declares (the cap 2,400,000, measured 227,466); JS +0 | opened 2026-11-29; released at the merge or on abandonment |
 
 
 
