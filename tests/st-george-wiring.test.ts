@@ -194,7 +194,7 @@ describe('P6 — the manifest mirrors the contract (DEFERRED until the bake land
       expect(createHash('sha256').update(bytes).digest('hex'), row.path).toBe(row.sha256);
     }
     expect(manifest.lightmaps.states).toEqual(['day', 'dusk', 'nightChandeliers']);
-    expect(manifest.lightmaps.res).toBe(1024); // the step-3 shell; 2048 from step 5
+    expect(manifest.lightmaps.res).toBe(2048); // the S4 flip: the final bake's chart
     const intensity = manifest.lightmaps.intensity;
     expect(intensity).not.toBeNull();
     for (const state of ['day', 'dusk', 'nightChandeliers']) {
@@ -243,6 +243,11 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
   // working-tree status pin would be empty. The records rows (ROUNDS.md, budget-ledger.md)
   // joined the allowlist: a PARALLEL lane flips its own records rows on the branch (the
   // records law), the merge lands them.
+  const gitDir = (): string => {
+    const dot = readFileSync(join(ROOT, '.git'), 'utf8').trim();
+    const m = /^gitdir:\s*(.+)$/.exec(dot);
+    return m?.[1] ?? join(ROOT, '.git');
+  };
   const ALLOWED = [
     /^src\/world\/registry\.ts$/,
     /^src\/world\/prefetch\.ts$/,
@@ -257,6 +262,7 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tests\/rooms-registry\.test\.ts$/,
     /^tests\/room-index\.test\.ts$/,
     /^tests\/lightmap-look\.test\.ts$/,
+    /^tests\/st-george\/stage2-pins\.test\.mjs$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,
@@ -316,12 +322,13 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tools\/bake-logs\/st-george/,
     /^public\/assets\/st-george\//,
     /^tests\/st-george-law\.test\.ts$/,
+    /^tests\/st-george\/stage2-pins\.test\.mjs$/,
   ];
   it('every changed or added path is inside the lane’s allowlist', () => {
     const head = headRef();
-    if (head === 'main') {
-      // retired: the merge happened, the integrating authority owns the tree (the fence's
-      // own law) — the lane's cumulative diff is main's history now.
+    if (head === 'main' || existsSync(join(gitDir(), 'MERGE_HEAD'))) {
+      // retired: the merge happened (or is in progress — the integrating session's tree
+      // carries the other lanes' files by the merge itself, the fence's own law).
       return;
     }
     const branchPoint = laneBase();
@@ -365,9 +372,15 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
         if (body === '' || body.startsWith('|---')) continue;
         // the lane TEMPLATE's neutral placeholder is the law-mandated flip's removed side
         if (body.startsWith('Lanes: <!--')) continue;
+        // the lane key is the branch's own name (a '-lane' suffix stripped) — the same
+        // branch-relative law as the base above (the review's R3/R4 shape): a lane
+        // passes under its own key only, never a foreign row's name.
+        const laneKey = head.replace(/-lane$/, '');
+        // the review's S9: ownership is the row's HEAD naming the lane — a foreign row
+        // that merely mentions this lane deep in its text must not pass.
         expect(
-          body.includes('sg-improve'),
-          `a records line of ${p} carries the lane key: ${body.slice(0, 80)}`,
+          body.slice(0, 80).includes(laneKey),
+          `a records line of ${p} carries the lane key in its head: ${body.slice(0, 80)}`,
         ).toBe(true);
       }
     }

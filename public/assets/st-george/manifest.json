@@ -3,44 +3,56 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 6170,
-      "sha256": "e8e5711704a6ff1ec841aeb6d8798af68f73a510fed244476a1c55d674f45347",
+      "bytes": 14720,
+      "sha256": "d223d26d7d51a5f818a50bc9ccdadfb5e8cebe455a4c756c315c1ba324a2e379",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 5263,
-      "sha256": "9d331325aa1094c5a03062b2829057e96b0ee051e64a0ad0c91c775143920893",
+      "bytes": 11806,
+      "sha256": "a00c653a7b043cd6341537199ced0e3511df485fd2e6d6d72d147010aa513dd4",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 5919,
-      "sha256": "a45729b667a42292c3f2b120ab597a2e9a208abf61aedc192d6d79c9c6f83c52",
+      "bytes": 11697,
+      "sha256": "c6b88270a30893c359f7a7305ca46e3ee2c42af57054b5d57390bf19c6d99888",
       "kind": "ktx2"
     },
     {
       "path": "probe/dusk.ktx2",
-      "bytes": 9142,
-      "sha256": "f3d4adfb95f15e15a429491fecc993d5a98b6ed5914667deec4bdb4b65e2c4e3",
+      "bytes": 7244,
+      "sha256": "b77ece058d3605b2d406667e0c963c70f59eb28dc571fdabcbe852911196351c",
       "kind": "ktx2"
     },
     {
       "path": "st-george.glb",
-      "bytes": 151324,
-      "sha256": "e9f29538f08cc85d5ac3c4e7f64002994a62284df32855889bd639294770f614",
+      "bytes": 198460,
+      "sha256": "30d0631d8ceb967d64d985828c53c16dc2903fef75eb61ebba48ddbd930e1d40",
       "kind": "glb"
     },
     {
+      "path": "tex/eagle-plate.ktx2",
+      "bytes": 31459,
+      "sha256": "e926d75391b8cf3c67e5ee4e711e5fbdbc3cff7ffd21e217afdb991ac80d53a8",
+      "kind": "ktx2"
+    },
+    {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 65053,
-      "sha256": "6cbcb88890dbd37b4550765a3edcce5be3a1cc2de1af4b8eb36c15d7d68d7be2",
+      "bytes": 59767,
+      "sha256": "d7b40dd346e2d57aca26e1b6f33d9954941c137cdca6628cee26e3eeb17d5ff7",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 66474,
-      "sha256": "b09d034467380057385dac14368784ed294526759b1f34d400baf715db73f0dd",
+      "bytes": 61119,
+      "sha256": "3087b2608f2b74831ba6d0041fbda6e8c5f81d2aec543888be67353cf06d1160",
+      "kind": "ktx2"
+    },
+    {
+      "path": "tex/relief.ktx2",
+      "bytes": 29654,
+      "sha256": "e62d0430be671cc78f9fe37f9374be6fc835c5451f9bebdadede499552b9c6bd",
       "kind": "ktx2"
     }
   ],
@@ -50,7 +62,7 @@
         "name": "wall-marble",
         "instances": 1,
         "primitives": 1,
-        "triangles": 6
+        "triangles": 1110
       },
       {
         "name": "column-marble",
@@ -122,17 +134,35 @@
         "name": "throne-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 12
+        "triangles": 10
       },
       {
         "name": "relief",
         "instances": 1,
         "primitives": 1,
         "triangles": 2
+      },
+      {
+        "name": "eagle-plate",
+        "instances": 1,
+        "primitives": 1,
+        "triangles": 2
+      },
+      {
+        "name": "chandelier-gilt",
+        "instances": 1,
+        "primitives": 1,
+        "triangles": 820
+      },
+      {
+        "name": "chandelier-flame",
+        "instances": 1,
+        "primitives": 1,
+        "triangles": 856
       }
     ],
-    "trianglesUnique": 27334,
-    "trianglesDrawn": 27334,
+    "trianglesUnique": 30114,
+    "trianglesDrawn": 30114,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
@@ -145,11 +175,11 @@
       "dusk",
       "nightChandeliers"
     ],
-    "res": 1024,
+    "res": 2048,
     "intensity": {
-      "day": 2.3,
-      "dusk": 0.51,
-      "nightChandeliers": 0.15
+      "day": 2.09,
+      "dusk": 0.46,
+      "nightChandeliers": 1.07
     }
   },
   "budget": {

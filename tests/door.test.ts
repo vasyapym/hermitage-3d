@@ -5,10 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DOOR_SWING_MAX_RAD,
+  type DoorBeat,
+  type DoorLeaf,
   doorHeading,
   doorOpen,
   leafYaw,
-  type DoorBeat,
 } from '../src/world/door';
 
 const TANGENT: [number, number, number] = [0.171, 0.0, 0.985]; // the 1812 rail's end tangent
@@ -37,7 +38,11 @@ describe('doorOpen (the leaves answer the beat)', () => {
     progress: 0,
     ...over,
   });
-  const leaf = { airlock: 'throne-airlock', hinge: -1, room: 'military-gallery' };
+  const leaf = {
+    airlock: 'throne-airlock',
+    hinge: -1,
+    room: 'military-gallery',
+  } satisfies DoorLeaf;
 
   it('the FROM room: opens over the depart (smootherstep), holds through the card, closes at exit', () => {
     expect(doorOpen({ beat: beat({ progress: 0 }), leaf, room: 'military-gallery' })).toBe(0);
@@ -46,25 +51,25 @@ describe('doorOpen (the leaves answer the beat)', () => {
     expect(doorOpen({ beat: beat({ phase: 'exit' }), leaf, room: 'military-gallery' })).toBe(0);
   });
   it('the TO room: holds through the card, closes over the arrive, exactly 0 at progress 1', () => {
-    const toLeaf = { ...leaf, room: 'st-george' };
+    const toLeaf = { ...leaf, room: 'st-george' } satisfies DoorLeaf;
     const arrive = beat({ phase: 'arrive' });
     expect(doorOpen({ beat: beat({ phase: 'card' }), leaf: toLeaf, room: 'st-george' })).toBe(1);
     expect(doorOpen({ beat: arrive, leaf: toLeaf, room: 'st-george' })).toBe(1);
-    expect(
-      doorOpen({ beat: { ...arrive, progress: 1 }, leaf: toLeaf, room: 'st-george' }),
-    ).toBe(0);
+    expect(doorOpen({ beat: { ...arrive, progress: 1 }, leaf: toLeaf, room: 'st-george' })).toBe(0);
   });
   it('a cut never moves a leaf (reduced motion rides the transit kind); a foreign airlock stays shut', () => {
+    expect(doorOpen({ beat: beat({ transit: 'cut' }), leaf, room: 'military-gallery' })).toBe(0);
     expect(
-      doorOpen({ beat: beat({ transit: 'cut' }), leaf, room: 'military-gallery' }),
-    ).toBe(0);
-    expect(
-      doorOpen({ beat, leaf: { ...leaf, airlock: 'landing-airlock' }, room: 'military-gallery' }),
+      doorOpen({
+        beat: beat({}),
+        leaf: { ...leaf, airlock: 'landing-airlock' } satisfies DoorLeaf,
+        room: 'military-gallery',
+      }),
     ).toBe(0);
     expect(doorOpen({ beat: null, leaf, room: 'military-gallery' })).toBe(0);
   });
   it('a room outside the beat owns nothing', () => {
-    expect(doorOpen({ beat, leaf, room: 'jordan' })).toBe(0);
+    expect(doorOpen({ beat: beat({}), leaf, room: 'jordan' })).toBe(0);
   });
 });
 

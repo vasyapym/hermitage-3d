@@ -9,7 +9,7 @@ sessions note. The open state lives in docs/STATE.md; the read map points here.
 JS gzip total ≤350,000 (budget.mjs counts EVERY dist/assets/*.js — lazy room chunks included).
 Per-room payload caps from each manifest (≤8,000,000 ceiling); exterior ≤4,000,000; shared basis
 ≤600,000. HUD data-draws ≤250, data-tris ≤1,000,000 asserted by CI smoke; the toolchain draws gate
-counts UNIQUE primitives (naive node draws are info-only). Goldens local-only (ADR-0012); CI smoke
+counts UNIQUE primitives (naive node draws are info-only). Goldens per-platform sets (ADR-0012 amended 2026-11-28: the box keeps its own SwiftShader set by agent-jobs; the Mac set stays the reference); CI smoke
 on SwiftShader asserts contracts, never cadence; device numbers headed only; chromium on macOS
 13.7 via PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=mac14; locator screenshots fail element-stability on
 rAF-canvas — page-level capture with clip, expect timeout 60 s.
