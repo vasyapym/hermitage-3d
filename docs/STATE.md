@@ -8,7 +8,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ mg-1812-look-merge · 2026-11-28
 Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended.
-Lanes: <!-- none open; the template: at integration insert the actual name, branch, phase and matching docs/budget-ledger.md open-row key. -->
+Lanes: mg-block-turn — PARALLEL in its own worktree (~/Documents/hermitage-3d-mg-block-turn), branch mg-block-turn off main 1bf659c; phase: integration step 1 (the instruments' domain reconciliation + the before shoot); ledger: Open reservations/mg-block-turn; merge + the FULL gate ride the owner's signal (2026-11-29)
 
 Owed:
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
