@@ -27,6 +27,17 @@ import {
 // dropped frames' parts are never built, so the gate expects FRAME_COUNT − dropped.
 import { buildLayout } from '../gallery/layout.mjs';
 
+// mg-block-turn (the ruling's LM_OETF law): the 1812 lightmaps store sRGB-ENCODED —
+// stored = srgb_oetf(clip(linear / W_s, 0, 1)), the IEC 61966-2-1 piecewise curve applied in
+// float BEFORE the 8-bit round (the plate writer's law; toktx then ASSIGNS the sRGB OETF —
+// the DFD carries the transfer, never a conversion). The GPU decodes per texel before the
+// bilinear filter, so the blend patch, the weights and whitePoint × gain see the same linear
+// values as before, only finer in the darks — zero shader change. The law's single home is
+// this export (the D1 contract); its two readers are tools/reencode.mjs (the re-encode, the
+// shipped plates) and tools/bake.mjs (the same law, so a future re-bake reproduces the
+// plates). Every sibling without an LM_ENCODE export stays 'linear' byte-for-byte.
+export const LM_ENCODE = { transfer: 'srgb' };
+
 export const ROOM = {
   id: 'military-gallery',
   budget: {

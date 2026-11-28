@@ -107,7 +107,7 @@ function stageDir(room, state, suffix) {
   return path.join(STAGE_ROOT, room, `bake-${STATE_FILE[state]}${suffix}`);
 }
 
-function runBlenderBake(room, state, stage) {
+function runBlenderBake(room, state, stage, lmTransfer) {
   rmSync(stage, { recursive: true, force: true });
   ensureDir(stage);
   const args = [
@@ -125,6 +125,10 @@ function runBlenderBake(room, state, stage) {
     state,
     '--out',
     stage,
+    // The LM_OETF law rides to the plate writer (bake.py's encode_ldr): the sRGB rooms'
+    // LDR plates are sRGB-encoded in float before the 8-bit round. Explicit on every run.
+    '--transfer',
+    lmTransfer,
   ];
   const started = performance.now();
   const stdout = run(BLENDER, args, { capture: true });
@@ -144,8 +148,17 @@ function runBlenderBake(room, state, stage) {
   return { summary, command: `node tools/bake.mjs ${room} ${state}` };
 }
 
-function encodeOutputs(summary, stage, percentileMode) {
+function encodeOutputs(summary, stage, percentileMode, lmTransfer) {
   const flags = TOKTX_GENMIPMAP ? [...TOKTX_LINEAR_FLAGS, '--genmipmap'] : TOKTX_LINEAR_FLAGS;
+  // The LM_OETF law's second reader (mg-block-turn): an sRGB room's lm rows carry the sRGB
+  // OETF ASSIGNMENT (the plate is already sRGB-encoded in float by bake.py's encode_ldr —
+  // assigned, never converted); the probe rows stay LINEAR always — the dusk probe's bytes
+  // and DFD are invariants (the round's untouched-artifact law).
+  const lmFlags = (() => {
+    if (lmTransfer !== 'srgb') return flags;
+    const at = flags.indexOf('--assign_oetf');
+    return [...flags.slice(0, at + 1), 'srgb', ...flags.slice(at + 2)];
+  })();
   const magic = Buffer.from(KTX2_MAGIC);
   const artifacts = [];
   // S4: the probe's subcap ladder (8,000 B; the quality steps 80 -> 72 -> 64 -> 60; the
@@ -188,7 +201,7 @@ function encodeOutputs(summary, stage, percentileMode) {
         `probe ladder: ${rel} landed at qlevel ${landed.q} (${landed.bytes} B <= ${PROBE_CAP})`,
       );
     } else {
-      run('toktx', [...flags, output, input]);
+      run('toktx', [...(file.rel.startsWith('lm/') ? lmFlags : flags), output, input]);
     }
     const bytes = readFileSync(output);
     if (!bytes.subarray(0, magic.length).equals(magic)) {
@@ -491,14 +504,14 @@ function lightmapsRow(descriptor, log, kit) {
   };
 }
 
-function verify(room, states, percentileMode) {
+function verify(room, states, percentileMode, lmTransfer) {
   const passes = [];
   for (const suffix of ['-verify-a', '-verify-b']) {
     const artifacts = [];
     for (const state of states) {
       const stage = stageDir(room, state, suffix);
-      const { summary } = runBlenderBake(room, state, stage);
-      artifacts.push(...encodeOutputs(summary, stage, percentileMode));
+      const { summary } = runBlenderBake(room, state, stage, lmTransfer);
+      artifacts.push(...encodeOutputs(summary, stage, percentileMode, lmTransfer));
     }
     passes.push(new Map(artifacts.map((artifact) => [artifact.rel, artifact.sha256])));
   }
@@ -524,16 +537,20 @@ async function main() {
   const mod = await loadRoom(room);
   const descriptor = mod.ROOM;
   const percentileMode = mod.LM_ENCODE?.mode === 'percentile';
+  // The LM_OETF law (mg-block-turn): the room's gltf module owns the transfer ('srgb' for
+  // military-gallery; every sibling without the export stays 'linear'). One law, two
+  // readers — reencode.mjs (the shipped plates) and this driver (a re-bake reproduces them).
+  const lmTransfer = mod.LM_ENCODE?.transfer === 'srgb' ? 'srgb' : 'linear';
   if (verifyMode) {
-    verify(room, states, percentileMode);
+    verify(room, states, percentileMode, lmTransfer);
     return;
   }
   const blenderVersion = run(BLENDER, ['--version'], { capture: true }).split('\n')[0].trim();
   const log = readLog(room);
   for (const state of states) {
     const stage = stageDir(room, state, '');
-    const result = runBlenderBake(room, state, stage);
-    const artifacts = encodeOutputs(result.summary, stage, percentileMode);
+    const result = runBlenderBake(room, state, stage, lmTransfer);
+    const artifacts = encodeOutputs(result.summary, stage, percentileMode, lmTransfer);
     log.states[state] = record(state, result, artifacts, blenderVersion, mod);
     if (result.summary.seconds > SLOW_BAKE_SECONDS) {
       console.log(`bake: ${state} took ${minutes(result.summary.seconds)} min — see the menu`);

@@ -51,6 +51,16 @@ const main = async () => {
         format: tex.format,
         type: tex.type,
         colorSpace: tex.colorSpace,
+        // The OETF law (mg-block-turn): the code domain the PNG's numbers live in, read
+        // off the texture's own DFD-derived colorSpace — the ground truth, never assumed.
+        // mg-block-turn: the 1812 lm mounts sRGB (the DFD carries it) and the render
+        // round-trips the stored codes back onto the PNG (±1 code of 8-bit rounding);
+        // the linear-stored siblings render the EOTF'd display view — decode before
+        // reading stored codes.
+        codeDomain:
+          tex.colorSpace === 'srgb'
+            ? 'stored codes (the sRGB sample-decode + the output OETF round-trip; read the PNG codes as stored, ±1 code of 8-bit rounding)'
+            : 'display codes (the PNG is the sRGB display view of a linear-stored lm — apply the sRGB EOTF before reading stored codes)',
       };
       return { dataUrl: renderer.domElement.toDataURL('image/png'), info };
     },
@@ -65,6 +75,7 @@ const main = async () => {
   const { writeFileSync } = await import('node:fs');
   writeFileSync(out, png);
   console.log(out, JSON.stringify(dataUrl.info));
+  console.log(`code domain: ${dataUrl.info.codeDomain}`);
   await browser.close();
 };
 

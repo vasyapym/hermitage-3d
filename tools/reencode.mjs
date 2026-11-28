@@ -171,7 +171,9 @@ function fail(message, hint) {
  * When tools/gltf/<room>.mjs exports LM_ENCODE with transfer 'srgb', the lm encode runs
  * the sRGB branch (stored = srgb_oetf(clip(rgb / W_s, 0, 1)); toktx assigns the sRGB
  * OETF — never converts). Rooms without LM_ENCODE keep the committed linear path
- * byte-for-byte. */
+ * byte-for-byte. mg-block-turn (the ruling's LM_OETF room law): 'military-gallery' =
+ * 'srgb' (both charts); EVERY SIBLING stays 'linear' — the law's single home is the gltf
+ * module's LM_ENCODE.transfer, and this driver and tools/bake.mjs are its only readers. */
 async function lmEncodeOf(room) {
   const file = join(HERE, 'gltf', `${room}.mjs`);
   const mod = await import(pathToFileURL(file).href);
@@ -304,11 +306,36 @@ const TOKTX_FLAGS_KIT = [
   'bt709',
 ];
 
+// mg-block-turn variant B (the A/B procedure's measurement arm): the strict env switch,
+// OFF by default — unset/'' runs variant A byte-for-byte; '1' arms the RDO-off flags in
+// toktxFlagsFor; anything else fails loud (the jordan FIXTURE_FORM env law). A typo such
+// as 'variant-b' must never silently masquerade as variant A.
+const VARIANT_B = (() => {
+  const raw = process.env.ZIMNY_LM_VARIANT_B ?? '';
+  if (raw === '') return false;
+  if (raw === '1') return true;
+  return fail(
+    `ZIMNY_LM_VARIANT_B ${JSON.stringify(raw)} is neither unset (variant A) nor '1' (variant B)`,
+  );
+})();
+
 function toktxFlagsFor(transfer, chart) {
   const base = chart === 'kit' ? TOKTX_FLAGS_KIT : TOKTX_FLAGS;
-  if (transfer !== 'srgb') return base;
-  const at = base.indexOf('--assign_oetf');
-  return [...base.slice(0, at + 1), 'srgb', ...base.slice(at + 2)];
+  let flags = base;
+  if (transfer === 'srgb') {
+    // The OETF is ASSIGNED, never converted: the plate is already sRGB-encoded in float.
+    const at = base.indexOf('--assign_oetf');
+    flags = [...base.slice(0, at + 1), 'srgb', ...base.slice(at + 2)];
+    if (VARIANT_B && chart === 'arch') {
+      // mg-block-turn variant B (the A/B procedure): sRGB + the endpoint/selector RDO OFF —
+      // the endpoint RDO merges near-equal endpoints on smooth charts (a terrace-maker).
+      // The ARCHITECTURE chart of the sRGB rooms only (structurally '1812 only': the kit
+      // stays variant A, and every sibling is linear). Spellings confirmed on the pinned
+      // toktx v4.4.2 (both flags in its --help). Never the default until ruled.
+      flags = [...flags, '--no_endpoint_rdo', '--no_selector_rdo'];
+    }
+  }
+  return flags;
 }
 
 function reencodeChart(room, state, chart, whitePoint, work, transfer) {

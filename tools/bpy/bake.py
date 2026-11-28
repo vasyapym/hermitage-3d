@@ -581,6 +581,13 @@ def parse_args():
     parser.add_argument('--dump-layout', action='store_true', dest='dump_layout',
                         help='write lm/layout.json: per representative datablock, per face '
                              'lm cell + world corners + normal (the census input)')
+    # The LM_OETF law (mg-block-turn): the driver passes the room's transfer; the default
+    # 'linear' stores the committed form byte-for-byte. 'srgb' makes encode_ldr apply the
+    # float OETF (stored = srgb_oetf(clip(rgb / W, 0, 1)), IEC 61966-2-1) BEFORE the 8-bit
+    # round — the same law tools/reencode-encode.py reads; the toktx side assigns the sRGB
+    # OETF (never converts).
+    parser.add_argument('--transfer', choices=('linear', 'srgb'), default='linear',
+                        help='the lm LDR plate transfer (the room law via bake.mjs)')
     parser.add_argument('out_positional', nargs='?')
     args = parser.parse_args(argv)
     out = args.out or args.out_positional
@@ -1475,8 +1482,11 @@ def render_probe(scene, exr_path):
     return bpy.data.images.load(str(exr_path))
 
 
-def encode_ldr(source, white_point, name, png_path):
+def encode_ldr(source, white_point, name, png_path, transfer='linear'):
     # encoded = clamp(linear / whitePoint, 0, 1), saved as Non-Color (linear) 8-bit PNG.
+    # The LM_OETF law (mg-block-turn): with transfer 'srgb' the per-texel encode becomes
+    # stored = srgb_oetf(clip(rgb / W, 0, 1)) — the float OETF BEFORE the 8-bit round
+    # (mirrors tools/reencode-encode.py's D1 branch verbatim; toktx then ASSIGNS srgb).
     width, height = source.size
     channels = source.channels
     linear = np.empty(width * height * channels, dtype=np.float32)
@@ -1487,6 +1497,12 @@ def encode_ldr(source, white_point, name, png_path):
     ldr = bpy.data.images.new(name, width, height, alpha=False, float_buffer=False, is_data=True)
     encoded = np.ones((width * height, ldr.channels), dtype=np.float32)
     encoded[:, :3] = np.clip(rgb / white_point, 0.0, 1.0)
+    if transfer == 'srgb':
+        encoded[:, :3] = np.where(
+            encoded[:, :3] <= 0.0031308,
+            12.92 * encoded[:, :3],
+            1.055 * encoded[:, :3] ** (1.0 / 2.4) - 0.055,
+        )
     ldr.pixels.foreach_set(encoded.ravel())
     ldr.filepath_raw = str(png_path)
     ldr.file_format = 'PNG'
@@ -2048,7 +2064,8 @@ def main():
                 arch_row = row
             continue
         peak, clipped = encode_ldr(
-            denoised, white_point, 'ZIMNY_LM_LDR', lm_dir / f'{prefix}{file_state}.png')
+            denoised, white_point, 'ZIMNY_LM_LDR', lm_dir / f'{prefix}{file_state}.png',
+            transfer=opts.transfer)
         rel = f'lm/{prefix}{file_state}.png'
         files.append((rel, lm_dir / f'{prefix}{file_state}.png'))
         row = {'clippedFraction': round(clipped, 4),
@@ -2075,8 +2092,8 @@ def main():
         probe_image = render_probe(scene, probe_dir / 'dusk.exr')
         probe_png = probe_dir / 'dusk.png'
         probe_peak, probe_clipped = encode_ldr(
-            probe_image, PROBE_WHITE_POINT, 'ZIMNY_PROBE_LDR', probe_png
-        )
+            probe_image, PROBE_WHITE_POINT, 'ZIMNY_PROBE_LDR', probe_png,
+            transfer='linear')  # the probe's bytes + DFD are invariants — never the room law
         files.append(('probe/dusk.png', probe_png))
         probe = {
             'clippedFraction': round(probe_clipped, 4),
