@@ -3,38 +3,38 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 140583,
-      "sha256": "d2147353a5c53e9ffa77d5e02b5db97bbb9638384e79c51f051e1aaa5857d2f4",
+      "bytes": 169721,
+      "sha256": "def3f9c1afb66bfb6b7cdf74f64c3b8b6b87f16b662e4061c1b98a9297e77328",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 115842,
-      "sha256": "896af9993c860dda66593f1a6f00183c41e2425c70f87fbf045c7707e0257659",
+      "bytes": 377426,
+      "sha256": "2691ae9e1ae1fc84f43ae0b6ee08e3109c7beb44f8065d5cad2e4e79d70144bf",
       "kind": "ktx2"
     },
     {
       "path": "lm/kit-day.ktx2",
-      "bytes": 24877,
-      "sha256": "878ff1f71d6c1e5ef71d6821f85b59292c53fad3666b5c9cdd1d4ccc5da28903",
+      "bytes": 24787,
+      "sha256": "e6e977f89787fc0a67e7af70b3db6f18dc210498c329c1a6496b392fbed0b29d",
       "kind": "ktx2"
     },
     {
       "path": "lm/kit-dusk.ktx2",
-      "bytes": 18833,
-      "sha256": "44b37db7eb361936fa94b7bb2b3f0d08b03d572a4a56fcb056fb87a7347e45ab",
+      "bytes": 78928,
+      "sha256": "9bc35633db9d663f35e1ad72f4557bc8b0be62086612a244b650d873b7f39dc5",
       "kind": "ktx2"
     },
     {
       "path": "lm/kit-night.ktx2",
-      "bytes": 66324,
-      "sha256": "931e7dfb61babd82a3483f0fa3b26b041c385e91bf18a2d4eafadff40a97ce2c",
+      "bytes": 66504,
+      "sha256": "ecbb7058ebdf46e0a3492a80724a77d00c8eade523ae3ea322a08f9284349e60",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 187060,
-      "sha256": "4c76d1fcbbda495dfe860bcea4fdbfa7cdbddf8a8d1fb87fb03330ef9c823b15",
+      "bytes": 275057,
+      "sha256": "ff8dc04d8c5ac40bcb0489eae9187a7f89263a83356d643f69e30fc4df98c5d5",
       "kind": "ktx2"
     },
     {
