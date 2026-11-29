@@ -42,3 +42,9 @@ never re-shot). The 1812 goldens re-baseline is the mg-block-turn lane's declare
 The sitting: the vault `03-2_projects/hermitage-3d-2026-11-29-sg-greatness/sitting/` (the
 shipped / iteration-1 / iteration-2 rasters per plate, served locally). The merge to main rides
 the owner's word; the full gate (if asked) rides the owner's ADR-0012 split.
+
+Merged 2026-11-29: the no-ff 71273c5, FIRST of three (the FULL gate rides the LAST merging
+session). The sitting verdict on the merged look: «getting better but they are not it. it seems
+raw to me. like a child's drawing. i want more on a refined side, even with some kind of a
+sophisticated taste» — the next round continues the refinement on this room (the owner's words;
+the refinement direction is the creative's to rule). The reservation released at the merge.
