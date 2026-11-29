@@ -27,6 +27,17 @@ import {
 // dropped frames' parts are never built, so the gate expects FRAME_COUNT − dropped.
 import { buildLayout } from '../gallery/layout.mjs';
 
+// mg-block-turn (the ruling's LM_OETF law): the 1812 lightmaps store sRGB-ENCODED —
+// stored = srgb_oetf(clip(linear / W_s, 0, 1)), the IEC 61966-2-1 piecewise curve applied in
+// float BEFORE the 8-bit round (the plate writer's law; toktx then ASSIGNS the sRGB OETF —
+// the DFD carries the transfer, never a conversion). The GPU decodes per texel before the
+// bilinear filter, so the blend patch, the weights and whitePoint × gain see the same linear
+// values as before, only finer in the darks — zero shader change. The law's single home is
+// this export (the D1 contract); its two readers are tools/reencode.mjs (the re-encode, the
+// shipped plates) and tools/bake.mjs (the same law, so a future re-bake reproduces the
+// plates). Every sibling without an LM_ENCODE export stays 'linear' byte-for-byte.
+export const LM_ENCODE = { transfer: 'srgb' };
+
 export const ROOM = {
   id: 'military-gallery',
   budget: {
@@ -36,7 +47,10 @@ export const ROOM = {
     // plan estimate; the lit room measured 1,131,373 B of ktx2. Raised again 1_200_000 ->
     // 2_650_000 for atlas v2 (the 3072² portrait atlas, ≤ 1.9 M fence + the measured
     // 712,391 B of the other ktx2): third figure, atlas v2, owner ruling 2026-11-01.
-    textureBytesMax: 2_650_000,
+    // Raised again 2_650_000 -> 2_800_000 for the lm sRGB reencode (the LM_OETF law,
+    // mg-block-turn): measured 2,719,072 B, the fence P ≤ 4/255 PASS — the owner's
+    // G1 grant 2026-11-29.
+    textureBytesMax: 2_800_000,
     payloadBytesMax: 4_000_000,
   },
   // R4's bake filled the row: the three states at the arch/kit split (DEC-027; the kit's

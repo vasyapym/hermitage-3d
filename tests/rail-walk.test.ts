@@ -5,9 +5,10 @@
 // Date.now, no randomness — the walk's phase math is closed form, so per-row pins are exact.
 //
 // Closed forms used (per the ruling): v_c = 1/1500 k/ms; accel from rest covers 0.14 gap in
-// 420 ms; the brake horizon is d_b = v·350 ms; a brake lands in T = 2r/v; position from rest
-// at 300 ms ≈ 0.066 gap (4× the old smootherstep law's 0.0164); one isolated tap lands on
-// the next stop in ≈ 2060 ms (420 accel + 940 cruise + 700 brake).
+// 420 ms; the brake horizon is d_b = v·600 ms (mg-block-turn: the brake 700 → 1200, was
+// v·350); a brake lands in T = 2r/v; position from rest at 300 ms ≈ 0.066 gap (4× the old
+// smootherstep law's 0.0164); one isolated tap lands on the next stop in ≈ 2310 ms (420
+// accel + 690 cruise + 1200 brake).
 import { describe, expect, it } from 'vitest';
 import {
   advance,
@@ -92,7 +93,7 @@ describe('the declared pacing constants (the walk law’s own exports)', () => {
   it('pins the six declared values and the gaze lag, once', () => {
     expect(WALK_CRUISE_MS).toBe(1500);
     expect(WALK_ACCEL_MS).toBe(420);
-    expect(WALK_BRAKE_MS).toBe(700);
+    expect(WALK_BRAKE_MS).toBe(1200);
     expect(WALK_LEASE_MS).toBe(600);
     expect(WALK_HOLD_MS).toBe(300);
     expect(REDUCED_DWELL_MS).toBe(600);
@@ -160,7 +161,7 @@ describe('law A: presses within the lease window are one walk (idempotency)', ()
     expect(last?.u).toBe(stopParameter(LINE, 1));
     expect(moving(last ?? restingAt(0))).toBe(false);
   });
-  it('one isolated tap lands on the next stop in ≈2060 ms, exactly on the parameter', () => {
+  it('one isolated tap lands on the next stop in ≈2310 ms, exactly on the parameter', () => {
     let state = walkRelease(walkPress(LINE, restingAt(0), 1, false, false).state, 1);
     state = advance(LINE, state, 80); // the tap's flight
     state = walkRelease(state, 1);
@@ -172,7 +173,9 @@ describe('law A: presses within the lease window are one walk (idempotency)', ()
     }
     expect(state.walk).toBeNull();
     expect(state.u).toBe(stopParameter(LINE, 1));
-    expect(Math.abs(total - 2060)).toBeLessThanOrEqual(FRAME * 2);
+    // mg-block-turn: the brake 700 → 1200 — the closed form 420 accel + 690 cruise + 1200
+    // brake (the brake enters at r = v·600 = 0.4 gap); the measured ≈ 2313 (the frame grid).
+    expect(Math.abs(total - 2310)).toBeLessThanOrEqual(FRAME * 2);
   });
 });
 
@@ -221,9 +224,10 @@ describe('law B: the pace never multiplies (the bound, monotony, one crossing pe
 });
 
 describe('law C: a hold release sweeps the gap into an exact stop landing', () => {
-  // Release times across the first gap — inside the brake horizon (r < v·350 = 0.2333 gap,
-  // releases 1360..1709) and just before the stop's crossing (1709). Releases past the
-  // crossing (1900+) lawfully aim at the NEXT stop instead — asserted by the same math.
+  // Release times across the first gap — inside the brake horizon (r < v·600 = 0.4 gap,
+  // releases 1360..1709 and earlier now too) and just before the stop's crossing (1709).
+  // Releases past the crossing (1900+) lawfully aim at the NEXT stop instead — asserted by
+  // the same math.
   for (const releasedAt of [300, 420, 700, 1000, 1360, 1500, 1700, 1709, 1900, 2050]) {
     it(`release at ${releasedAt} ms lands exactly on the walk's next stop, never beyond`, () => {
       // A held press for `releasedAt` ms (≥ the hold bar, so the intent ends at the lift);
@@ -347,7 +351,7 @@ describe('law E: the tap cadence (lease refills vs brake entries)', () => {
     expect(second.u).toBe(stopParameter(STAIR, 2));
   });
   it('spacing over a leg: each tap rests at its own stop (intermittent rest per tap)', () => {
-    // One tap walks and rests at its stop (≈2060 ms); a second tap timed after that rest
+    // One tap walks and rests at its stop (≈2310 ms); a second tap timed after that rest
     // starts its own leg with its own brake. The honest cadence: a rest per tap.
     let state = walkRelease(walkPress(STAIR, restingAt(0), 1, false, false).state, 1);
     state = advance(STAIR, state, 80);
@@ -555,12 +559,13 @@ describe('law J: the pure housekeeping', () => {
 });
 
 describe('Sol stage-1 dispositions (the pre-gate review; rows 1–6 fixes are pinned here)', () => {
-  it('Sol R1: a held tap dies from its PRESS — the brake enters ≈1338 ms, not the old 1588', () => {
+  it('Sol R1: a held tap dies from its PRESS — the brake enters ≈1133 ms (mg-block-turn: was ≈1338 at the 700 brake)', () => {
     // Tap at 0 held 250 ms then released: the lease = 600 − 250 (press-relative). Mid-cruise
-    // at the death (600 absolute): k ≈ 0.275 (r ≈ 0.725 > the horizon) — cruising on with
-    // dead intent until r ≤ 0.2333 at ≈ 738 ms later, so the brake enters ≈ 1338 absolute.
-    // The retired release-relative law died at 850 and would brake ≈ 1588 — this row pins
-    // the corrected semantics.
+    // at the death (600 absolute): k ≈ 0.26 (r ≈ 0.74 > the horizon) — cruising on with
+    // dead intent until r ≤ v·600 = 0.4 gap at ≈ 510 ms later, so the brake enters ≈ 1110
+    // closed, observed ≈ 1133 on the frame grid (mg-block-turn: the brake 700 → 1200 widened
+    // the horizon v·350 = 0.2333 → v·600 = 0.4 gap; the old row pinned 1338 at the 0.2333
+    // horizon — the retired release-relative law died at 850 and would brake ≈ 1588).
     let state = walkPress(LINE, restingAt(0), 1, false, false).state;
     state = advance(LINE, state, 250);
     state = walkRelease(state, 1);
@@ -575,7 +580,7 @@ describe('Sol stage-1 dispositions (the pre-gate review; rows 1–6 fixes are pi
     expect(state.walk).toBeNull();
     expect(state.u).toBe(stopParameter(LINE, 1));
     expect(brakeAt).toBeGreaterThan(0);
-    expect(Math.abs(brakeAt - 1338)).toBeLessThanOrEqual(FRAME * 3);
+    expect(Math.abs(brakeAt - 1133)).toBeLessThanOrEqual(FRAME * 3);
   });
 
   it('Sol R2: a repeat during a live hard-end brake leaves the trajectory untouched', () => {

@@ -49,9 +49,9 @@ const LUMINANCE_BAND_TOLERANCE = 0.15;
  * below prints the measured value to fill in.
  */
 const MEAN_LUMINANCE_1812: Readonly<Record<Light, number | null>> = {
-  day: 0.024122, // B10 re-record: the ×1.15 light + the upright hang (+8.5 % over the R4c close)
-  dusk: 0.012935, // B10 re-record (+3.8 % over R4c — the env-heavy dusk lifted least)
-  night: 0.022228, // B10 re-record (+9.3 % over R4c)
+  day: 0.026029, // mg-block-turn re-record: the sRGB-encoded lm, the Mac set (+7.9 % over the B10 pin)
+  dusk: 0.057792, // mg-block-turn re-record: the DEC-059 regenerated baseline's band heals (the wave's 0.012935 pin was never re-recorded)
+  night: 0.023487, // mg-block-turn re-record: the sRGB-encoded lm, the Mac set (+5.7 % over the B10 pin)
 };
 
 /** The first (sorted) baseline whose name starts with golden-1812-<light> — project suffixes vary. */

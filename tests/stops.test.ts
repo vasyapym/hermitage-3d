@@ -396,15 +396,15 @@ describe('jordan stop-gaze swings (the 2026-11-23 plafond arrival: CHANDELIER_CR
   }
 });
 
-describe('1812 stop-gaze swings (R18-ux D5: the axial dolly)', () => {
+describe('1812 stop-gaze swings (mg-block-turn: the pre-distributed turn, re-shaded to the owner\u2019s literal 15/15/55 — the dolly locked on M0–M1 only)', () => {
   it('walks M0 → M4 with the five-stop count unchanged', () => {
     expect(GALLERY_1812.rail.stops.map((s) => s.id)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4']);
   });
   for (const [n, measured, expected] of [
-    ...swingRows(GALLERY_1812.rail, 'M0', 'M1', 0.5), // the §8 quote «0°» — the 3D 0.48°
-    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 0.9),
-    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 3.1),
-    ...swingRows(GALLERY_1812.rail, 'M3', 'M4', 89.9), // mg-1812-look DECISION-1: the door square-on east (the §8 quote «≈52°» rode the corner run)
+    ...swingRows(GALLERY_1812.rail, 'M0', 'M1', 0.5), // the §8 quote «0°» — the 3D 0.48° (the locked dolly's first leg, M0–M1 only now)
+    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 13.7), // mg-block-turn re-shade: the 3D 13.68° (the owner's literal 15 %) — the split's share 1/3
+    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 13.5), // mg-block-turn re-shade: the 3D 13.50° (the owner's literal 15 %) — the split's share 2/3
+    ...swingRows(GALLERY_1812.rail, 'M3', 'M4', 63.0), // mg-block-turn re-shade: the 3D 63.00° — the split's share 55 %; the last click keeps ~63°, not 90 (the door parallax 13.5°/m in the last metre stays DECISION-1's design)
   ]) {
     it(`${n}: swing ≈ ${expected}° within one glide`, () => {
       expect(measured, n).toBeCloseTo(expected, 1);

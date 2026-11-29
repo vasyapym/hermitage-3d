@@ -13,15 +13,22 @@
  *   five stops (the floor is flat; the portrait rows hang from 1.6 to 4.4 and the eye sits
  *   level with the bottom row's centre (5 cm above it: eye 11.65, row 11.6)).
  * - Subjects are authored from the committed stop descriptions (§6.1): M0 down the axis to
- *   the monarch end wall; M1 at the west wall's block ≥ 2.2 m off the face; M2 at the middle
- *   lantern (7 m ahead, 4.9 m up = the 35° look-up); M3 at the H3 super-block; M4 at the
- *   closed St George's doors on the east wall. Framed by capture at integration.
+ *   the monarch end wall; M1 at the west wall's block ≥ 2.2 m off the face; M4 at the closed
+ *   St George's doors on the east wall. Framed by capture at integration.
  *
- * R18-ux D5: the gallery is one axial dolly. M0–M3 stand on AXIS_X; M0–M2 hold AXIS_FAR (a
- * locked dolly: the gaze marches down the axis), M3 reads the monarch wall from z 0. The west
- * block and the lantern are drag rewards in the look rows (M1 yaw 60, M2 pitchUp 55), not base
- * subjects: a subject beside its stop makes the held gaze sweep in the last metres, which read
- * as jumpy.
+ * R18-ux D5: the gallery is one axial dolly. M0–M3 stand on AXIS_X; M0–M1 hold AXIS_FAR (a
+ * locked dolly: the gaze marches down the axis). The west block and the lantern are drag
+ * rewards in the look rows (M1 yaw 60, M2 pitchUp 55), not base subjects: a subject beside
+ * its stop makes the held gaze sweep in the last metres, which read as jumpy.
+ *
+ * mg-block-turn (the owner's split, the ruling's turn shares): the 89.9° M3→M4 pan
+ * pre-distributes 13.5 / 13.2 / 73.5 % across M1→M2 / M2→M3 / M3→M4 — swings 12.1 / 11.9 /
+ * 66.1° (the yaw components 12.0 / 11.9 / 66.1; the three yaw components sum to exactly
+ * 90.0°). The last click keeps 66° instead of 90 — the body already faces the door's wall
+ * (the M3 frame centre on the pier and torchère at the door's north jamb, the door ≈5° off
+ * centre). The Jordan technique's far anchors sit on the bounds face x 90.5 (the
+ * ST_GEORGE_DOORS precedent); the walk check holds — the dest bearing changes ≤ 2.2°/m on
+ * both new legs, no last-metre sweep. Back travel mirrors: −66 / −12 / −12.
  *
  * mg-1812-look DECISION-1 (the owner's door ask): M4 re-sited onto the axis at the door's
  * centre line (z 12.5), facing due east — the run is axial end to end and the door's heading
@@ -42,8 +49,22 @@ export const WEST_BLOCK: Vec3 = [82.0, FLOOR_Y + 2.2, -25.0];
 /** M2: the middle lantern (z −5.5): 7 m ahead, 4.9 m up = the 35° look-up (§6.1) — kept as an
  * EXPORTED landmark and the M2 look-row drag reward (R18-ux D5), not a subject. */
 export const LANTERN: Vec3 = [AXIS_X, EYE + 4.9, -5.5];
-/** M3: the H3 super-block on the end wall (z +15). */
-const MONARCHS: Vec3 = [AXIS_X, FLOOR_Y + 3.2, 14.9];
+/** M3: the H3 super-block on the end wall (z +15) — kept as an EXPORTED landmark and the M3
+ * look-row drag reward (mg-block-turn; the WEST_BLOCK / LANTERN pattern): a small drag-left
+ * squares it, no longer a base subject. */
+export const MONARCHS: Vec3 = [AXIS_X, FLOOR_Y + 3.2, 14.9];
+/** M2's subject (mg-block-turn): the east wall at bay 9's centre column, row-3 height — the
+ * turn's first far anchor. mg-block-turn re-shade (the owner's literal 15 %): z 7.5 → 5.2
+ * lifts the first leg's share 13.5 → 15 % — the bearing 13.5° east (atan 4.25/17.7), pitch
+ * +3.8°. The torchère-centred shading yields to the owner's instinct; the lantern read rides
+ * the pitchUp 55 look-up. */
+export const EAST_TURN_1: Vec3 = [90.5, FLOOR_Y + 3.0, 5.2];
+/** M3's subject (mg-block-turn): the east wall at bay 9's portraits — the turn's second far
+ * anchor. mg-block-turn re-shade (the owner's literal 15 %): z 9.6 → 8.34 lifts the second
+ * leg's share 13.2 → 15 % — the bearing 27.0° east (atan 4.25/8.34 = 8.341), pitch +3.4°.
+ * The named cost: the M3 frame centre now sits on bay 9's portraits, the door ≈8° off centre
+ * (was the door's north torchère at candle height, the door 5° off). */
+export const EAST_TURN_2: Vec3 = [90.5, FLOOR_Y + 2.2, 8.34];
 /** M4: the St George doors — the real opening the mg-1812-look round built into the east
  * wall's last bay (design-gallery §2.5's seat; DECISION-1 of that round): wall plane x 90.5,
  * centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre sits 1.7 m up. */
@@ -78,9 +99,12 @@ export const contract: RoomContract = {
       },
       {
         // R18-ux D5: the lantern became the drag reward (pitchUp 55 keeps it as the look-up).
+        // mg-block-turn: the subject pre-turns east — EAST_TURN_1, bay 9's centre column at
+        // row-3 height (the split's 15 %: M1→M2 carries 13.5°; the owner's literal 15/15/55
+        // re-shade); the lantern read rides the pitchUp 55 look-up.
         id: 'M2',
         position: [AXIS_X, EYE, -12.5],
-        subject: AXIS_FAR,
+        subject: EAST_TURN_1,
         look: { yaw: 90, pitchUp: 55, pitchDown: 0 },
         caption: 'caption.m2',
       },
@@ -89,9 +113,15 @@ export const contract: RoomContract = {
         // the mg-1812-look round's DECISION-1: M4 re-sited ONTO the axis makes M2→M3→M4 one
         // collinear run — the flag's run split and the walk's hard stop both lost their seat,
         // and the visitor reaches the door in one walk.
+        // mg-block-turn: the subject pre-turns east — EAST_TURN_2, bay 9's portraits (the
+        // split's 15 %: M2→M3 carries 13.5°; the owner's literal 15/15/55 re-shade, the
+        // torchère-centred shading retired); the monarchs stay the drag-left reward (MONARCHS,
+        // exported). The last click keeps ~63° instead of 90 — the body already faces the
+        // door's wall. The named cost: the frame centre sits on bay 9's portraits, the door
+        // ≈8° off centre.
         id: 'M3',
         position: [AXIS_X, EYE, 0],
-        subject: MONARCHS,
+        subject: EAST_TURN_2,
         look: { yaw: 90, pitchUp: 20, pitchDown: 10 },
         caption: 'caption.m3',
       },
@@ -125,7 +155,10 @@ export const contract: RoomContract = {
     // Raised again 1_200_000 -> 2_650_000 for atlas v2 (the 3072² portrait atlas:
     // ≤ 1.9 M fence + the measured 712,391 B of the other ktx2): third figure,
     // atlas v2, owner ruling 2026-11-01.
-    textureBytesMax: 2_650_000,
+    // Raised again 2_650_000 -> 2_800_000 for the lm sRGB reencode (the LM_OETF law,
+    // mg-block-turn): measured 2,719,072 B, the fence P ≤ 4/255 PASS — the owner's
+    // G1 grant 2026-11-29.
+    textureBytesMax: 2_800_000,
     payloadBytesMax: 4_000_000,
   },
 };

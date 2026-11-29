@@ -183,7 +183,13 @@ export type SeedResult = Readonly<{ state: RailState; source: SeedSource }>;
  * cruise-runs the stop gaps. */
 export const WALK_CRUISE_MS = 1500; // ms per stop gap at cruise — the sustained walking pace
 export const WALK_ACCEL_MS = 420; // the rest → cruise ramp; covers 0.14 gap from rest
-export const WALK_BRAKE_MS = 700; // the cruise → rest ramp; an early brake uses T = 2r/v (≤ this)
+export const WALK_BRAKE_MS = 1200; // the cruise → rest ramp; an early brake uses T = 2r/v (≤ this)
+// mg-block-turn (the owner's slide fix, the feel-tune class): 700 → 1200 — the deceleration
+// starts earlier (the brake horizon widens to v·600 = 0.4 gap), so the post-turn arrive tail
+// READS as braking, not sliding. GLOBAL: every leg's arrival softens (the owner's accepted
+// trade). The 1812's slide-read is partly the room's long legs at a global pace tuned for
+// shorter gaps (the jordan's reference legs run 3.0–4.3 m/s at the same 1500 ms/gap, the
+// 1812's 8.3) — a per-room pace dial is the named bend NOT taken now.
 export const WALK_LEASE_MS = 600; // a tap's intent grace — taps ≤ this far apart never brake
 export const WALK_HOLD_MS = 300; // held duration at release that a HOLD needs (intent ends now)
 export const REDUCED_DWELL_MS = 600; // the reduced-motion cut cooldown (one cut ≈ 1.7/s)

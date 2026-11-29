@@ -153,7 +153,7 @@ const main = async () => {
       console.log(` ${region.name} (${region.crop})`);
       for (const [label, s] of Object.entries(region.stats)) {
         console.log(
-          `   ${label}: mean ${s.mean} p10 ${s.p10} p90 ${s.p90} | tone-runs p50 ${s.runP50}px p90 ${s.runP90}px | AC peaks(lag,r): ${JSON.stringify(s.acTop)}`,
+          `   ${label}: mean ${s.mean} p10 ${s.p10} p90 ${s.p90} | tone-runs p50 ${s.runP50}px p90 ${s.runP90}px | AC peaks(lag,r): ${JSON.stringify(s.acTop)} | domain: screen display codes 0–255 (the det rig capture, post-tonemap)`,
         );
       }
     }
