@@ -6,9 +6,9 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sq-night-law-merge · 2026-11-29
-Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended. The CURRENT wave: sg-greatness-merge (the plates' art pass, the FIRST of three — the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next») and mg-block-turn-merge (the SECOND — the sitting: «good», then after the slide fix «ok i guess this is fine. maybe i'll fix it later») and sq-night-law-merge (the THIRD/LAST — the S0b round-two slide 34.6° + the square's night light law: the Moon by ephemeris, the mesopic fill, the luminous white night; the desktop sitting «not so apparent but it looks good for desktop»); the FULL gate = THIS LAST merging session's battery — files to the office box.
-Lanes: none open — the wave's three filed, all merged
+Tree: main @ mg-approach-split-merge · 2026-11-29
+Wave: the wave's three merged (sg-greatness — the FIRST, the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next»; mg-block-turn — the SECOND, the sitting «good» then after the slide fix «ok i guess this is fine. maybe i'll fix it later»; sq-night-law — the THIRD/LAST, the desktop sitting «not so apparent but it looks good for desktop» — the FULL gate moved to the second session per the owner's word) + the second session's own round merged after them (mg-approach-split — the two-click door approach + the B9d settle, the M3b/caption.m3b draft pending the sitting word); the FULL GATE = THIS session's battery, IN FLIGHT on the box: the job mg-approach-fullgate, filed d376f1b (the chromium battery + the box's win32 golden set per ADR-0012 amended) — the verdict lands in this file on the return.
+Lanes: none open — the wave's three filed, all merged; the second session's own round merged
 
 Owed:
 - 1812 last-click slide residue — closes when: the owner re-rules after live use (the owner: «maybe i'll fix it later») → docs/archive/2026-11-29-mgblockturn.md
@@ -30,7 +30,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge — the lm sRGB + the turn split + the slide fix) · 2026-11-29 → docs/archive/2026-11-29-sggreatness.md (row: sg-greatness, the wave's first merge) · 2026-11-28 → docs/archive/2026-11-28-mg1812look.md (row: mg-1812-look, the prior wave's last merge)
+Recent: 2026-11-29 → docs/archive/2026-11-29-mgapproachsplit.md (row: mg-approach-split, the second session's own round — the two clicks + the settle) · 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge) · 2026-11-29 → docs/archive/2026-11-29-sggreatness.md (row: sg-greatness, the wave's first merge)
 
 ## Standing protocol
 
