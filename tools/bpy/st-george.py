@@ -402,9 +402,15 @@ PLATE_SPAN = 2.0    # the albedo UV spans [0, 2] on both axes (the mirror law)
 # [S1 commit] the picture plates — ONE full drawing per face, NOT the mirror law: the albedo UV maps the face's own
 # metres to [0, 1] once (s with +z = the viewer's right looking east, t with +y; the glTF v-flip as the ornament path),
 # the sampler exports CLAMP_TO_EDGE (33071) on both axes. PNGs from the rasterizer's picture mode:
-# node tools/bpy/plate-raster.mjs picture tools/bpy/st-george-eagle.svg tools/bpy/st-george-eagle.png 1024 1024
+# node tools/bpy/plate-raster.mjs picture tools/bpy/st-george-eagle.svg tools/bpy/st-george-eagle.png 2048 2048
 # node tools/bpy/plate-raster.mjs picture tools/bpy/st-george-relief.svg tools/bpy/st-george-relief.png 2048 1024
 # Copied verbatim into <stage>/tex/<slot>.png like the ornament plates. Missing PNG = the ornament rule's loud refusal.
+# the sg-greatness bump: the shipped raster's own dimensions, per plate (the missing-PNG
+# recovery must reproduce the selected raster, not a guess from the drawing's aspect)
+PICTURE_SIZES = {
+    'st-george-eagle.png': (2048, 2048),
+    'st-george-relief.png': (2048, 1024),
+}
 PICTURE_PLATES = {
     'eagle-plate': 'st-george-eagle.png',
     'relief': 'st-george-relief.png',
@@ -424,8 +430,9 @@ def _plate_image(slot):
     else:
         src = os.path.join(SCRIPT_DIR, PICTURE_PLATES[slot])
         svg_name = PICTURE_PLATES[slot].replace('.png', '.svg')
-        hint = ('node tools/bpy/plate-raster.mjs picture tools/bpy/%s tools/bpy/%s <w> <h>'
-                ' (the w:h = the drawing\'s own aspect)' % (svg_name, PICTURE_PLATES[slot]))
+        w, h = PICTURE_SIZES[PICTURE_PLATES[slot]]
+        hint = ('node tools/bpy/plate-raster.mjs picture tools/bpy/%s tools/bpy/%s %d %d'
+                ' (the shipped raster\'s own dimensions)' % (svg_name, PICTURE_PLATES[slot], w, h))
     if not os.path.exists(src):
         refuse('the ornament plate is missing at %s — run %s' % (src, hint))
     img = bpy.data.images.load(src, check_existing=False)

@@ -1,35 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2040 1000">
-<title>St George's Hall relief plate: Saint George and the dragon, white marble low relief in three tones, no face (face 3.4 x 1.6667 m; x = +z viewer-right, y down)</title>
+<title>St George's Hall relief plate: Saint George and the dragon, white marble low relief in three tones, no face; two constructed layers (the dragon low, the horse and rider high) under one lance at 45 degrees (face 3.4 x 1.6667 m; x = +z viewer-right, y down)</title>
 <defs>
+<!-- the low layer: the dragon - one serpentine body (a 72-wide stroke), a tail barb, three spines on the neck, the head with the jaws open about (1350 760) -->
+<g id="drg" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<path d="M372 742C352 662 430 640 452 722C482 824 572 882 702 862C826 844 886 782 986 802C1104 826 1186 862 1270 826" fill="none" stroke-width="72"/>
+<path d="M378 724L326 672L412 684Z" stroke="none"/>
+<path d="M1020 784L1040 736L1062 790ZM1082 798L1102 750L1124 804ZM1144 800L1164 752L1186 806Z" stroke="none"/>
+<path d="M1250 790L1300 712L1430 680L1350 760L1480 826L1420 868L1250 862Z" stroke="none"/>
+</g>
+<!-- the high layer: the rearing horse (body an ellipse rising 25 degrees, the far foreleg behind the neck, the near one before it), the rider (cloak, torso, head, nimbus, lance arm), the lance at exactly 45 degrees from (820 160) into the dragon's mouth -->
 <g id="fig" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-<path d="M330 842 C520 700 740 912 930 800 C1060 724 1190 862 1310 806" fill="none" stroke-width="72"/>
-<path d="M300 846 L330 806 L336 880 Z" stroke="none"/>
-<path d="M1290 770 L1440 772 L1392 812 L1446 856 L1320 850 Z" stroke="none"/>
-<path d="M660 790 L622 616 L706 722 L748 556 L784 732 L832 640 L812 780 Z" stroke="none"/>
-<path d="M950 806 L930 700 L986 760 L1010 672 L1030 790 Z" stroke="none"/>
-<ellipse cx="980" cy="520" rx="300" ry="150" transform="rotate(-18 980 520)" stroke="none"/>
-<path d="M1170 420 C1250 320 1300 262 1346 238 L1430 266 C1386 300 1336 384 1300 470 Z" stroke="none"/>
-<path d="M1330 232 L1448 254 L1512 334 L1480 356 L1404 322 L1340 300 Z" stroke="none"/>
-<path d="M1352 232 L1366 196 L1392 240 Z" stroke="none"/>
-<path d="M1176 418 Q1262 300 1346 238" fill="none" stroke-width="30"/>
-<polyline points="1150,566 1262,520 1334,606" fill="none" stroke-width="54"/>
-<polyline points="1202,606 1290,616 1346,694" fill="none" stroke-width="54"/>
-<polyline points="822,620 790,722 832,826" fill="none" stroke-width="56"/>
-<polyline points="902,640 884,760 942,834" fill="none" stroke-width="56"/>
-<path d="M716 596 C610 590 546 660 548 760" fill="none" stroke-width="42"/>
-<path d="M944 420 L1044 400 L1064 290 L950 282 Z" stroke="none"/>
-<circle cx="1022" cy="238" r="44" stroke="none"/>
-<path d="M996 206 Q1032 164 1074 198" fill="none" stroke-width="16"/>
-<path d="M950 292 C850 302 790 362 760 446 C822 424 882 424 944 436 Z" stroke="none"/>
-<polyline points="1050,336 1124,312" fill="none" stroke-width="38"/>
-<line x1="1130" y1="300" x2="1392" y2="796" stroke-width="14"/>
-<path d="M1384 780 L1412 812 L1372 806 Z" stroke="none"/>
-<polyline points="1000,420 1030,520 1084,560" fill="none" stroke-width="40"/>
+<path d="M716 560C610 556 540 630 526 730C586 650 640 616 736 612Z" stroke="none"/>
+<polyline points="722,600 656,728 690,838" fill="none" stroke-width="48"/>
+<polyline points="802,616 756,742 806,826" fill="none" stroke-width="48"/>
+<polyline points="1120,480 1258,422 1332,478" fill="none" stroke-width="44"/>
+<path d="M940 300C850 300 790 356 772 436C830 410 890 404 960 418Z" stroke="none"/>
+<ellipse cx="900" cy="520" rx="250" ry="120" transform="rotate(-25 900 520)" stroke="none"/>
+<path d="M1070 426L1104 352L1130 382L1160 318L1184 348L1214 288L1238 318L1266 270L1306 262L1312 346L1200 460L1110 494Z" stroke="none"/>
+<path d="M1250 300L1300 248L1352 254L1440 330L1428 374L1340 350L1286 358Z" stroke="none"/>
+<path d="M1292 254L1306 206L1326 250ZM1322 252L1346 212L1356 258Z" stroke="none"/>
+<polyline points="1108,526 1222,508 1290,580" fill="none" stroke-width="44"/>
+<path d="M916 446L1006 420L1030 300L920 296Z" stroke="none"/>
+<circle cx="1036" cy="250" r="40" stroke="none"/>
+<circle cx="1036" cy="250" r="64" fill="none" stroke-width="7"/>
+<polyline points="1010,320 1046,384" fill="none" stroke-width="32"/>
+<circle cx="1044" cy="384" r="16" stroke="none"/>
+<line x1="820" y1="160" x2="1392" y2="732" stroke-width="22"/>
+<path d="M1436 776L1426 738L1388 728L1398 766Z" stroke="none"/>
 </g>
 </defs>
+<!-- ground and frame -->
 <rect width="2040" height="1000" fill="#D9D4C9"/>
-<rect x="36" y="36" width="1968" height="928" fill="none" stroke="#C3BDB0" stroke-width="18"/>
-<rect x="72" y="72" width="1896" height="856" fill="none" stroke="#E8E4DC" stroke-width="6"/>
-<use href="#fig" color="#B7B1A4" transform="translate(12 16)"/>
-<use href="#fig" color="#EFECE5"/>
+<rect x="36" y="36" width="1968" height="928" fill="none" stroke="#ADA79A" stroke-width="18"/>
+<rect x="72" y="72" width="1896" height="856" fill="none" stroke="#F9F7F1" stroke-width="6"/>
+<!-- each layer: its shadow, then its light; the high layer throws the longer shadow and it falls on the dragon -->
+<use href="#drg" color="#ADA79A" transform="translate(8 10)"/>
+<use href="#drg" color="#F9F7F1"/>
+<use href="#fig" color="#ADA79A" transform="translate(18 24)"/>
+<use href="#fig" color="#F9F7F1"/>
+<!-- the rider's near leg lies on the horse: a carved groove in the ground tone separates it, then the leg -->
+<polyline points="952,444 1000,560 1012,690" fill="none" stroke="#D9D4C9" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="952,444 1000,560 1012,690" fill="none" stroke="#F9F7F1" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
