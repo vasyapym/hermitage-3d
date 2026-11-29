@@ -6,13 +6,14 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ mg-block-turn-merge · 2026-11-29
-Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended. The CURRENT wave: sg-greatness-merge (the plates' art pass, the FIRST of three — the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next») and mg-block-turn-merge (the SECOND — the sitting: «good», then after the slide fix «ok i guess this is fine. maybe i'll fix it later»); the FULL gate rides the LAST merging session, deferred NOT waived.
-Lanes: none open — the wave's third session has no lane filed (template: <name> — PARALLEL in its own worktree, branch <branch> off main <hash>; phase: <step>; ledger: Open reservations/<key>; merge + the FULL gate ride the owner's signal)
+Tree: main @ sq-night-law-merge · 2026-11-29
+Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended. The CURRENT wave: sg-greatness-merge (the plates' art pass, the FIRST of three — the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next») and mg-block-turn-merge (the SECOND — the sitting: «good», then after the slide fix «ok i guess this is fine. maybe i'll fix it later») and sq-night-law-merge (the THIRD/LAST — the S0b round-two slide 34.6° + the square's night light law: the Moon by ephemeris, the mesopic fill, the luminous white night; the desktop sitting «not so apparent but it looks good for desktop»); the FULL gate = THIS LAST merging session's battery — files to the office box.
+Lanes: none open — the wave's three filed, all merged
 
 Owed:
 - 1812 last-click slide residue — closes when: the owner re-rules after live use (the owner: «maybe i'll fix it later») → docs/archive/2026-11-29-mgblockturn.md
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
+- The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
 - Jordan fixture form — closes when: a sourced axial photograph establishes the fixture form → docs/archive/2026-11-20-jordanfixtures.md

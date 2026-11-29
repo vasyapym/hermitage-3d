@@ -48,23 +48,25 @@ export const SQUARE_RAIL = {
       // The 2026-11-12/13 stops round (the owner's stop order; Fable 5.1's placement): the
       // first quarter-point insert on the committed XZ line (x = −24 + 24t, z = 230 − 106t).
       // The 2026-11-28 turn note (the creative ruling, brief 1): the owner read the first
-      // Forward's right pan as «a bit too much» and asked ≈ 15 % less; the ruling slides the
-      // insert to t 0.203 — S0→S0b pans ≈ 40.7° (0.85 × the 47.9 the quarter point measured),
-      // the pan back ≈ 38.6°, the gaps read 22.1/32.3 m (the even split retires, the owner's
-      // ask the reason). The monument pause keeps its law: the Column gets its own frame
-      // before the walk passes it — 26.6 m off the axis (≈ 14.9 m clear of the fence's NW
-      // corner), gaze 11.3° up with the pedestal centred and the shaft rising through the
-      // upper frame; pitchUp 20 lets the visitor tilt to the capital without a strong
-      // committed look-up. Still the only square stop that looks away from the axis (≈ 33°
-      // right of the walk line): the pan onto the monolith as it grows, then back onto the
-      // pavilion («past the column» lands at Sh exactly as written). DEC-049's flanking: the
-      // centre ray's HQ-wall hit moves north of the wall's end (z 83.7 vs the end z 100) —
-      // the wall FLANKS the Column on the right now, the palace's east massing backs it
-      // (the bare-field band behind the monument measured 0.0 % at the ruling's gate — the
-      // ≤ 20 % bar not bent). Subject y 7 is set from the real monument's proportions (the
-      // pedestal top / the shaft's foot) — the one value capture may move.
+      // Forward's right pan as «a bit too much» and asked ≈ 15 % less; the ruling slid the
+      // insert to t 0.203 — the pan 40.7° (0.85 × the 47.9 the quarter point measured).
+      // The 2026-11-29 round two (the owner's second 0.85× on the same pinned metric, the
+      // same slide mechanism, applied directly): t 0.147 — the pan 34.6° (0.85 × 40.7), the
+      // pan back ≈ 32.6°, the gaps read 16.0/38.4 m (the owner's ask the reason). The
+      // monument pause keeps its law: the Column gets its own frame before the walk passes
+      // it — 31.8 m off the axis (≈ 20.2 m clear of the fence's NW corner), gaze 9.5° up
+      // with the pedestal centred and the shaft rising through the upper frame; pitchUp 20
+      // lets the visitor tilt to the capital without a strong committed look-up. Still the
+      // only square stop that looks away from the axis (≈ 27° right of the walk line): the
+      // pan onto the monolith as it grows, then back onto the pavilion («past the column»
+      // lands at Sh exactly as written). DEC-049's flanking: the centre ray's HQ-wall hit
+      // stays north of the wall's end (z ≈ 59 vs the end z 100) — the wall FLANKS the
+      // Column on the right, the palace's east massing backs it (the bare-field band
+      // re-measured at this slide's gate — the ≤ 20 % bar not bent). Subject y 7 is set
+      // from the real monument's proportions (the pedestal top / the shaft's foot) — the
+      // one value capture may move.
       id: 'S0b',
-      position: [-19.128, 1.7, 208.482],
+      position: [-20.462, 1.7, 214.376],
       subject: SQUARE_S0B_GAZE,
       look: { yaw: 30, pitchUp: 20, pitchDown: 20 },
       caption: 'caption.s0b',

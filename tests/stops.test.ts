@@ -346,7 +346,7 @@ describe('square stop-gaze swings (R18-ux D1: the halfway rhythm)', () => {
     // reuses the S1 const by reference — the equal-subjects lock.
     const s0b = SQUARE_RAIL.stops[1];
     if (!s0b) throw new Error('S0b missing');
-    expect(s0b.position).toEqual([-19.128, 1.7, 208.482]);
+    expect(s0b.position).toEqual([-20.462, 1.7, 214.376]);
     expect(s0b.subject).toEqual(SQUARE_S0B_GAZE);
     expect(SQUARE_S0B_GAZE).toEqual([0, 7, 190]);
     expect(s0b.look).toEqual({ yaw: 30, pitchUp: 20, pitchDown: 20 });
@@ -358,8 +358,8 @@ describe('square stop-gaze swings (R18-ux D1: the halfway rhythm)', () => {
     expect(shb.look).toEqual({ yaw: 25, pitchUp: 20, pitchDown: 15 });
   });
   for (const [n, measured, expected] of [
-    ...swingRows(SQUARE_RAIL, 'S0', 'S0b', 40.7), // the ruling's slide to t 0.203 = 0.85 × (was 47.9 at the quarter point)
-    ...swingRows(SQUARE_RAIL, 'S0b', 'Sh', 38.6), // the pavilion pan back, eased with the slide (was 45.8)
+    ...swingRows(SQUARE_RAIL, 'S0', 'S0b', 34.6), // the 2026-11-29 round two: 0.85 × (was 40.7 at t 0.203; the quarter point 47.9)
+    ...swingRows(SQUARE_RAIL, 'S0b', 'Sh', 32.6), // the pavilion pan back, eased with the slide (was 38.6; 45.8 before it)
     ...swingRows(SQUARE_RAIL, 'Sh', 'Shb', 1.8), // the mouth drift (the reply's ≈1°; yaw −1.7°)
     ...swingRows(SQUARE_RAIL, 'Shb', 'S1', 7.0), // the locked dolly's convergence (was Sh→S1 8.7)
   ]) {

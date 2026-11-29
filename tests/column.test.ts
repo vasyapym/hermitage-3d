@@ -166,7 +166,7 @@ describe('4 · the rail west of the axis', () => {
     ).toEqual([0, 0, 0, 0]);
   });
 
-  it('clears the Column axis by 14.57449 m (≥ COLUMN_RAIL_CLEARANCE_M) along the polyline', () => {
+  it('clears the Column axis by 14.57437 m (≥ COLUMN_RAIL_CLEARANCE_M) along the polyline', () => {
     const p = [COLUMN_X, COLUMN_Z] as const;
     const segment = (i: number): number => {
       const a = stopAt(i).position;
@@ -179,7 +179,7 @@ describe('4 · the rail west of the axis', () => {
       return Math.hypot(a[0] + abx * t - p[0], a[2] + abz * t - p[1]);
     };
     const clearance = Math.min(segment(0), segment(1));
-    expect(clearance).toBeCloseTo(14.57449, 4);
+    expect(clearance).toBeCloseTo(14.57437, 4);
     expect(clearance).toBeGreaterThanOrEqual(COLUMN_RAIL_CLEARANCE_M);
     for (let k = 0; k <= 512; k++) {
       const at = samplePosition(SQUARE_RAIL, k / 512);

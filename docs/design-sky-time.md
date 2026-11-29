@@ -602,3 +602,17 @@ Do not infer repository compatibility, completed browser tests, or measured MacB
 Not included: facade grammar, cloud/weather simulation, accurate apparent sunrise/set, environment reflections, room lightmap shaders, shadows, postprocessing, persistence outside the URL, or extra UI.
 
 None is required to deliver the Phase 0 Petersburg Time idea.
+
+## 11. The Palace Square night light law (the DEC-light amendment, 2026-11-29): the Moon, the mesopic dark end, the stars
+
+> STUB, 2026-11-29 (the sq-night-law lane): the four amended sentences below are the adopted
+> DEC-light amendment's text, recorded here before the code lands; the note is finalized with
+> its DEC number at the step-8 sitting (round-1/DECISION-1.md, the after-marker DEC-NOTE DRAFT).
+
+:339 «No clouds, stars, moon, solar disk, bloom, atmosphere shell, noise texture, or temporal accumulation in Phase 0.» → «No clouds, solar disk, bloom, atmosphere shell, noise texture or temporal accumulation. Amended 2026-11-29 (the square's night law): the dome carries the Moon — the real ephemeris (Meeus-lite, ±2° position / ±3 % illumination, no refraction), the disc flat-lit with its terminator from the sun's own direction, a ≈1.5° halo, a moonlit-sky lift — and the star machinery placed by sidereal time — STAR_COUNT ships 0 (dormant; the device sitting rules the count: 24 passed the day gates, the t0 software-GL residue +14–20%); every term is exactly zero while the sun is above the horizon (wDusk = S(−h/6)); the daytime Moon is not drawn. The owner's desktop sitting, 2026-11-29: «it is not so apparent but it looks good for desktop» — the law accepted; the device pass pends (the Owed row).»
+
+:349 append: «The exterior's mesopic dark end is not an adaptation law: E(h) is unchanged; the lift is a square-owned hemisphere light obeying L′ = A·√L (A = 2.5) on the fill's own colour, exactly zero while the sun is up and never present in the interiors.»
+
+:361 → «The night palette's small diffuse floor stands for the dome and the interiors. After sunset the EXTERIOR adds the Moon as a light: the one directional slot re-used with the ephemeris direction, Allen's phase brightness, the S(h/10) altitude gain, the −6…−12° twilight hand-over and an authored full-moon irradiance (MOON_IRRADIANCE_FULL 1.2 — a nocturne key, not photometry; the lattice stays the brightest surface by law); its shadow casts from 8° (full at 16°) through the sun's shadow set.»
+
+§8 :392 append: «The exterior night law keys on the sun's elevation through its own gates (duskWeight, moonTwilightWeight, starWeight), never on the §8 weights, which stay frozen; the interiors never read the exterior gates.»
