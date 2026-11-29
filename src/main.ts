@@ -39,7 +39,7 @@ import {
 } from './camera/rail';
 import { SQUARE_RAIL } from './camera/square-rail';
 import { SOUTH_FACADE, WINDOW_ROWS } from './content/facade-spec';
-import { SUN_COLOR, TIME } from './content/sky-time';
+import { TIME } from './content/sky-time';
 import { createLedger } from './engine/ledger';
 import {
   BENCHMARK,
@@ -128,7 +128,7 @@ import {
   setThroatNightSpill,
   setThroatOpacity,
 } from './procedural/throat';
-import { lowSunMix, type SkySample, SUN_LOW_RGB, sampleSky } from './sky/appearance';
+import { type SkySample, sampleSky } from './sky/appearance';
 import type { ArrivalState } from './sky/arrival';
 import { advanceArrival, initialArrival, presentationForArrival } from './sky/arrival';
 import { fillGroundColor, fillIntensity, fillSkyColor, groundHalfAlbedo } from './sky/fill';
@@ -238,6 +238,7 @@ import {
 import { SUN_DEPTH_MATERIAL } from './world/shadow-depth';
 import { snowSkyGain, snowWeight } from './world/snow-season';
 import { HQ_TONE_HEX } from './world/square-kit';
+import { applySolarLight, createSquareNight, solarLightValues } from './world/square-night';
 import { parseStopParam } from './world/stop-param';
 import { applySunReceiver, type SunReceiverMode, setSunReceiverCap } from './world/sun-receiver';
 import {
@@ -785,6 +786,11 @@ for (const child of palace.children) {
 palace.visible = false; // §10: the first rendered frame is the procedural sky alone
 scene.add(palace);
 
+// sq-night-law: the square's mesopic night fill — the second hemisphere light INSIDE the
+// palace group (the indoors visibility flip hides it from the interiors for free). Colour
+// (0,0,0) at boot: exactly inert until the first night applyEpoch writes the add.
+const squareNight = createSquareNight(palace);
+
 // The rooms root (the transit-band round, 2026-11-14): every mounted room's object parents
 // here, and the root's visibility is the exact complement of the palace law — exterior XOR
 // interior, never both renderable. Rooms still mount fully in the hold (mountParsed is
@@ -802,12 +808,8 @@ const sun = new THREE.DirectionalLight(0xffffff, 0); // intensity driven by the 
 // every lit face (setRGB's default colour space is the renderer's working space, linear).
 // The review's P1 (the night identity): the warm tint rode E=0 too — applyEpoch lerps the
 // white legacy sun toward this colour by the same E(h) the intensity rides, per frame.
-const SUN_WARM = new THREE.Color().setRGB(...SUN_COLOR);
-// sq-fix-improve R2 (the low-sun warm key — creative's DEC-056 proposal): the sun's gold below
-// the ramp. The pure law lives in src/sky/appearance.ts (SUN_LOW_RGB, lowSunMix); the scratch
-// colour keeps applyEpoch allocation-free (setRGB + copy + lerp mutate in place).
-const SUN_LOW = new THREE.Color(...SUN_LOW_RGB);
-const sunWarmScratch = new THREE.Color();
+// sq-night-law FIX 1: the warm rows moved into square-night.ts's pure solarLightValues (the
+// restore at the room-entry flip replays the same arithmetic); the day goldens pin it.
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); // T1 default until quality tiers land
 sun.shadow.camera.left = SUN_SHADOW_FIT.left;
@@ -838,12 +840,18 @@ scene.add(sunRig);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); // colours driven by the sample
 scene.add(hemi);
 
+// sq-night-law: the sqdebug arm flag (the __sqNight.last write in applyEpoch reads it).
+// Declared before the sqdebug block below, which arms it.
+let sqNightArmed = false;
+
 // sq-arch-day: the URL-gated shadow diagnostics hook — __sqShadowDebug registers only with
 // `sqdebug=1` in the hash query (the parseHudParam read class): the bundle carries it inert
 // and the lane probes reach the light rig through it. A build-mode gate (import.meta.env.DEV)
 // did not survive rolldown-vite's build-time define — the URL gate is deterministic.
 if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('sqdebug') === '1') {
   (window as unknown as { __sqShadowDebug?: object }).__sqShadowDebug = { sun, hemi, renderer };
+  // sq-night-law: the last NightWeights land on __sqNight.last (dev-only, no UI).
+  sqNightArmed = true;
 }
 // tear-tbdr-lane probe: the lightmap/atlas diagnostics hook — __lmProbe registers only with
 // `lmprobe=1` in the hash query, the sqdebug class: the bundle carries it inert and the lane
@@ -942,17 +950,13 @@ const applyEpoch = (nextEpochMs: number): void => {
   // +10°): the ONE day factor every day gain below blends by, so the night state vector
   // (sun intensity, hemi colours, hemi intensity) is bit-identical today's by construction.
   const day = sample.lightmaps.day;
-  sun.intensity = atmosphere.sunIntensity;
   // sq-arch-day B1b + the review's P1: the warm sun is a DAY state — at day = 0 the light
-  // is the pre-round white bit for bit (the colour rides the same E(h) as the intensity;
-  // setRGB + lerp mutate in place, no per-frame allocation).
+  // is the pre-round white bit for bit (the colour rides the same E(h) as the intensity).
   // sq-fix-improve R2 (the low-sun warm key — creative's DEC-056 proposal): the warm endpoint
-  // keys on elevation — sunWarmScratch is SUN_WARM lerped toward SUN_LOW by 1 − lowSunMix(h),
-  // so at h ≥ 25° the scratch is SUN_WARM exactly (spring/summer bit-identical) and at dec's
+  // keys on elevation — the warm row is SUN_WARM lerped toward SUN_LOW by 1 − lowSunMix(h),
+  // so at h ≥ 25° it is SUN_WARM exactly (spring/summer bit-identical) and at dec's
   // 6.6° the sun golds against the blue-grey snow, making the shadows legible by hue. The
   // dusk/night endpoint, sun.intensity and sun.shadow.intensity rows are untouched (§8).
-  sunWarmScratch.copy(SUN_WARM).lerp(SUN_LOW, 1 - lowSunMix(elevationDegOf(sample)));
-  sun.color.setRGB(1, 1, 1).lerp(sunWarmScratch, day);
   // sq-arch-day B1a(2): the castShadow toggle retired — the shadow's strength rides E(h)
   // (LightShadow.intensity; castShadow stays true, no per-crossing program recompiles).
   // sq-shadow-dirt R4 (F10's rationale correction): shadows are binary — the low sun's
@@ -962,12 +966,9 @@ const applyEpoch = (nextEpochMs: number): void => {
   // that crossing are the row's point, not a bug.
   // sq-t0-residue R2: shadowGain is 1 in every shipped path (the goldens read this line's
   // value bit-identical) — si=0 arms it to 0 for the device diagnostic only.
-  sun.shadow.intensity = Math.min(1, 4 * day) * shadowGain;
-  sun.position.set(
-    sample.sunDirection[0] * SUN_DISTANCE,
-    sample.sunDirection[1] * SUN_DISTANCE,
-    sample.sunDirection[2] * SUN_DISTANCE,
-  );
+  // sq-night-law FIX 1: the four writes are the PURE solarLightValues (the slot law's restore
+  // replay uses the same function at the room-entry flip); the day goldens pin the arithmetic.
+  applySolarLight(solarLightValues(sample, shadowGain, SUN_DISTANCE), sun);
   // sq-arch-day B1b (the Q3 fill shape): the fill is w·zenith + (1−w)·horizon with
   // w = 0.25 + 0.35·E(h) — the committed 0.25/0.75 split at night, 0.60/0.40 at day; the
   // intensity rides FILL_DAY_GAIN 4.5 (the Brief-5 pick); the fill is UN-K'd (the Q9 pick).
@@ -1011,6 +1012,13 @@ const applyEpoch = (nextEpochMs: number): void => {
   const domeK = snowSkyGain(wSnow, wNight);
   rig.setDomeK(domeK);
   nightLattice.setDayTint(hemi.color, domeK);
+  // sq-night-law: the square's night fill + the slot swap — the LAST light write. The fill
+  // rides the palace group (the indoors flip inherited); the moon re-uses the sun's slot
+  // only where the twilight gate has the moon (the sun's own intensity is exactly 0 there).
+  squareNight.apply(sample, hemi, sun, shadowGain);
+  if (sqNightArmed) {
+    (window as { __sqNight?: { last: unknown } }).__sqNight = { last: sample.night };
+  }
   // Label churn guard: the DOM text only changes when the minute actually changes.
   if (nextEpochMs !== lastLabelEpochMs) {
     lastLabelEpochMs = nextEpochMs;
@@ -1610,6 +1618,11 @@ const applySwap = (to: NodeHandle | null): void => {
     sun.visible = false;
     hemi.visible = false; // SUB-BISECT: seam ON for this shot
     rig.mesh.visible = false;
+    // sq-night-law FIX 1: a mount at a frozen epoch never sees the lunar slot — the four
+    // solar values the host's own applyEpoch last wrote are restored from the current
+    // sample (the render-side law is the palace/roomsRoot complement set below by
+    // applyPresentation; the sun object itself must not carry the moon indoors).
+    applySolarLight(solarLightValues(sample, shadowGain, SUN_DISTANCE), sun);
     renderer.toneMappingExposure = INTERIOR_EXPOSURE;
     camera.near = 0.05; // §6.2 interior near/far, swapped in the hold
     camera.far = interiorFar(to);
@@ -3023,6 +3036,9 @@ function applyViewport(): void {
   // §11 fit generalized per tier: scale = min(dprCap, sqrt(bufferPixelsCap / (w·h))).
   renderer.setPixelRatio(resolveQualityScale(tier, width, height));
   renderer.setSize(width, height, false);
+  // sq-night-law: the dome's uPixelAngle reads the drawing buffer's height (the moon disc's
+  // anti-aliased edge and the stars' Gaussian σ scale with it, no tier/DPR flicker).
+  rig.setViewport(renderer.domElement.height);
 }
 applyViewport();
 

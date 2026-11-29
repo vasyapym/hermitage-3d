@@ -50,7 +50,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 
 | branch / candidate | what it reserves | status |
 |---|---|---|
-
+| **sq-night-law** (the sq-pan-creative worktree; branch off main 1bf659c) | JS +4…6 KB gz of the shared 350,000 pool (lunar + stars + night laws + the dome terms + the square night rig; measured by tools/budget.mjs at step 7) — fits beside mg-block-turn's JS +0 within the 52.7 KB headroom; payload +0 (no assets); square row draws +0 (the fill is a light; the shadow pass already runs at night), tris +0, kit 6/6 untouched; RU +0 strings; textures +0 | opened 2026-11-29; released at the merge (the measured gz enters the balance of record) or on abandonment |
 
 
 **Update log:** Update log: cut — history lives in the round archives (docs/archive/*.md); newest entry 2026-11-15 square-palace-2 merge.

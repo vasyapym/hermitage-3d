@@ -6,6 +6,8 @@ import { clamp01, mixRgb, RAD, smootherstep } from './easing';
 import { exposureForElevation } from './exposure';
 import type { LightmapWeights } from './lightmap-weights';
 import { lightmapWeights, sunLightIntensity } from './lightmap-weights';
+import { type LunarPosition, lunarPosition } from './lunar';
+import { type NightWeights, nightWeights } from './night';
 import type { SolarPosition } from './solar';
 import { assertSupportedEpoch, solarPosition } from './solar';
 
@@ -27,6 +29,9 @@ export type SkySample = Readonly<{
   atmosphere: Atmosphere;
   sunDirection: Vec3;
   horizonSunDirection: Vec3;
+  lunar: LunarPosition;
+  moonDirection: Vec3; // the SAME az/el→vector convention sunDirection uses — one frame
+  night: NightWeights;
 }>;
 
 // sq-fix-improve R2 (the low-sun warm key — creative's DEC-056 proposal): the sun's warm
@@ -81,6 +86,12 @@ export function sampleSky(epochMs: number): SkySample {
   const aRad = solar.azimuthDeg * RAD;
   const cosH = Math.cos(hRad);
   const sinH = Math.sin(hRad);
+  // The moon's topocentric position and its direction in the sun's own frame convention.
+  const lunar = lunarPosition(epochMs);
+  const mRad = lunar.elevationDeg * RAD;
+  const mARad = lunar.azimuthDeg * RAD;
+  const mCosH = Math.cos(mRad);
+  const mSinH = Math.sin(mRad);
 
   return {
     epochMs,
@@ -92,5 +103,9 @@ export function sampleSky(epochMs: number): SkySample {
     sunDirection: [cosH * Math.sin(aRad), sinH, -cosH * Math.cos(aRad)],
     // a = (sin A, 0, −cos A) — the flattened azimuth vector for the warm lobe.
     horizonSunDirection: [Math.sin(aRad), 0, -Math.cos(aRad)],
+    lunar,
+    // The moon's direction: the SAME az/el→vector convention as sunDirection above.
+    moonDirection: [mCosH * Math.sin(mARad), mSinH, -mCosH * Math.cos(mARad)],
+    night: nightWeights(solar, lunar),
   };
 }
