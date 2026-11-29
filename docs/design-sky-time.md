@@ -603,13 +603,13 @@ Not included: facade grammar, cloud/weather simulation, accurate apparent sunris
 
 None is required to deliver the Phase 0 Petersburg Time idea.
 
-## 10. DEC-note STUB — the Palace Square night light law: the Moon, the mesopic dark end, the stars
+## 11. The Palace Square night light law (the DEC-light amendment, 2026-11-29): the Moon, the mesopic dark end, the stars
 
 > STUB, 2026-11-29 (the sq-night-law lane): the four amended sentences below are the adopted
 > DEC-light amendment's text, recorded here before the code lands; the note is finalized with
 > its DEC number at the step-8 sitting (round-1/DECISION-1.md, the after-marker DEC-NOTE DRAFT).
 
-:339 «No clouds, stars, moon, solar disk, bloom, atmosphere shell, noise texture, or temporal accumulation in Phase 0.» → «No clouds, solar disk, bloom, atmosphere shell, noise texture or temporal accumulation. Amended 2026-11-29 (the square's night law): the dome carries the Moon — the real ephemeris (Meeus-lite, ±2° position / ±3 % illumination, no refraction), the disc flat-lit with its terminator from the sun's own direction, a ≈1.5° halo, a moonlit-sky lift — and the 48 brightest stars placed by sidereal time; every term is exactly zero while the sun is above the horizon (wDusk = S(−h/6)); the daytime Moon is not drawn.»
+:339 «No clouds, stars, moon, solar disk, bloom, atmosphere shell, noise texture, or temporal accumulation in Phase 0.» → «No clouds, solar disk, bloom, atmosphere shell, noise texture or temporal accumulation. Amended 2026-11-29 (the square's night law): the dome carries the Moon — the real ephemeris (Meeus-lite, ±2° position / ±3 % illumination, no refraction), the disc flat-lit with its terminator from the sun's own direction, a ≈1.5° halo, a moonlit-sky lift — and the star machinery placed by sidereal time — STAR_COUNT ships 0 (dormant; the device sitting rules the count: 24 passed the day gates, the t0 software-GL residue +14–20%); every term is exactly zero while the sun is above the horizon (wDusk = S(−h/6)); the daytime Moon is not drawn. The owner's desktop sitting, 2026-11-29: «it is not so apparent but it looks good for desktop» — the law accepted; the device pass pends (the Owed row).»
 
 :349 append: «The exterior's mesopic dark end is not an adaptation law: E(h) is unchanged; the lift is a square-owned hemisphere light obeying L′ = A·√L (A = 2.5) on the fill's own colour, exactly zero while the sun is up and never present in the interiors.»
 

@@ -8,9 +8,10 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ mg-1812-look-merge · 2026-11-28
 Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended.
-Lanes: sq-pan-creative (PARALLEL worktree; merge + full gate ride the owner's word): the S0b slide + the night law (the Moon ephemeris, the mesopic fill, the white-night lift; stars ship 0) implemented per the vault DECISION-1, the review 8/10 (6 fixed, 2 declined, the vault FINDINGS.md) — the sitting pends · ledger: sq-night-law +2,796 gz
+Lanes: sq-pan-creative (PARALLEL worktree; merge + full gate ride the owner's word): the S0b slide + the night law (the Moon ephemeris, the mesopic fill, the white-night lift; stars ship 0) implemented per the vault DECISION-1, the review 8/10 (6 fixed, 2 declined, the vault FINDINGS.md) — the desktop sitting accepted, the merge pends · ledger: sq-night-law +2,796 gz
 
 Owed:
+- The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
 - Jordan fixture form — closes when: a sourced axial photograph establishes the fixture form → docs/archive/2026-11-20-jordanfixtures.md
