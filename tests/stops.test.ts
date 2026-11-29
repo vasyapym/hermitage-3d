@@ -396,15 +396,15 @@ describe('jordan stop-gaze swings (the 2026-11-23 plafond arrival: CHANDELIER_CR
   }
 });
 
-describe('1812 stop-gaze swings (R18-ux D5: the axial dolly)', () => {
+describe('1812 stop-gaze swings (mg-block-turn: the pre-distributed turn — the dolly locked on M0–M1 only)', () => {
   it('walks M0 → M4 with the five-stop count unchanged', () => {
     expect(GALLERY_1812.rail.stops.map((s) => s.id)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4']);
   });
   for (const [n, measured, expected] of [
-    ...swingRows(GALLERY_1812.rail, 'M0', 'M1', 0.5), // the §8 quote «0°» — the 3D 0.48°
-    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 0.9),
-    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 3.1),
-    ...swingRows(GALLERY_1812.rail, 'M3', 'M4', 89.9), // mg-1812-look DECISION-1: the door square-on east (the §8 quote «≈52°» rode the corner run)
+    ...swingRows(GALLERY_1812.rail, 'M0', 'M1', 0.5), // the §8 quote «0°» — the 3D 0.48° (the locked dolly's first leg, M0–M1 only now)
+    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 12.1), // mg-block-turn: the 3D 12.12° (yaw 12.00, pitch +1.84) — the split's 13.5 %
+    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 11.9), // mg-block-turn: the 3D 11.89° (yaw 11.88, pitch −0.78) — the split's 13.2 %
+    ...swingRows(GALLERY_1812.rail, 'M3', 'M4', 66.1), // mg-block-turn: the 3D 66.12° (yaw 66.12, pitch −2.33) — the split's 73.5 %; the last click keeps 66°, not 90 (mg-1812-look DECISION-1's square-on 89.9 retires with the pre-turn)
   ]) {
     it(`${n}: swing ≈ ${expected}° within one glide`, () => {
       expect(measured, n).toBeCloseTo(expected, 1);

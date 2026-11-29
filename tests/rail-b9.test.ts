@@ -467,14 +467,19 @@ describe('R22-ux: the military corner-run hold', () => {
   it('military M3→M4: a held east look rides the limiting blend linearly in the lag weight to the doors framing', () => {
     const rail = contract1812.rail;
     const end = framings(rail, 3); // the two endpoint base-gaze angles, from the file's helper
-    // M3: south base + held yaw −90 (clamped by the ±90 row) composes to due east (90°).
-    // M4: the doors base yaw clamped by the ±15 row composes to the square-on doors view.
+    // M3: the east-anchored base (mg-block-turn: EAST_TURN_2, 23.88° east of south) + the
+    // held yaw −90 (unclamped by the ±90 row) composes to 113.88° east of south — the file's
+    // aimOf space reads it as end.a.yaw − 90 (the file's own sign law; the old due-south
+    // literal 90 retired with the pre-turn). M4: the doors base yaw clamped by the ±15 row
+    // composes to end.b.yaw − 15 (the file's own sign, unchanged) — the composed sweep along
+    // the leg flips +15.0° → −8.88° in the tail's east-positive space.
     // (mg-1812-look DECISION-1 re-sited M4 onto the axis facing due east; the row is 15 —
-    // the run is axial now, the pin's arithmetic re-derives for it.)
+    // the run is axial now; mg-block-turn re-derives the M3 end off end.a.yaw.)
     // B9c: the base gaze AND the limits both move with the one lag weight g(s) (held at
     // the anchor's across the first 20 %), so the
     // composed view stays linear in that weight (the old linear-in-s read retires).
     const atDoor = end.b.yaw - 15;
+    const atM3 = end.a.yaw - 90; // the held −90 rides the file's own sign law
     for (const s of S) {
       const base = midState(rail, 3, s, 1); // the file's helper; heading forward
       const state = {
@@ -490,7 +495,7 @@ describe('R22-ux: the military corner-run hold', () => {
       const cx = vx * Math.cos(th) + vz * Math.sin(th);
       const cz = -vx * Math.sin(th) + vz * Math.cos(th);
       const composed = (Math.atan2(cx, -cz) * 180) / Math.PI;
-      const expected = 90 + (atDoor - 90) * g(s);
+      const expected = atM3 + (atDoor - atM3) * g(s);
       expect(Math.abs(composed - expected), `held look at s ${s}`).toBeLessThanOrEqual(0.5);
     }
   });
