@@ -85,6 +85,8 @@ export const en = {
   'caption.m1': 'The west wall — a block of portraits in gilt frames.',
   'caption.m2': 'The lantern — the vault and the glazing bars above the gallery.',
   'caption.m3': 'The monarchs — the end wall, the large portraits above the small.',
+  // mg-approach-split: the mid-approach stop's caption — DRAFT, the owner's sitting approves.
+  'caption.m3b': 'The St George doors — one click more: the threshold in the east wall.',
   // mg-1812-look DECISION-1: the doors are the real east-wall opening now; the closed-decor
   // caption retires with the fallback it described.
   'caption.m4': 'The doors in the east wall lead to St George\u2019s Hall — the Great Throne Room.',

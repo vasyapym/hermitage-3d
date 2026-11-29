@@ -45,11 +45,12 @@
  *   is held). There is no turn span, no reference widening and no near-field exemption — the
  *   former exemption's distance weight is now the rule for every segment. The law is
  *   position-only: the rotation cannot outlast the body (both rest at wd = 1); a rotation that
- *   settles AFTER the body is a clock law, deliberately not taken (B9d, docs §8). Capture
- *   safety is by absence: there is NO post-arrival settle, so a capture taken AFTER ARRIVAL
- *   reads the committed rest pose (w = 1 at wd = 1 exactly — the roomReady hold + the 300 ms
- *   margin stay the harness's explicit arrival prerequisite; a capture taken MID-SEGMENT
- *   reads an intermediate pose, as the position law intends).
+ *   settles AFTER the body is a clock law — costed 2026-11-17 as B9d and deferred to the
+ *   owner's second play, REALIZED 2026-11-29 (mg-approach-split) as an OPT-IN per stop: a
+ *   stop's `settle` share holds back that slice of the incoming leg's arc and plays it across
+ *   LOOK_TAIL_MS after the rest (the kink-free smoothstep joins the walk's zero-rate landing
+ *   at zero rate). Capture safety: the tail completes inside the harness's 300 ms arrival
+ *   margin (LOOK_TAIL_MS 240); stops without `settle` render bit-identically to the old law.
  *   Partial intents and retargets use this same position-only law, not a separate wall clock.
  *   Reversals re-anchor at the look in force and retrace it; pass-through stops are met on
  *   their committed framings. Stops retain their exact committed targets and position objects.
@@ -165,6 +166,9 @@ export type RailState = Readonly<{
   lookTarget: LookOffset;
   /** The reduced-motion cut cooldown, ms (drained by deltaMs; motion walks leave it 0). */
   dwellMs: number;
+  /** mg-approach-split: the live settle tail — the remaining arc (radians, the offset FROM the
+   * committed framing) and the drained ms; null at every rest without a settle arrival. */
+  tail: { yaw: number; pitch: number; ms: number } | null;
 }>;
 export type Boundary = 'forward' | 'backward';
 export type StepResult = Readonly<{ state: RailState; boundary: Boundary | null }>;
@@ -198,6 +202,10 @@ export const REDUCED_DWELL_MS = 600; // the reduced-motion cut cooldown (one cut
  * 0 < LOOK_LAG ≤ 1: 1 = smoothstep over the whole segment (no hold); the trail strengthens as it
  * falls. The end beat does not move with the dial (a position law rests with the body). */
 export const LOOK_LAG = 0.9;
+/** mg-approach-split (the B9d realization): the settle tail's clock — the post-stop slice of a
+ * settle-declared leg's arc plays across this span after the body rests. 240 stays inside the
+ * harness's 300 ms arrival margin (the capture-safety law; the 2026-11-17 costing's bound). */
+export const LOOK_TAIL_MS = 240;
 
 const STOP_EPS = 1e-9;
 const KNOT_EPS = 1e-6;
@@ -300,6 +308,9 @@ type TurnFrame = Readonly<{
   dest: number;
   D: Vec3;
   w: number;
+  /** mg-approach-split: the gaze's weight — w × (1 − settle) on a settle-declared leg; the
+   * limits blend keeps w. Equals w when the destination declares no settle. */
+  wg: number;
 }>;
 /** B9: the segment frame at k. `a` is the departure stop's committed aim or the look in force
  * at a reversal; `D` is the destination's committed target on either heading; `w` is the
@@ -326,7 +337,13 @@ function turnFrame(rail: Rail, k: number, heading: Heading, anchor: LookAnchor |
   // zero end slopes keep the gaze-turn rate zero where the hold ends and at the stop, so
   // pass-through stops are met with a continuous (zero) rate.
   const w = smoothstep(Math.max(0, 1 - (1 - wd) / LOOK_LAG));
-  return { a, dest, D: committedTarget(rail, dest), w };
+  // mg-approach-split: a settle-declared destination holds back its share of the incoming
+  // arc for the post-stop tail — the gaze plays w × (1 − share) during the travel, the tail
+  // clock completes it after the rest. The LIMITS blend keeps the full weight: the rows are
+  // the destination's own the moment the body stops (the drag domain never shrinks).
+  const settle = stopAt(rail, dest).settle ?? 0;
+  const wg = w * (1 - clamp(settle, 0, 1));
+  return { a, dest, D: committedTarget(rail, dest), w, wg };
 }
 
 function stopAt(rail: Rail, index: number): Stop {
@@ -357,6 +374,7 @@ export const restingAt = (u: number): RailState => ({
   anchor: null,
   look: NO_LOOK,
   lookTarget: NO_LOOK,
+  tail: null,
   dwellMs: 0,
 });
 
@@ -441,6 +459,23 @@ const aimPoint = (eye: Vec3, point: Vec3): Vec3 => {
   return [eye[0] + dir[0] * reach, eye[1] + dir[1] * reach, eye[2] + dir[2] * reach];
 };
 
+/** The B9 arc's two aims, frozen at their own eyes — the source at the anchor (a reversal's
+ * synthetic target gives the look in force there), the destination at the destination stop —
+ * so no held point's parallax reaches the gaze: the turn is exactly the arc between the two
+ * framings. Shared by the mid-leg render and the settle tail's arrival math. */
+const arcAims = (rail: Rail, frame: TurnFrame): { a: Angles; d: Angles } => {
+  const n = stopCount(rail);
+  const origin = samplePosition(rail, frame.a.u0 / (n - 1));
+  const eye = samplePosition(rail, frame.dest / (n - 1));
+  const a = yawPitch([
+    frame.a.point[0] - origin[0],
+    frame.a.point[1] - origin[1],
+    frame.a.point[2] - origin[2],
+  ]);
+  const d = yawPitch([frame.D[0] - eye[0], frame.D[1] - eye[1], frame.D[2] - eye[2]]);
+  return { a, d };
+};
+
 /** B10: an anchor freezes the look in force — the base gaze composed with the user's offset,
  * materialized on the base target's own ray — and the caller absorbs the offset in the same
  * frame (both look fields to zero; the view does not jump). A zero offset hands the base
@@ -490,6 +525,35 @@ export function samplePose(rail: Rail, state: RailState): Pose {
     ) {
       return { position, target: aimPoint(position, a.point), limits, look };
     }
+    if (state.tail !== null) {
+      // mg-approach-split: the settle tail — the rendered aim continues the incoming leg's
+      // arc from its wg share to the committed framing across the kink-free clock (the
+      // smoothstep joins the walk's zero-rate landing at zero rate and lands at zero rate).
+      // The tail composes ONTO the committed base additively (the aim-space law composeAim
+      // bridges): rendered = committed aim + remaining × (1 − smooth(progress)).
+      const baseAim = yawPitch([
+        committed[0] - position[0],
+        committed[1] - position[1],
+        committed[2] - position[2],
+      ]);
+      const progress = clamp(1 - state.tail.ms / LOOK_TAIL_MS, 0, 1);
+      const decay = 1 - smoothstep(progress);
+      const dir = forward({
+        yaw: baseAim.yaw + state.tail.yaw * decay,
+        pitch: baseAim.pitch + state.tail.pitch * decay,
+      });
+      const reach = dist(committed, position);
+      return {
+        position,
+        target: [
+          position[0] + dir[0] * reach,
+          position[1] + dir[1] * reach,
+          position[2] + dir[2] * reach,
+        ],
+        limits,
+        look,
+      };
+    }
     return { position, target: committed, limits, look };
   }
   const frame = turnFrame(rail, kOf(rail, state.u), state.heading, state.anchor);
@@ -502,18 +566,10 @@ export function samplePose(rail: Rail, state: RailState): Pose {
   // synthetic target gives the look in force there), the destination at the destination stop —
   // so no held point's parallax reaches the gaze: the turn is exactly the arc between the two
   // framings.
-  const n = stopCount(rail);
-  const origin = samplePosition(rail, frame.a.u0 / (n - 1));
-  const eye = samplePosition(rail, frame.dest / (n - 1));
-  const a = yawPitch([
-    frame.a.point[0] - origin[0],
-    frame.a.point[1] - origin[1],
-    frame.a.point[2] - origin[2],
-  ]);
-  const d = yawPitch([frame.D[0] - eye[0], frame.D[1] - eye[1], frame.D[2] - eye[2]]);
+  const { a, d } = arcAims(rail, frame);
   const dir = forward({
-    yaw: a.yaw + wrapArc(d.yaw - a.yaw) * frame.w,
-    pitch: lerp(a.pitch, d.pitch, frame.w),
+    yaw: a.yaw + wrapArc(d.yaw - a.yaw) * frame.wg,
+    pitch: lerp(a.pitch, d.pitch, frame.wg),
   });
   const reach = dist(frame.D, position);
   const target: Vec3 = [
@@ -640,6 +696,16 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
   const look = easeLook(state.look, state.lookTarget, deltaMs);
   const w0 = state.walk;
   if (w0 === null) {
+    if (state.tail !== null) {
+      // mg-approach-split: the settle tail drains after the rest; its completion is the plain
+      // committed rest (bit-exact by construction — the decay reaches the smoothstep's 1).
+      const ms = Math.max(0, state.tail.ms - deltaMs);
+      const tail = ms === 0 ? null : { ...state.tail, ms };
+      if (tail === null && state.dwellMs <= 0 && look === state.look) {
+        return { ...state, tail: null };
+      }
+      return { ...state, look, tail };
+    }
     if (state.dwellMs <= 0) return look === state.look ? state : { ...state, look };
     return { ...state, look, dwellMs: Math.max(0, state.dwellMs - deltaMs) };
   }
@@ -724,7 +790,25 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
       // the pre-slice state (a same-frame tap must not inherit its pre-drain lease).
       if (w.brakeTo !== null) {
         const j = w.brakeTo;
-        s = { ...s, u: stopParameter(rail, j), walk: null, anchor: null };
+        // mg-approach-split: a settle-declared arrival starts the tail — the remaining share
+        // of the leg's arc (the offset FROM the committed framing, the frame read a hair
+        // inside the completed leg so dest = j) plays across LOOK_TAIL_MS after the rest.
+        // The pre-clear anchor feeds the frame: a dragged departure's arc plays from the
+        // look in force, and the tail continues the same arc.
+        const settleShare = stopAt(rail, j).settle ?? 0;
+        let tail: RailState['tail'] = null;
+        if (settleShare > 0) {
+          const f = turnFrame(rail, j - w.heading * 1e-9, w.heading, s.anchor);
+          if (dist(f.a.point, f.D) !== 0) {
+            const aims = arcAims(rail, f);
+            tail = {
+              yaw: wrapArc(aims.a.yaw - aims.d.yaw) * settleShare,
+              pitch: (aims.a.pitch - aims.d.pitch) * settleShare,
+              ms: LOOK_TAIL_MS,
+            };
+          }
+        }
+        s = { ...s, u: stopParameter(rail, j), walk: null, anchor: null, tail };
         const atEnd = j === 0 || j === n - 1;
         const aliveAfterSlice = heldNow || leaseMs > 0;
         if (atEnd || !aliveAfterSlice) {
@@ -840,6 +924,9 @@ export function walkPress(
         heading: direction,
         anchor: null,
         dwellMs: REDUCED_DWELL_MS,
+        // mg-approach-split: the cut lands on the committed pose exactly — a live settle tail
+        // never survives a cut (the reduced-motion law: no added motion).
+        tail: null,
         // B10: the cut absorbs the look at the same press edge — it lands on the destination's
         // committed pose exactly (§8's promise made true for the rendered view).
         look: NO_LOOK,
@@ -969,16 +1056,36 @@ export function walkPress(
   // absorbs the offset — at a stop and mid-segment alike. The u0 snaps to the stop's integer
   // when the rest sits on one, so a never-dragged departure reads bit-exact as the anchor-less
   // fallback it replaces; a zero offset hands the committed framing back bit-exact.
-  const kHere = kOf(rail, state.u);
+  // mg-approach-split: a live settle tail folds into the look first — the remaining tail arc
+  // (the aim-space offset, composeAim's degree bridge) rides the look fields the drag law
+  // owns, so the anchor freezes the composed direction with no jump; an in-flight drag adds
+  // on (the fields are additive).
+  let rest = state;
+  if (state.tail !== null) {
+    const progress = clamp(1 - state.tail.ms / LOOK_TAIL_MS, 0, 1);
+    const decay = 1 - smoothstep(progress);
+    const offYaw = (state.tail.yaw * decay * 180) / Math.PI;
+    const offPitch = (state.tail.pitch * decay * 180) / Math.PI;
+    rest = {
+      ...state,
+      look: { yaw: state.look.yaw + offYaw, pitch: state.look.pitch + offPitch },
+      lookTarget: {
+        yaw: state.lookTarget.yaw + offYaw,
+        pitch: state.lookTarget.pitch + offPitch,
+      },
+      tail: null,
+    };
+  }
+  const kHere = kOf(rail, rest.u);
   const near = Math.round(kHere);
   const u0 = Math.abs(kHere - near) < STOP_EPS ? near : kHere;
   const j = nextStopIndex(rail, kHere, direction);
   if (j === null) {
     return repeat
-      ? { state, boundary: null } // a hold never opens a door
-      : { state, boundary: direction > 0 ? 'forward' : 'backward' };
+      ? { state: rest, boundary: null } // a hold never opens a door
+      : { state: rest, boundary: direction > 0 ? 'forward' : 'backward' };
   }
-  const anchor = lookAnchor(u0, samplePose(rail, { ...state, heading: direction, walk: null }));
+  const anchor = lookAnchor(u0, samplePose(rail, { ...rest, heading: direction, walk: null }));
   const walk: Walk = {
     heading: direction,
     phase: 'accel',
@@ -995,7 +1102,7 @@ export function walkPress(
   };
   return {
     state: settle(rail, {
-      ...state,
+      ...rest,
       walk,
       heading: direction,
       anchor,

@@ -52,6 +52,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 | branch / candidate | what it reserves | status |
 |---|---|---|
 | **mg-block-turn** (PARALLEL, own worktree; branch off main 1bf659c) | military-gallery textures: +50…210 KB against the 2,650,000 cap — the relief to 2,800,000 is the owner's gate G1, asked only with measured bytes; JS +0 (≤ +0.2 K: the HUD transcode line) | opened 2026-11-29; G1 granted 2026-11-29 (2,650,000 → 2,800,000; measured 2,719,072, the fence P ≤ 4/255 PASS); released at the merge (60fefb7) |
+| **mg-approach-split** (PARALLEL, own worktree; branch off main e4add7d) | shared JS: the settle engine touch + the M3b stop — declared +100–250 gz, measured **+415** (297,688/350,000: the tail state, turnFrame's wg, the arrival branch, the press fold; the overage is the honest engine price, the owner pre-approved the move) · payloads/draws +0 | opened 2026-11-29; released at the merge or on abandonment |
 
 
 
