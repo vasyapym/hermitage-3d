@@ -80,8 +80,11 @@ describe('B1a — the renderer shadow enable (the main.ts law scan)', () => {
     // The fade site: the shadow's strength rides E(h) in applyEpoch — sq-shadow-dirt R4
     // saturates it (0 at day = 0, full from day = 0.25). sq-t0-residue R2: the sitting arm
     // si=0 multiplies the law by shadowGain — 1 in every shipped path, so the goldens read
-    // the value bit-identical.
-    expect(main).toContain('sun.shadow.intensity = Math.min(1, 4 * day) * shadowGain;');
+    // the value bit-identical. sq-night-law FIX 1: the four writes live in square-night.ts's
+    // pure solarLightValues (the room-entry restore replays the same function).
+    expect(readFileSync('src/world/square-night.ts', 'utf8')).toContain(
+      'shadowIntensity: Math.min(1, 4 * day) * shadowGain,',
+    );
     // sq-t0-residue R2→R4: the caster slope offset rides the tier — settleTier assigns the
     // shared depth material's factor per settle (t0 1.4, t1/t2 1.4 — the rows tier.test.ts
     // pins; the singleton's units stay 4, untouched since shadow-dirt R1).
@@ -125,18 +128,16 @@ describe('B1b — the sun level and temperature', () => {
   });
 
   function mainContainsSunColor(): boolean {
-    const main = readFileSync('src/main.ts', 'utf8');
     // The review's P1 (the night identity): applyEpoch lerps the white legacy sun toward
     // SUN_COLOR by E(h) — at day = 0 the light is the pre-round white bit for bit.
-    // sq-fix-improve R2: the warm endpoint keys on elevation — the scratch is SUN_WARM
-    // lerped toward SUN_LOW by 1 − lowSunMix(h) before the same day blend.
+    // sq-fix-improve R2: the warm endpoint keys on elevation. sq-night-law FIX 1: the
+    // arithmetic lives in square-night.ts's pure solarLightValues (THREE's lerp orders kept).
+    const night = readFileSync('src/world/square-night.ts', 'utf8');
     return (
-      main.includes('const SUN_WARM = new THREE.Color().setRGB(...SUN_COLOR);') &&
-      main.includes(
-        'sunWarmScratch.copy(SUN_WARM).lerp(SUN_LOW, 1 - lowSunMix(elevationDegOf(sample)));',
-      ) &&
-      main.includes('sun.color.setRGB(1, 1, 1).lerp(sunWarmScratch, day);') &&
-      main.includes("import { SUN_COLOR, TIME } from './content/sky-time';")
+      night.includes('const warmMix = lowSunMix(elevationDeg);') &&
+      night.includes('SUN_COLOR[0] * warmMix + SUN_LOW_RGB[0] * (1 - warmMix),') &&
+      night.includes('1 * (1 - day) + warm[0] * day,') &&
+      readFileSync('src/main.ts', 'utf8').includes("import { TIME } from './content/sky-time';")
     );
   }
 });
