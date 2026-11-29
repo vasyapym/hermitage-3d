@@ -7,11 +7,11 @@
 //
 //   node tools/bpy/plate-raster.mjs <palette>    # palette ∈ {gilt, parquet}
 //   node tools/bpy/plate-raster.mjs picture <svg> <out> <w> <h>
-//     # the S1 picture plates (eagle 1024x1024, relief 2048x1024), no palette
+//     # the S1 picture plates (eagle 2048x2048 at the sg-greatness bump, relief 2048x1024), no palette
 //
 // Draws tools/bpy/st-george-ornament.svg — ONE quadrant of the hall's 45.04 × 10.20 m
 // ornament field — into tools/bpy/st-george-ornament-<palette>.png at the plate size
-// 1024×1024. The mirror law turns the quadrant into the whole field at runtime: the glb
+// 2048×2048. The mirror law turns the quadrant into the whole field at runtime: the glb
 // maps the plate faces' albedo UVs to [0, 2]² under a MIRRORED_REPEAT sampler
 // (tools/bpy/st-george.py), so the rasterizer draws the quadrant alone. The landscape
 // viewBox squeezes to the square plate (preserveAspectRatio="none"); the plate faces'
@@ -28,8 +28,10 @@ import { chromium } from '@playwright/test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SVG_PATH = join(HERE, 'st-george-ornament.svg');
-const SIZE = 1024;
-// The step-4 plate size: the record's plate row (1024² each, ETC1S).
+const SIZE = 2048;
+// The plate size: the record's step-4 row was 1024² each; the sg-greatness round bumps
+// the ornament plate to 2048² (the specialist's ruling — the field read ~45 texels/m at
+// 1024; the texture budget holds, on measured bytes).
 
 // The two palettes: the step-4 creative round's exact hexes (the vault's round-3
 // harvest, ornament-palettes.txt) — one drawing read twice. The rationale lines are

@@ -33,26 +33,26 @@
     },
     {
       "path": "tex/eagle-plate.ktx2",
-      "bytes": 31459,
-      "sha256": "e926d75391b8cf3c67e5ee4e711e5fbdbc3cff7ffd21e217afdb991ac80d53a8",
+      "bytes": 94829,
+      "sha256": "b01228568cac0ffd050d872330225cfa1df9edc960bef0ce882ecf5e1e5e21be",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 59767,
-      "sha256": "d7b40dd346e2d57aca26e1b6f33d9954941c137cdca6628cee26e3eeb17d5ff7",
+      "bytes": 144469,
+      "sha256": "e0a24089806ac3934c17b995a8a4acd02f4ac34132253481e3ecc625c722ecfa",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 61119,
-      "sha256": "3087b2608f2b74831ba6d0041fbda6e8c5f81d2aec543888be67353cf06d1160",
+      "bytes": 144035,
+      "sha256": "53c3f1d3145c98f28a253a04427cbba283225176d0a0c163beb5e6180d951c3e",
       "kind": "ktx2"
     },
     {
       "path": "tex/relief.ktx2",
-      "bytes": 29654,
-      "sha256": "e62d0430be671cc78f9fe37f9374be6fc835c5451f9bebdadede499552b9c6bd",
+      "bytes": 37315,
+      "sha256": "a987f6f55fe6c5cd8dec6975e4d82d3df3ecc4294247b3087c94ec8af764f46c",
       "kind": "ktx2"
     }
   ],
