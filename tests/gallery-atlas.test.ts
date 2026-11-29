@@ -557,8 +557,8 @@ describe('committed artifact (§3.7, §5.3)', () => {
     if (lockExists) expect(sha).toBe(lock?.artifact?.sha256);
   });
 
-  it('carries the raised room budget (third figure, atlas v2, owner ruling 2026-11-01)', () => {
-    expect(manifest.budget.textureBytesMax).toBe(2_650_000);
+  it('carries the raised room budget (fourth figure, the lm sRGB reencode, G1 grant 2026-11-29)', () => {
+    expect(manifest.budget.textureBytesMax).toBe(2_800_000);
   });
 });
 

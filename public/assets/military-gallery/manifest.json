@@ -4187,7 +4187,7 @@
   "budget": {
     "trianglesMax": 60000,
     "drawsMax": 19,
-    "textureBytesMax": 2650000,
+    "textureBytesMax": 2800000,
     "payloadBytesMax": 4000000
   },
   "toolchain": {

@@ -47,7 +47,10 @@ export const ROOM = {
     // plan estimate; the lit room measured 1,131,373 B of ktx2. Raised again 1_200_000 ->
     // 2_650_000 for atlas v2 (the 3072² portrait atlas, ≤ 1.9 M fence + the measured
     // 712,391 B of the other ktx2): third figure, atlas v2, owner ruling 2026-11-01.
-    textureBytesMax: 2_650_000,
+    // Raised again 2_650_000 -> 2_800_000 for the lm sRGB reencode (the LM_OETF law,
+    // mg-block-turn): measured 2,719,072 B, the fence P ≤ 4/255 PASS — the owner's
+    // G1 grant 2026-11-29.
+    textureBytesMax: 2_800_000,
     payloadBytesMax: 4_000_000,
   },
   // R4's bake filled the row: the three states at the arch/kit split (DEC-027; the kit's
