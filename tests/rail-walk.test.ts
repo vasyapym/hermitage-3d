@@ -10,10 +10,12 @@
 // smootherstep law's 0.0164); one isolated tap lands on the next stop in ≈ 2310 ms (420
 // accel + 690 cruise + 1200 brake).
 import { describe, expect, it } from 'vitest';
+import { contract as contract1812 } from '../rooms/1812/contract';
 import {
   advance,
   committedTarget,
   LOOK_LAG,
+  LOOK_TAIL_MS,
   moving,
   type RailState,
   REDUCED_DWELL_MS,
@@ -89,6 +91,75 @@ const runRest = (rail: Rail, s: RailState, cadence: readonly number[] = [FRAME])
   return state;
 };
 
+describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () => {
+  const DEG = 180 / Math.PI;
+  const aimOf = (position: Vec3, target: Vec3): { yaw: number; pitch: number } => {
+    const dx = target[0] - position[0];
+    const dy = target[1] - position[1];
+    const dz = target[2] - position[2];
+    return { yaw: Math.atan2(dx, -dz) * DEG, pitch: Math.atan2(dy, Math.hypot(dx, dz)) * DEG };
+  };
+  it('the M4 arrival holds back 30 % of the arc; the tail completes to the committed framing', () => {
+    const rail = contract1812.rail;
+    const i = rail.stops.findIndex((s) => s.id === 'M3b');
+    let state = walkPress(rail, restingAt(stopParameter(rail, i)), 1, false, false).state;
+    let guard = 0;
+    while (state.walk !== null && guard++ < 400) state = advance(rail, state, FRAME);
+    expect(state.walk).toBeNull();
+    expect(state.u).toBe(stopParameter(rail, i + 1));
+    // The tail lives: the remaining arc = the settle share of the leg's arc (the owner's
+    // «30% of the camera rotation is done after the movement stops»), the pose reads the
+    // arrival aim — the arc's 70 % point, strictly between the M3b framing and the doors.
+    expect(state.tail).not.toBeNull();
+    const arrival = aimOf(
+      ...((): [Vec3, Vec3] => {
+        const pose = samplePose(rail, state);
+        return [pose.position, pose.target];
+      })(),
+    );
+    const committedPose = samplePose(rail, restingAt(stopParameter(rail, i + 1)));
+    const committed = aimOf(committedPose.position, committedPose.target);
+    const sourcePose = samplePose(rail, restingAt(stopParameter(rail, i)));
+    const source = aimOf(sourcePose.position, sourcePose.target);
+    expect(arrival.yaw, 'the arrival sits off the committed framing').not.toBeCloseTo(
+      committed.yaw,
+      1,
+    );
+    // The remaining share ≈ 30 % of the leg's arc, in the aim space (composeAim additive).
+    const arc = committed.yaw - source.yaw;
+    expect(arrival.yaw - committed.yaw, 'the tail arc ≈ the settle share').toBeCloseTo(
+      -arc * 0.3,
+      1,
+    );
+    // The drain: the tail completes; the pose lands on the committed framing exactly.
+    state = advance(rail, state, LOOK_TAIL_MS);
+    expect(state.tail).toBeNull();
+    const donePose = samplePose(rail, state);
+    expect(donePose.target).toEqual(committedPose.target);
+    // A press during the tail folds it into the look (the B10 surface) — no jump: the
+    // rendered direction composes the folded look over the committed base, the same view the
+    // tail was rendering (composeAim's additive bridge; the target itself stays committed).
+    state = walkPress(rail, restingAt(stopParameter(rail, i)), 1, false, false).state;
+    guard = 0;
+    while (state.walk !== null && guard++ < 400) state = advance(rail, state, FRAME);
+    expect(state.tail).not.toBeNull();
+    const midTail = advance(rail, state, 100); // ~58 % through the tail
+    const beforePose = samplePose(rail, midTail);
+    const before = aimOf(beforePose.position, beforePose.target);
+    const folded = walkPress(rail, midTail, 1, false, false).state;
+    expect(folded.tail).toBeNull();
+    expect(folded.look.yaw, 'the fold carries the remaining tail arc').not.toBe(0);
+    const foldedPose = samplePose(rail, { ...folded, walk: null });
+    const baseAim = aimOf(foldedPose.position, foldedPose.target); // the committed framing
+    const after = {
+      yaw: baseAim.yaw + folded.look.yaw,
+      pitch: baseAim.pitch + folded.look.pitch,
+    };
+    expect(after.yaw, 'no jump at the fold').toBeCloseTo(before.yaw, 1);
+    expect(after.pitch, 'no jump at the fold').toBeCloseTo(before.pitch, 1);
+  });
+});
+
 describe('the declared pacing constants (the walk law’s own exports)', () => {
   it('pins the six declared values and the gaze lag, once', () => {
     expect(WALK_CRUISE_MS).toBe(1500);
@@ -101,6 +172,8 @@ describe('the declared pacing constants (the walk law’s own exports)', () => {
     // fraction — the look holds the anchor's aim across the first 20 % of the anchor's
     // remaining segment and plays its whole arc across the last 80 %, landing with the body.
     expect(LOOK_LAG).toBe(0.9);
+    // mg-approach-split: the settle tail's clock (the B9d realization, the opt-in share).
+    expect(LOOK_TAIL_MS).toBe(240);
   });
 });
 

@@ -84,7 +84,11 @@ describe('B9 field: between two stops the look is the arc between their framings
       const locked = samePoint(committedTarget(rail, i), committedTarget(rail, i + 1));
       it(`${room} ${i}→${i + 1}${locked ? ' (locked dolly)' : ''}: aim = arc × g(wd) on both headings`, () => {
         const end = framings(rail, i);
+        // mg-approach-split: a settle-declared destination holds back its share of the arc for
+        // the post-stop tail — the gaze plays arc × (1 − settle) × g(wd) during the travel.
+        // The share keys on the pose's DESTINATION (heading +1 → i+1, heading −1 → i).
         for (const heading of [1, -1] as const) {
+          const settleShare = (heading === 1 ? rail.stops[i + 1] : rail.stops[i])?.settle ?? 0;
           for (const s of S) {
             const pose = samplePose(rail, midState(rail, i, s, heading));
             if (locked) {
@@ -100,7 +104,24 @@ describe('B9 field: between two stops the look is the arc between their framings
             // linear weight made the two coincide point-for-point; the lead retired that,
             // and the lag keeps the per-heading arcs — the hold reads the source aim
             // exactly across the first 20 %).
-            const t = heading === 1 ? g(s) : g(1 - s);
+            // mg-approach-split: a settle-declared destination holds back its share for the
+            // post-stop tail — the interior reads arc × (1 − settle) × g. The S list's
+            // endpoint samples snap to their stops in locate() (the 1e-9 tolerance), so they
+            // read the STOP branch: the snapped stop's own framing, the static rest law (the
+            // tail is the arrival's state, not the field) — asserted with t = 1.
+            const snapped = s < 1e-9 || Math.abs(s - 1) < 1e-9;
+            const t = snapped
+              ? // The sample sits ON a stop (locate's 1e-9 snap): the pose reads that stop's
+                // own framing — the static rest law (the tail is the arrival's state, not the
+                // field). The heading-swapped [from, to] picks the stop's framing at t 0/1.
+                heading === 1
+                ? s < 1e-9
+                  ? 0
+                  : 1
+                : s < 1e-9
+                  ? 1
+                  : 0
+              : (heading === 1 ? g(s) : g(1 - s)) * (1 - settleShare);
             const [from, to] = heading === 1 ? [end.a, end.b] : [end.b, end.a];
             const wantYaw = from.yaw + wrapDeg(to.yaw - from.yaw) * t;
             const wantPitch = from.pitch + (to.pitch - from.pitch) * t;
@@ -165,7 +186,11 @@ describe('B9 field: between two stops the look is the arc between their framings
               `pitch heading ${heading} wd ${wd}`,
             ).toBeLessThanOrEqual(EPS_DEG);
           }
-          // The landing pin (kept from B9b): wd = 1 ⇒ the destination framing, exact.
+          // The landing pin (kept from B9b): wd = 1 ⇒ the destination framing, exact. The
+          // static rest law holds for a settle-declared arrival too: the tail is the
+          // ARRIVAL's state (the walk carries it), not the field — a midState without a
+          // tail reads the committed framing (mg-approach-split; the dynamic tail pins in
+          // tests/rail-walk.test.ts).
           const s = heading === 1 ? 1 - 1e-10 : 1e-10;
           const pose = samplePose(rail, midState(rail, i, s, heading));
           if (locked) {
@@ -464,24 +489,52 @@ describe('B9 keeps the recorded rows', () => {
 });
 
 describe('R22-ux: the military corner-run hold', () => {
-  it('military M3→M4: a held east look rides the limiting blend linearly in the lag weight to the doors framing', () => {
+  it('military M3b→M4: a held east look rides the limiting blend linearly in the lag weight to the doors framing', () => {
     const rail = contract1812.rail;
-    const end = framings(rail, 3); // the two endpoint base-gaze angles, from the file's helper
-    // M3: the east-anchored base (mg-block-turn: EAST_TURN_2, 27.0° east of south after the
-    // owner's 15/15/55 re-shade) + the held yaw −90 (unclamped by the ±90 row) composes to
-    // 117.0° east of south — the file's aimOf space reads it as end.a.yaw − 90 (the file's own
-    // sign law). M4: the doors base yaw clamped by the ±15 row composes to end.b.yaw − 15 (the
-    // file's own sign, unchanged) — the composed sweep along the leg measures −12.0° in the
-    // tail's east-positive space (was −8.88° at the 23.9° base).
+    const end = framings(rail, 4); // the M3b→M4 leg (mg-approach-split's last click), from the file's helper
+    // M3b: the east-anchored base (58.0° east of south — the two-click split's midpoint) + the
+    // held yaw −90 (unclamped by the ±90 row) composes to 148.0° east of south — the file's
+    // aimOf space reads it as end.a.yaw − 90 (the file's own sign law). M4: the doors base yaw
+    // clamped by the ±15 row composes to end.b.yaw − 15 (the file's own sign, unchanged) — the
+    // composed sweep along the leg measures −43.0° in the tail's east-positive space (was
+    // −12.0° at the 27° base; the settle tail's 30 % plays AFTER the stop, outside this pin).
     // (mg-1812-look DECISION-1 re-sited M4 onto the axis facing due east; the row is 15 —
     // the run is axial now; mg-block-turn re-derives the M3 end off end.a.yaw.)
     // B9c: the base gaze AND the limits both move with the one lag weight g(s) (held at
     // the anchor's across the first 20 %), so the
     // composed view stays linear in that weight (the old linear-in-s read retires).
+    // mg-approach-split: the settle leg's base plays arc × (1 − settle) × g — the composed
+    // curve runs (end.a − 90) → (the wg arc's end − the M4 row's 15), still linear in g; the
+    // walk's last 30 % of arc + the tail's completion live OUTSIDE the walk-phase curve (the
+    // tail is the arrival's state; the S list's snapped endpoint reads the committed rest:
+    // end.b − 15 = atDoor).
+    const settleShare = rail.stops[5]?.settle ?? 0;
     const atDoor = end.b.yaw - 15;
     const atM3 = end.a.yaw - 90; // the held −90 rides the file's own sign law
+    const composedEnd = end.a.yaw + (end.b.yaw - end.a.yaw) * (1 - settleShare) - 15;
     for (const s of S) {
-      const base = midState(rail, 3, s, 1); // the file's helper; heading forward
+      const snapped = s < 1e-9 || Math.abs(s - 1) < 1e-9;
+      if (snapped) {
+        // The sample sits ON a stop: the static rest law — the committed framing composed
+        // with the row-clamped held look (±90 at M3b, ±15 at M4).
+        const base = midState(rail, 4, s, 1);
+        const state = {
+          ...base,
+          look: { yaw: -90, pitch: 0 },
+          lookTarget: { yaw: -90, pitch: 0 },
+        };
+        const pose = samplePose(rail, state);
+        const vx = pose.target[0] - pose.position[0];
+        const vz = pose.target[2] - pose.position[2];
+        const th = (-pose.look.yaw * Math.PI) / 180;
+        const cx = vx * Math.cos(th) + vz * Math.sin(th);
+        const cz = -vx * Math.sin(th) + vz * Math.cos(th);
+        const composed = (Math.atan2(cx, -cz) * 180) / Math.PI;
+        const expected = s < 1e-9 ? atM3 : atDoor;
+        expect(Math.abs(composed - expected), `held look at s ${s}`).toBeLessThanOrEqual(0.5);
+        continue;
+      }
+      const base = midState(rail, 4, s, 1); // the file's helper; heading forward, the M3b→M4 leg
       const state = {
         ...base,
         look: { yaw: -90, pitch: 0 },
@@ -495,7 +548,7 @@ describe('R22-ux: the military corner-run hold', () => {
       const cx = vx * Math.cos(th) + vz * Math.sin(th);
       const cz = -vx * Math.sin(th) + vz * Math.cos(th);
       const composed = (Math.atan2(cx, -cz) * 180) / Math.PI;
-      const expected = atM3 + (atDoor - atM3) * g(s);
+      const expected = atM3 + (composedEnd - atM3) * g(s);
       expect(Math.abs(composed - expected), `held look at s ${s}`).toBeLessThanOrEqual(0.5);
     }
   });

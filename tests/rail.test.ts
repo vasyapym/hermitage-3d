@@ -585,10 +585,10 @@ describe('corner barriers under the walk', () => {
     const landed = runToRest(GALLERY, onward);
     expect(landed.u).toBe(stopParameter(GALLERY, 3)); // the next stop past the corner
   });
-  it('never crosses a corner stop going back either: the 1812 backward tap rests at M3', () => {
+  it('never crosses a corner stop going back either: the 1812 backward tap rests at M3b (mg-approach-split: the stop one back from the rail end)', () => {
     const rested = runToRest(contract1812.rail, tap(contract1812.rail, restingAt(1), -1));
     expect(rested.walk).toBeNull();
-    expect(rested.u).toBe(stopParameter(contract1812.rail, 3));
+    expect(rested.u).toBe(stopParameter(contract1812.rail, 4));
   });
 });
 

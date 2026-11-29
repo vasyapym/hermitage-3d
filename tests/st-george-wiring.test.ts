@@ -425,6 +425,13 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
           /mg-1812-look|src\/world\/door|declared door heading|levelled unit vector|declares one/.test(
             line,
           ) ||
+          // mg-approach-split: the settle widening — the Stop gains the opt-in `settle` share
+          // (the post-stop tail slice of the incoming leg's arc; src/camera/rail.ts owns the
+          // law). The block's own vocabulary is the fence's allowance; everything else in
+          // the registry stays fenced.
+          /settle|mg-approach-split|B9d|kink-free|LOOK_TAIL_MS|reduced-motion cut|B10 surface|INCOMING leg|position-only law/.test(
+            line,
+          ) ||
           /^\/\*\*?$/.test(line) ||
           /^\*\/$/.test(line) ||
           /^\*/.test(line),

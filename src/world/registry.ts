@@ -47,6 +47,14 @@ export type Stop = Readonly<{
    */
   subject: Vec3 | null;
   look: Readonly<{ yaw: number; pitchUp: number; pitchDown: number }>;
+  /**
+   * mg-approach-split (the owner's settle ask; the B9d costing realized as an opt-in): the
+   * share of the INCOMING leg's gaze arc that plays AFTER the body stops (0..1). Absent or 0:
+   * no tail — every arrival lands on the author's frame exactly (the position-only law). The
+   * tail rides the kink-free clock (rail.ts LOOK_TAIL_MS); the reduced-motion cut never plays
+   * it; a press during the tail folds it into the look (the B10 surface).
+   */
+  settle?: number;
   /** The caption's i18n key; the host resolves it to text at the dictionary boundary. */
   caption: CaptionKey;
   /**

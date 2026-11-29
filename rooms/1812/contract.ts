@@ -65,9 +65,19 @@ export const EAST_TURN_1: Vec3 = [90.5, FLOOR_Y + 3.0, 5.2];
  * The named cost: the M3 frame centre now sits on bay 9's portraits, the door ≈8° off centre
  * (was the door's north torchère at candle height, the door 5° off). */
 export const EAST_TURN_2: Vec3 = [90.5, FLOOR_Y + 2.2, 8.34];
+/** M3b (mg-approach-split, the owner's two-click ask): the mid-approach rest on the axis at
+ * z 6.0 — the second east-wall far anchor. From M3b the gaze carries the bearing
+ * atan(4.25/2.66) = 57.99° ≈ 58° east (27° at M3 + the first sub-leg's 31°; the split's
+ * 31/32), pitch +0.6° — the door's centre height (FLOOR_Y + 1.7; the instruction's «the
+ * door's mid»; the 2.6 figure read high). The shorter gap rides the same 1500 ms/gap →
+ * ≈ 4 m/s (the jordan pace — free). */
+export const EAST_TURN_3: Vec3 = [90.5, FLOOR_Y + 1.7, 8.66];
 /** M4: the St George doors — the real opening the mg-1812-look round built into the east
  * wall's last bay (design-gallery §2.5's seat; DECISION-1 of that round): wall plane x 90.5,
- * centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre sits 1.7 m up. */
+ * centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre sits 1.7 m up.
+ * mg-approach-split: the stop declares the settle share 0.3 — 30 % of the M3b→M4 leg's arc
+ * plays AFTER the body stops (the owner: «like 30% of the camera rotation is done after the
+ * movement stops on the last move»; the square's monument-pause feel). */
 const ST_GEORGE_DOORS: Vec3 = [90.5, FLOOR_Y + 1.7, 12.5];
 
 export const contract: RoomContract = {
@@ -126,14 +136,31 @@ export const contract: RoomContract = {
         caption: 'caption.m3',
       },
       {
+        // mg-approach-split (the owner's two-click ask, the new verdicts: «ok let's separate
+        // into two moves… like 30% of the camera rotation is done after the movement stops on
+        // the last move»): the mid-approach rest — M3b at z 6.0, the subject EAST_TURN_3 (the
+        // 58° east bearing; the split's first sub-leg 31°). The rows copy M3's (the R22-ux cap
+        // law holds: the row ±90 from the 58° base composes −32..+148 — the east overshoot is
+        // the drag reward, the west read cuts to −32).
+        id: 'M3b',
+        position: [AXIS_X, EYE, 6.0],
+        subject: EAST_TURN_3,
+        look: { yaw: 90, pitchUp: 20, pitchDown: 10 },
+        caption: 'caption.m3b',
+      },
+      {
         // mg-1812-look DECISION-1: on the axis at the door's centre line, facing due east —
         // the doors whole at 4.25 m between the two torcheres. The yaw row ±15 (was 40): the
         // R22-ux cap law holds (no row exceeds 90; the row squares the east wall it faces),
         // and the west wall stays read from the axial stops, 141.7° round.
+        // mg-approach-split: the settle share 0.3 — the M3b→M4 leg's arc plays 70 % in the
+        // walk, 30 % across the post-stop tail (the square's settle feel; the kink-free
+        // clock). The last sub-leg carries ≈32° (the split's 55 % hold: 31 + 32 = 63).
         id: 'M4',
         position: [AXIS_X, EYE, 12.5],
         subject: ST_GEORGE_DOORS,
         look: { yaw: 15, pitchUp: 15, pitchDown: 10 },
+        settle: 0.3,
         caption: 'caption.m4',
       },
     ],

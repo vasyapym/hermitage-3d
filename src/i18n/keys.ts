@@ -66,6 +66,7 @@ export type CaptionKey =
   | 'caption.m1'
   | 'caption.m2'
   | 'caption.m3'
+  | 'caption.m3b'
   | 'caption.m4'
   | 'caption.h0'
   | 'caption.h1'
