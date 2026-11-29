@@ -6,11 +6,13 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-greatness-merge · 2026-11-29
-Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended. The NEXT wave: sg-greatness-merge (the plates' art pass, the FIRST of three — the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next»); the FULL gate rides the LAST merging session, deferred NOT waived.
-Lanes: mg-block-turn — PARALLEL in its own worktree (~/Documents/hermitage-3d-mg-block-turn), branch mg-block-turn off main 1bf659c; phase: integration step 1 (the instruments' domain reconciliation + the before shoot); ledger: Open reservations/mg-block-turn; merge + the FULL gate ride the owner's signal (2026-11-29)
+Tree: main @ mg-block-turn-merge · 2026-11-29
+Wave: sq-polish-lane (the first), sg-plate (the SECOND — the ornament plate re-drawn + the stage-2 slices, the review 8/10) and mg-1812-look (the THIRD — the 1812 door + light + encode round, the creative's option B, the sitting «ok seems good») all landed; the FULL gate = this LAST merging session's battery — the chromium 87/0 on the office box (32.2m) + the validate chain green on the merged tree; the goldens per ADR-0012 amended. The CURRENT wave: sg-greatness-merge (the plates' art pass, the FIRST of three — the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next») and mg-block-turn-merge (the SECOND — the sitting: «good», then after the slide fix «ok i guess this is fine. maybe i'll fix it later»); the FULL gate rides the LAST merging session, deferred NOT waived.
+Lanes: none open — the wave's third session has no lane filed (template: <name> — PARALLEL in its own worktree, branch <branch> off main <hash>; phase: <step>; ledger: Open reservations/<key>; merge + the FULL gate ride the owner's signal)
 
 Owed:
+- 1812 last-click slide residue — closes when: the owner re-rules after live use (the owner: «maybe i'll fix it later») → docs/archive/2026-11-29-mgblockturn.md
+- Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
 - Jordan fixture form — closes when: a sourced axial photograph establishes the fixture form → docs/archive/2026-11-20-jordanfixtures.md
@@ -27,7 +29,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-11-28 → docs/archive/2026-11-28-mg1812look.md (row: mg-1812-look, the wave's last merge — the door + light + encode, the FULL gate = this session's battery) · 2026-11-28 → docs/archive/2026-11-28-sgplate.md (row: sg-plate, the wave's second merge — the ornament plate + the stage-2 slices, the sitting pends) · 2026-11-28 → docs/archive/2026-11-28-sqpolishlane.md (row: sq-polish-lane, the wave's first merge)
+Recent: 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge — the lm sRGB + the turn split + the slide fix) · 2026-11-29 → docs/archive/2026-11-29-sggreatness.md (row: sg-greatness, the wave's first merge) · 2026-11-28 → docs/archive/2026-11-28-mg1812look.md (row: mg-1812-look, the prior wave's last merge)
 
 ## Standing protocol
 
