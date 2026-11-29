@@ -54,13 +54,17 @@ export const LANTERN: Vec3 = [AXIS_X, EYE + 4.9, -5.5];
  * squares it, no longer a base subject. */
 export const MONARCHS: Vec3 = [AXIS_X, FLOOR_Y + 3.2, 14.9];
 /** M2's subject (mg-block-turn): the east wall at bay 9's centre column, row-3 height — the
- * turn's first far anchor (z 7.5 = bay 9's centre, 20.0 m ahead): from M2 the gaze carries
- * 12.0° east, pitch +3.8° (was +2.8°). */
-export const EAST_TURN_1: Vec3 = [90.5, FLOOR_Y + 3.0, 7.5];
-/** M3's subject (mg-block-turn): the east wall at the bay-9/10 pier, the door's north
- * torchère at candle height — the turn's second far anchor: from M3 the gaze carries 23.9°
- * east, pitch +3.0° (was +5.9°); the door centre reads at 18.8°, ≈5° off the frame centre. */
-export const EAST_TURN_2: Vec3 = [90.5, FLOOR_Y + 2.2, 9.6];
+ * turn's first far anchor. mg-block-turn re-shade (the owner's literal 15 %): z 7.5 → 5.2
+ * lifts the first leg's share 13.5 → 15 % — the bearing 13.5° east (atan 4.25/17.7), pitch
+ * +3.8°. The torchère-centred shading yields to the owner's instinct; the lantern read rides
+ * the pitchUp 55 look-up. */
+export const EAST_TURN_1: Vec3 = [90.5, FLOOR_Y + 3.0, 5.2];
+/** M3's subject (mg-block-turn): the east wall at bay 9's portraits — the turn's second far
+ * anchor. mg-block-turn re-shade (the owner's literal 15 %): z 9.6 → 8.34 lifts the second
+ * leg's share 13.2 → 15 % — the bearing 27.0° east (atan 4.25/8.34 = 8.341), pitch +3.4°.
+ * The named cost: the M3 frame centre now sits on bay 9's portraits, the door ≈8° off centre
+ * (was the door's north torchère at candle height, the door 5° off). */
+export const EAST_TURN_2: Vec3 = [90.5, FLOOR_Y + 2.2, 8.34];
 /** M4: the St George doors — the real opening the mg-1812-look round built into the east
  * wall's last bay (design-gallery §2.5's seat; DECISION-1 of that round): wall plane x 90.5,
  * centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre sits 1.7 m up. */
@@ -96,8 +100,8 @@ export const contract: RoomContract = {
       {
         // R18-ux D5: the lantern became the drag reward (pitchUp 55 keeps it as the look-up).
         // mg-block-turn: the subject pre-turns east — EAST_TURN_1, bay 9's centre column at
-        // row-3 height, 20.0 m ahead (the split's 13.5 %: M1→M2 carries 12.0° of the 89.9°
-        // pan); the lantern read rides the pitchUp 55 look-up, 12° off the centre line.
+        // row-3 height (the split's 15 %: M1→M2 carries 13.5°; the owner's literal 15/15/55
+        // re-shade); the lantern read rides the pitchUp 55 look-up.
         id: 'M2',
         position: [AXIS_X, EYE, -12.5],
         subject: EAST_TURN_1,
@@ -109,10 +113,12 @@ export const contract: RoomContract = {
         // the mg-1812-look round's DECISION-1: M4 re-sited ONTO the axis makes M2→M3→M4 one
         // collinear run — the flag's run split and the walk's hard stop both lost their seat,
         // and the visitor reaches the door in one walk.
-        // mg-block-turn: the subject pre-turns east — EAST_TURN_2, the bay-9/10 pier at the
-        // door's north torchère, candle height (the split's 13.2 %: M2→M3 carries 11.9°); the
-        // monarchs became the drag-left reward (MONARCHS, exported). The last click keeps 66°
-        // instead of 90 — the body already faces the door's wall (the split's 73.5 %).
+        // mg-block-turn: the subject pre-turns east — EAST_TURN_2, bay 9's portraits (the
+        // split's 15 %: M2→M3 carries 13.5°; the owner's literal 15/15/55 re-shade, the
+        // torchère-centred shading retired); the monarchs stay the drag-left reward (MONARCHS,
+        // exported). The last click keeps ~63° instead of 90 — the body already faces the
+        // door's wall. The named cost: the frame centre sits on bay 9's portraits, the door
+        // ≈8° off centre.
         id: 'M3',
         position: [AXIS_X, EYE, 0],
         subject: EAST_TURN_2,

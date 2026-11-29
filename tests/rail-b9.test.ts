@@ -467,12 +467,12 @@ describe('R22-ux: the military corner-run hold', () => {
   it('military M3→M4: a held east look rides the limiting blend linearly in the lag weight to the doors framing', () => {
     const rail = contract1812.rail;
     const end = framings(rail, 3); // the two endpoint base-gaze angles, from the file's helper
-    // M3: the east-anchored base (mg-block-turn: EAST_TURN_2, 23.88° east of south) + the
-    // held yaw −90 (unclamped by the ±90 row) composes to 113.88° east of south — the file's
-    // aimOf space reads it as end.a.yaw − 90 (the file's own sign law; the old due-south
-    // literal 90 retired with the pre-turn). M4: the doors base yaw clamped by the ±15 row
-    // composes to end.b.yaw − 15 (the file's own sign, unchanged) — the composed sweep along
-    // the leg flips +15.0° → −8.88° in the tail's east-positive space.
+    // M3: the east-anchored base (mg-block-turn: EAST_TURN_2, 27.0° east of south after the
+    // owner's 15/15/55 re-shade) + the held yaw −90 (unclamped by the ±90 row) composes to
+    // 117.0° east of south — the file's aimOf space reads it as end.a.yaw − 90 (the file's own
+    // sign law). M4: the doors base yaw clamped by the ±15 row composes to end.b.yaw − 15 (the
+    // file's own sign, unchanged) — the composed sweep along the leg measures −12.0° in the
+    // tail's east-positive space (was −8.88° at the 23.9° base).
     // (mg-1812-look DECISION-1 re-sited M4 onto the axis facing due east; the row is 15 —
     // the run is axial now; mg-block-turn re-derives the M3 end off end.a.yaw.)
     // B9c: the base gaze AND the limits both move with the one lag weight g(s) (held at

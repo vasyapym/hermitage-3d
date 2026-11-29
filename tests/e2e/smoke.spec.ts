@@ -208,7 +208,7 @@ test('arrow walk: the prompt click and a fresh ArrowRight at a settled end enter
       };
     });
   const sampleKey = (s: HudSample): string => `${s.stop} | hold ${s.holdMs}`;
-  // One press per leg; the walk settles at the NEXT stop (the walk law's ≈2060 ms leg —
+  // One press per leg; the walk settles at the NEXT stop (the walk law's ≈2310 ms leg —
   // never asserted). The settle read is a two-sample stable poll, each sample ONE coherent
   // task over both elements: the ACTUAL motion bit (data-moving) says a walk is in flight,
   // so a walk passing THROUGH the destination's nearest reading mid-flight can never be
