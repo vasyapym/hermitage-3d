@@ -299,7 +299,8 @@ test('arrow walk: the prompt click and a fresh ArrowRight at a settled end enter
 test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }) => {
   test.slow(); // same data-bound dwell per transit, on top of the instant reduced-motion cuts
   // The R3 walk crosses FOUR extra airlocks (the 1812 cut, the throne cut, and their
-  // reverses) and walks 54 landings (17 forward + 5 across the 1812 gallery + 5 across the
+  // reverses) and walks 56 landings (18 forward + 6 across the 1812 gallery — mg-approach-split's
+  // M3b makes it six — + 5 across the hall + 28 backward; the 2026-11-16
   // hall + 27 backward; the 2026-11-16
   // re-choreography reinstated the gallery's axis rests — the 2026-11-17 walk re-tune
   // retires G1b, one leg fewer in each direction — and the reduced-motion cut law lands on
@@ -310,7 +311,7 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
   // ≈ 7.4–10.2 min wall ⇒ ratio ≈ 1.5–2.0, the headroom still covers it — the number
   // verifies at the office/box battery (the Sol review: the historical stall measurement is
   // not a current guarantee).
-  test.setTimeout(900_000); // 54 walkTo calls — the hall's five legs each way on top of the 44-call shape the 6.0–8.3 m measurement covered — × (the dwell-drain wait + the pressability poll + one coherent landing read) + boot + every airlock crossed both ways; the ≈×1.5–2.0 headroom over the same per-leg arithmetic (SwiftShader) still covers it, the number verifies at the office/box battery
+  test.setTimeout(900_000); // 56 walkTo calls — the hall's five legs each way on top of the 44-call shape the 6.0–8.3 m measurement covered — × (the dwell-drain wait + the pressability poll + one coherent landing read) + boot + every airlock crossed both ways; the ≈×1.5–2.0 headroom over the same per-leg arithmetic (SwiftShader) still covers it, the number verifies at the office/box battery
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const hud = await bootDeterministic(page, `${AT}&det=1&hud=1&lang=en`);
   // One accepted press per landing. The keydown handler drops any press while the arrival is
@@ -358,10 +359,13 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
     J3: 'Near the top the eastern portal comes square to the eye: the doorway to the state rooms, framed in gilt between columns of grey granite.',
     J4: 'The upper landing. The portal to the state rooms — the airlock: onward to the Military Gallery of 1812.',
     // R3 (DEC-025): the five 1812 landings join the walk — the EN corpus verbatim.
+    // mg-approach-split: the mid-approach rest M3b joins (the EN corpus verbatim; the draft
+    // sits in src/i18n/en.ts — the owner's sitting word may reword it, this row re-points then).
     M0: 'The threshold: the long view south, to the portraits of the heroes of 1812.',
     M1: 'The west wall — a block of portraits in gilt frames.',
     M2: 'The lantern — the vault and the glazing bars above the gallery.',
     M3: 'The monarchs — the end wall, the large portraits above the small.',
+    M3b: 'The St George doors — one click more: the threshold in the east wall.',
     M4: 'The doors in the east wall lead to St George’s Hall — the Great Throne Room.',
     // DECISION-1: the five hall landings join the walk — the EN corpus verbatim (h0 carries
     // the sourced h0 reword, the strings step).
@@ -514,7 +518,7 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
   // wired the same way — the forward press crosses the throne-airlock into the hall
   // (transit: 'cut', holdMs 800: the card, then the H0 seed; the hall rides the route
   // #/throne), and the walk lands H0–H4 the same way it landed the 1812 stops.
-  for (const stop of ['M0', 'M1', 'M2', 'M3', 'M4', 'H0', 'H1', 'H2', 'H3', 'H4']) {
+  for (const stop of ['M0', 'M1', 'M2', 'M3', 'M3b', 'M4', 'H0', 'H1', 'H2', 'H3', 'H4']) {
     await walkTo(stop);
   }
   // The route's end (H4, the dais foot) is the new inert end: a press past it, made in
@@ -541,6 +545,7 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
     'H1',
     'H0',
     'M4',
+    'M3b',
     'M3',
     'M2',
     'M1',

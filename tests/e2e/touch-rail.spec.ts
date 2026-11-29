@@ -57,7 +57,10 @@ const STOPS: Record<string, number> = {
   M1: 1,
   M2: 2,
   M3: 3,
-  M4: 4,
+  // mg-approach-split: the two-click door approach — M3b, the mid-approach rest on the axis
+  // (rooms/1812/contract.ts), joins the walk order; M4 shifts to 5.
+  M3b: 4,
+  M4: 5,
   // The 2026-11-26 st-george round (DECISION-1): the hall joins the route after M4 —
   // H0–H4 read off its contract, the route's new terminal (M4's forward is a door now).
   H0: 0,
@@ -971,9 +974,10 @@ test('an assistive click after a tap moves again', async ({ browser, baseURL }) 
 // never mid-segment. Runs under the walk law (the moving bit reads walks, never cuts).
 test('a foreign key lift cannot end a button’s walk', async ({ browser, baseURL }) => {
   // R11/R15 evidence on a LONG rail: the button's claim survives the SAME-direction key's
-  // press+lift; the release-matching is owner-scoped. Boot the military gallery (five stops,
-  // a corner) — the square's 2-s legs would eat the interleaving window (the row's first
-  // draft died exactly there: the walk reached the hard end before the key insertion).
+  // press+lift; the release-matching is owner-scoped. Boot the military gallery (six stops
+  // since mg-approach-split's M3b) — the square's 2-s legs would eat the interleaving window
+  // (the row's first draft died exactly there: the walk reached the hard end before the key
+  // insertion).
   test.setTimeout(240_000);
   await run(
     browser,
@@ -1006,9 +1010,12 @@ test('a foreign key lift cannot end a button’s walk', async ({ browser, baseUR
       const rest = await snapshot(p);
       // The rest is the walk's NEXT stop boundary (never mid-segment, never past the end).
       expect(rest.moving).toBe('false');
+      // mg-approach-split: the 1812's six stops → the stop parameters u = i/5 (the rail's
+      // own stopParameter law: the stops sit exactly on the even k-grid i/(n−1); the M3b
+      // landing measured 0.4 on the box's first gate run).
       expect(
-        [0, 0.25, 0.5, 0.75, 1],
-        'the rest sits exactly on a stop parameter of five',
+        [0, 0.2, 0.4, 0.6, 0.8, 1],
+        'the rest sits exactly on a stop parameter of six',
       ).toContain(rest.u);
       expect(rest.room).toBe('military-gallery');
     },
