@@ -38,7 +38,7 @@ The lane: the Palace Square's night light law + the S0b round-two pan slide. PAR
 
 ## The budgets (the merged tree measures at the merge commit)
 
-JS 300,047/350,000 (+2,796 over the wave's 297,273 — inside the released reservation +4…6 K) ·
+JS 300,069/350,000 at the merge (+2,796 over the wave's 297,273 — inside the released reservation +4…6 K) ·
 RU 7,938/12,000 +0 · payload/tris/draws +0 (kit 6/6 untouched) · records-check green ·
 the 1812 luminance fences' state unchanged (the dusk band's failure pre-exists on main).
 
