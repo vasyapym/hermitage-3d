@@ -9,10 +9,12 @@ import {
   MESOPIC_A,
   MOON_DISC_COLOR,
   MOON_LOW_COLOR,
+  mesopicLift,
   moonColor,
   moonLightIntensity,
   moonShadowIntensity,
   moonTwilightWeight,
+  NIGHT_FILL_TINT,
   nightFillAdd,
   nightWeights,
   starWeight,
@@ -76,18 +78,24 @@ describe('the slot invariant: the moon never meets a live sun', () => {
   });
 });
 
-describe('the mesopic √ law', () => {
-  it('the night fill target: 0.0175 → ≈0.33 per channel', () => {
-    const lifted = nightFillAdd([0.0175, 0.0175, 0.0175], 1);
-    expect(lifted[0]).toBeCloseTo(MESOPIC_A * Math.sqrt(0.0175) - 0.0175, 9);
-    expect(MESOPIC_A * Math.sqrt(0.0175)).toBeGreaterThan(0.32);
-    expect(MESOPIC_A * Math.sqrt(0.0175)).toBeLessThan(0.34);
+describe('the mesopic lift law (the v2 ruling: luma-√ + the authored chroma)', () => {
+  it('the tint is luma-normalised to a hair (A means the lifted luma)', () => {
+    const yTint =
+      0.2126 * NIGHT_FILL_TINT[0] + 0.7152 * NIGHT_FILL_TINT[1] + 0.0722 * NIGHT_FILL_TINT[2];
+    expect(yTint).toBeGreaterThan(0.99);
+    expect(yTint).toBeLessThan(1.01);
   });
-  it('the pearl fill target: 0.21 → ≈1.15', () => {
-    const lifted = nightFillAdd([0.21, 0.21, 0.21], 1);
-    expect(MESOPIC_A * Math.sqrt(0.21)).toBeGreaterThan(1.14);
-    expect(MESOPIC_A * Math.sqrt(0.21)).toBeLessThan(1.16);
-    expect(lifted[0]).toBeCloseTo(MESOPIC_A * Math.sqrt(0.21) - 0.21, 9);
+  it('Y-exact for a grey input: the lifted luma = A·√Y·Y(tint)', () => {
+    const lifted = mesopicLift([0.0175, 0.0175, 0.0175]);
+    const y = 0.2126 * lifted[0] + 0.7152 * lifted[1] + 0.0722 * lifted[2];
+    expect(y / (MESOPIC_A * Math.sqrt(0.0175))).toBeCloseTo(
+      0.2126 * NIGHT_FILL_TINT[0] + 0.7152 * NIGHT_FILL_TINT[1] + 0.0722 * NIGHT_FILL_TINT[2],
+      9,
+    );
+  });
+  it('the chroma is authored, never input-derived: navy in → the tint\u2019s b/r out', () => {
+    const lifted = mesopicLift([0.0015, 0.003, 0.01]);
+    expect(lifted[2] / lifted[0]).toBeCloseTo(NIGHT_FILL_TINT[2] / NIGHT_FILL_TINT[0], 9);
   });
   it('the add is never negative and scales linearly in wDusk', () => {
     const add = nightFillAdd([0.1, 0.2, 0.3], 0.5);

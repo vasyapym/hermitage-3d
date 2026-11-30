@@ -1024,6 +1024,8 @@ const applyEpoch = (nextEpochMs: number): void => {
       hemi: { color: col(hemi.color), ground: col(hemi.groundColor), intensity: hemi.intensity },
       fill: { color: col(squareNight.fill.color), ground: col(squareNight.fill.groundColor) },
       sun: { intensity: sun.intensity, color: col(sun.color), shadow: sun.shadow.intensity },
+      moon: { el: sample.lunar.elevationDeg, az: sample.lunar.azimuthDeg },
+      wSnow,
     };
   }
   // Label churn guard: the DOM text only changes when the minute actually changes.
