@@ -1,7 +1,7 @@
 {
   "artifact": {
-    "bytes": 1483268,
-    "sha256": "dcc425acd1a9b09c569711700a6e0fc660d1f4926736f6216a904264c7cfcbec"
+    "bytes": 1519624,
+    "sha256": "49d71e16b51efd23234916db3a6be6e005896f790cd405af3a35644125181e78"
   },
   "composed": {
     "rgbaSha256": "ce65573826c2465d42c905d8205624b53d4d2bae68f054221926194bd669f883"
@@ -9,7 +9,7 @@
   "law": 2,
   "mock": {
     "pngBytes": 28316852,
-    "pngSha256": "39c45062c42592e1dc1a5fd5408486f3735258e96746792fab6e5c7b38093d2e",
-    "rgbaSha256": "4ff3502898a8883e6c0a5833b23830aea0b0e2cbde769c2b683fcf243fa6ddc3"
+    "pngSha256": "1a3f8dfabccaecd477c926f97b0a39bce69e2b7d424d1356850df71cfcad690c",
+    "rgbaSha256": "a66cbe4bda0f16cd47bb078400b2403f891623f9ffc3503d461a8ca7f4a661c0"
   }
 }

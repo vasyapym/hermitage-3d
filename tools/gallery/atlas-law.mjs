@@ -80,6 +80,15 @@ export const SILK_EDGE = [31, 51, 38]; // #1f3326
 export const SILK_SHEEN_STEPS = 10; // brightness −0…−10/255 from the centre line to the edges
 export const SILK_NOISE = 3; // hash noise ±3/255
 export const SILK_BORDER_PX = 2; // the SILK_EDGE border inside the content rect
+/** The owner's 2026-11-30 remedy (a) for the «чёрные» silk frames: the silk tile's albedo
+ * dial. Measured on the committed artifact (diag3/diag4): the tile's albedo ≈ 49/78/57 sRGB
+ * × the day kit strip at the silk cells (≈ 34 stored) × the CANVAS material's
+ * lightMapIntensity 2.84625 renders ≈ 14/255 — the silk frames read black at the day stops
+ * while the painted neighbours render 45-60. One multiplier over the whole tile's RGB —
+ * weave, sheen ramp and hash noise scale alike (no new randomness, the tile law stays pure
+ * and deterministic; clamp8 caps each channel at 255) — so the rendered day value scales
+ * with it: 2.5 puts the silk's rendered day look in the dim-portrait class (≈ 45-60). */
+export const SILK_BRIGHTNESS = 2.5;
 export const PALETTE_UNIFORM = [
   { name: 'infantry green', rgb: [46, 68, 50], facing: null },
   { name: 'guards dark green', rgb: [34, 52, 40], facing: null },
@@ -296,20 +305,21 @@ export function silkShade(key) {
       x >= vw - SILK_BORDER_PX ||
       y >= vh - SILK_BORDER_PX
     ) {
-      return [SILK_EDGE, 1];
+      return [
+        [
+          clamp8(SILK_EDGE[0] * SILK_BRIGHTNESS),
+          clamp8(SILK_EDGE[1] * SILK_BRIGHTNESS),
+          clamp8(SILK_EDGE[2] * SILK_BRIGHTNESS),
+        ],
+        1,
+      ];
     }
     const weave = (x + y) & 1 ? SILK_A : SILK_B;
     const dist2 = Math.abs(2 * x - (vw - 1)); // twice the distance to the centre line
     const sheen = Math.floor((SILK_SHEEN_STEPS * dist2) / (vw - 1)); // 0…SILK_SHEEN_STEPS
     const noise = (hash32(seed, x, y) % (2 * SILK_NOISE + 1)) - SILK_NOISE;
-    return [
-      [
-        clamp8((weave[0] * (255 - sheen)) / 255 + noise),
-        clamp8((weave[1] * (255 - sheen)) / 255 + noise),
-        clamp8((weave[2] * (255 - sheen)) / 255 + noise),
-      ],
-      1,
-    ];
+    const tone = (v) => clamp8(((weave[v] * (255 - sheen)) / 255 + noise) * SILK_BRIGHTNESS);
+    return [[tone(0), tone(1), tone(2)], 1];
   };
 }
 

@@ -1,10 +1,10 @@
 {
   "artifact": {
-    "bytes": 1483268,
+    "bytes": 1519624,
     "height": 3072,
     "levels": 12,
     "qlevel": 128,
-    "sha256": "dcc425acd1a9b09c569711700a6e0fc660d1f4926736f6216a904264c7cfcbec",
+    "sha256": "49d71e16b51efd23234916db3a6be6e005896f790cd405af3a35644125181e78",
     "width": 3072
   },
   "entries": {
