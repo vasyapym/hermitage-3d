@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { type Rgb3, SUN_COLOR } from '../content/sky-time';
 import type { SkySample } from '../sky/appearance';
 import { lowSunMix, SUN_LOW_RGB } from '../sky/appearance';
-import { MOON_IRRADIANCE_FULL, moonColor, nightFillAdd } from '../sky/night';
+import { MESOPIC_GROUND_SHARE, MOON_IRRADIANCE_FULL, moonColor, nightFillAdd } from '../sky/night';
 
 export type SquareNight = Readonly<{
   fill: THREE.HemisphereLight;
@@ -84,23 +84,23 @@ export function createSquareNight(root: THREE.Group): SquareNight {
     shadowGain: number,
   ): void => {
     const { night, lunar, moonDirection } = sample;
-    // (1) The mesopic add on the host's JUST-WRITTEN hemi colours. The review's FIX 5: the
-    // inputs are each base channel × hemi.intensity (sky and ground alike) — the §8 day
-    // weight is positive through the −4…0° band (hemi.intensity ≈1.08 at h −2°), so the
-    // claimed √-blend must apply to the INCIDENT fill, not to the raw colour. The add is
-    // exactly [0,0,0] at wDusk 0, so the day frames' fill contribution is zero bit for bit.
+    // (1) The mesopic add on the host's JUST-WRITTEN hemi colours — the INCIDENT fill (each
+    // base channel × hemi.intensity; the §8 day weight is positive through the −4…0° band,
+    // hemi.intensity ≈1.08 at h −2°). The add is exactly [0,0,0] at wDusk 0, so the day
+    // frames' fill contribution is zero bit for bit. The v2 ruling R2: the GROUND side takes
+    // MESOPIC_GROUND_SHARE of the sky-side add — the warm bounce input is never √-lifted
+    // (its bright-luma add swung hue with A — the measured teal footlight).
     const skyIn: [number, number, number] = [
       hemi.color.r * hemi.intensity,
       hemi.color.g * hemi.intensity,
       hemi.color.b * hemi.intensity,
     ];
-    const groundIn: [number, number, number] = [
-      hemi.groundColor.r * hemi.intensity,
-      hemi.groundColor.g * hemi.intensity,
-      hemi.groundColor.b * hemi.intensity,
-    ];
     fill.color.setRGB(...nightFillAdd(skyIn, night.wDusk));
-    fill.groundColor.setRGB(...nightFillAdd(groundIn, night.wDusk));
+    fill.groundColor.setRGB(
+      MESOPIC_GROUND_SHARE * fill.color.r,
+      MESOPIC_GROUND_SHARE * fill.color.g,
+      MESOPIC_GROUND_SHARE * fill.color.b,
+    );
     // (2) The slot swap — only where the twilight gate has the moon (the sun's own intensity
     // is exactly 0 there; the invariant lives in tests/night.test.ts). Otherwise NO write:
     // the host's solar values stand (0/white/0/sunDir at night, the sun's own by day).

@@ -7,12 +7,15 @@ import { lunarPosition } from '../src/sky/lunar';
 import {
   duskWeight,
   MESOPIC_A,
+  MESOPIC_GROUND_SHARE,
   MOON_DISC_COLOR,
   MOON_LOW_COLOR,
+  mesopicLift,
   moonColor,
   moonLightIntensity,
   moonShadowIntensity,
   moonTwilightWeight,
+  NIGHT_FILL_TINT,
   nightFillAdd,
   nightWeights,
   starWeight,
@@ -76,24 +79,44 @@ describe('the slot invariant: the moon never meets a live sun', () => {
   });
 });
 
-describe('the mesopic √ law', () => {
-  it('the night fill target: 0.0175 → ≈0.33 per channel', () => {
-    const lifted = nightFillAdd([0.0175, 0.0175, 0.0175], 1);
-    expect(lifted[0]).toBeCloseTo(MESOPIC_A * Math.sqrt(0.0175) - 0.0175, 9);
-    expect(MESOPIC_A * Math.sqrt(0.0175)).toBeGreaterThan(0.32);
-    expect(MESOPIC_A * Math.sqrt(0.0175)).toBeLessThan(0.34);
+describe('the mesopic lift law (the v2 ruling: luma-√ + the authored chroma)', () => {
+  it('the tint is luma-normalised to ~2% (A stays the lifted-luma dial; the shipped [0.92,0.98,1.10] reads Y 0.976)', () => {
+    const yTint =
+      0.2126 * NIGHT_FILL_TINT[0] + 0.7152 * NIGHT_FILL_TINT[1] + 0.0722 * NIGHT_FILL_TINT[2];
+    expect(yTint).toBeGreaterThan(0.95);
+    expect(yTint).toBeLessThan(1.02);
   });
-  it('the pearl fill target: 0.21 → ≈1.15', () => {
-    const lifted = nightFillAdd([0.21, 0.21, 0.21], 1);
-    expect(MESOPIC_A * Math.sqrt(0.21)).toBeGreaterThan(1.14);
-    expect(MESOPIC_A * Math.sqrt(0.21)).toBeLessThan(1.16);
-    expect(lifted[0]).toBeCloseTo(MESOPIC_A * Math.sqrt(0.21) - 0.21, 9);
+  it('Y-exact for a grey input: the lifted luma = A·√Y·Y(tint)', () => {
+    const lifted = mesopicLift([0.0175, 0.0175, 0.0175]);
+    const y = 0.2126 * lifted[0] + 0.7152 * lifted[1] + 0.0722 * lifted[2];
+    expect(y / (MESOPIC_A * Math.sqrt(0.0175))).toBeCloseTo(
+      0.2126 * NIGHT_FILL_TINT[0] + 0.7152 * NIGHT_FILL_TINT[1] + 0.0722 * NIGHT_FILL_TINT[2],
+      9,
+    );
+  });
+  it('the chroma is authored, never input-derived: navy in → the tint\u2019s b/r out', () => {
+    const lifted = mesopicLift([0.0015, 0.003, 0.01]);
+    expect(lifted[2] / lifted[0]).toBeCloseTo(NIGHT_FILL_TINT[2] / NIGHT_FILL_TINT[0], 9);
   });
   it('the add is never negative and scales linearly in wDusk', () => {
     const add = nightFillAdd([0.1, 0.2, 0.3], 0.5);
     expect(add.every((x) => x >= 0)).toBe(true);
     const full = nightFillAdd([0.1, 0.2, 0.3], 1);
     expect(add[0]).toBeCloseTo(full[0] * 0.5, 12);
+  });
+  it('the shipped calibration (the review finding 4): grey 0.0175 at full dusk → the sky add ≈ [0.347614, 0.371425, 0.419049]; the ground side takes the share', () => {
+    // An independent CALIBRATION pin: the formula pins alone would pass at any A — this one
+    // breaks if A, the tint or the share move without a re-derive (the astra-6.2 review pass).
+    const add = nightFillAdd([0.0175, 0.0175, 0.0175], 1);
+    expect(add[0]).toBeCloseTo(0.347614, 5);
+    expect(add[1]).toBeCloseTo(0.371425, 5);
+    expect(add[2]).toBeCloseTo(0.419049, 5);
+    const ground = [
+      MESOPIC_GROUND_SHARE * add[0],
+      MESOPIC_GROUND_SHARE * add[1],
+      MESOPIC_GROUND_SHARE * add[2],
+    ];
+    expect(ground[0]).toBeCloseTo(0.173807, 5);
   });
 });
 
