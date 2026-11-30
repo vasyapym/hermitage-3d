@@ -22,6 +22,7 @@ import {
   restingAt,
   sampleLimits,
   samplePose,
+  sliceShare,
   stopParameter,
   WALK_BRAKE_MS,
   WALK_CRUISE_MS,
@@ -84,9 +85,11 @@ describe('B9 field: between two stops the look is the arc between their framings
       const locked = samePoint(committedTarget(rail, i), committedTarget(rail, i + 1));
       it(`${room} ${i}→${i + 1}${locked ? ' (locked dolly)' : ''}: aim = arc × g(wd) on both headings`, () => {
         const end = framings(rail, i);
-        // mg-approach-split: a settle-declared destination holds back its share of the arc for
-        // the post-stop tail — the gaze plays arc × (1 − settle) × g(wd) during the travel.
-        // The share keys on the pose's DESTINATION (heading +1 → i+1, heading −1 → i).
+        // mg-approach-split → mg-black-tail: a settle-declared destination holds back its
+        // derived slice share of the arc for the time clock — the walk-phase field reads
+        // arc × (1 − sliceShare(settle)) × g(wd) (the field state carries no live slice, so
+        // the time-clock term is 0 here; the share keys on the pose's DESTINATION —
+        // heading +1 → i+1, heading −1 → i).
         for (const heading of [1, -1] as const) {
           const settleShare = (heading === 1 ? rail.stops[i + 1] : rail.stops[i])?.settle ?? 0;
           for (const s of S) {
@@ -104,11 +107,11 @@ describe('B9 field: between two stops the look is the arc between their framings
             // linear weight made the two coincide point-for-point; the lead retired that,
             // and the lag keeps the per-heading arcs — the hold reads the source aim
             // exactly across the first 20 %).
-            // mg-approach-split: a settle-declared destination holds back its share for the
-            // post-stop tail — the interior reads arc × (1 − settle) × g. The S list's
-            // endpoint samples snap to their stops in locate() (the 1e-9 tolerance), so they
-            // read the STOP branch: the snapped stop's own framing, the static rest law (the
-            // tail is the arrival's state, not the field) — asserted with t = 1.
+            // mg-approach-split: a settle-declared destination holds back its derived share
+            // for the time clock — the interior reads arc × (1 − sliceShare(settle)). The S
+            // list's endpoint samples snap to their stops in locate() (the 1e-9 tolerance), so
+            // they read the STOP branch: the snapped stop's own framing, the static rest law
+            // (the slice is the arrival's state, not the field) — asserted with t = 1.
             const snapped = s < 1e-9 || Math.abs(s - 1) < 1e-9;
             const t = snapped
               ? // The sample sits ON a stop (locate's 1e-9 snap): the pose reads that stop's
@@ -121,7 +124,7 @@ describe('B9 field: between two stops the look is the arc between their framings
                 : s < 1e-9
                   ? 1
                   : 0
-              : (heading === 1 ? g(s) : g(1 - s)) * (1 - settleShare);
+              : (heading === 1 ? g(s) : g(1 - s)) * (1 - sliceShare(settleShare));
             const [from, to] = heading === 1 ? [end.a, end.b] : [end.b, end.a];
             const wantYaw = from.yaw + wrapDeg(to.yaw - from.yaw) * t;
             const wantPitch = from.pitch + (to.pitch - from.pitch) * t;
@@ -503,15 +506,16 @@ describe('R22-ux: the military corner-run hold', () => {
     // B9c: the base gaze AND the limits both move with the one lag weight g(s) (held at
     // the anchor's across the first 20 %), so the
     // composed view stays linear in that weight (the old linear-in-s read retires).
-    // mg-approach-split: the settle leg's base plays arc × (1 − settle) × g — the composed
-    // curve runs (end.a − 90) → (the wg arc's end − the M4 row's 15), still linear in g; the
-    // walk's last 30 % of arc + the tail's completion live OUTSIDE the walk-phase curve (the
-    // tail is the arrival's state; the S list's snapped endpoint reads the committed rest:
-    // end.b − 15 = atDoor).
+    // mg-approach-split → mg-black-tail: the settle leg's base plays arc ×
+    // (1 − sliceShare(settle)) × g — the composed curve runs (end.a − 90) → (the wg arc's
+    // end − the M4 row's 15), still linear in g; the walk's slice-carried remainder
+    // (0.105 of the arc before the rest) + the tail's completion (0.300 after) live OUTSIDE
+    // the walk-phase curve (the slice is the arrival's state; the S list's snapped endpoint
+    // reads the committed rest: end.b − 15 = atDoor).
     const settleShare = rail.stops[5]?.settle ?? 0;
     const atDoor = end.b.yaw - 15;
     const atM3 = end.a.yaw - 90; // the held −90 rides the file's own sign law
-    const composedEnd = end.a.yaw + (end.b.yaw - end.a.yaw) * (1 - settleShare) - 15;
+    const composedEnd = end.a.yaw + (end.b.yaw - end.a.yaw) * (1 - sliceShare(settleShare)) - 15;
     for (const s of S) {
       const snapped = s < 1e-9 || Math.abs(s - 1) < 1e-9;
       if (snapped) {

@@ -37,7 +37,9 @@ const ONLY = process.env.MG_LOOK_ONLY ? new RegExp(process.env.MG_LOOK_ONLY) : n
 
 const VIEWPORT = { width: 1280, height: 720 };
 const SETTLE_TIMEOUT_MS = 45_000;
-const SETTLE_MARGIN_MS = 300;
+// mg-black-tail (2026-11-30): 300 → 1000 — the settle slice law: one margin above
+// LOOK_TAIL_LEAD_MS + LOOK_TAIL_MS + the 100 ms headroom; the shot must wait out the slice.
+const SETTLE_MARGIN_MS = 1000;
 const HIDE_OVERLAYS_CSS =
   '#title, #scrub, #chrome-row, #lang-toggle, #index-open, #index-dialog, #travel-hint, #edge-prompt, #hud, #caption, #caption-title, #load-line, #touch-rail { visibility: hidden !important; }';
 const DET_AT = {

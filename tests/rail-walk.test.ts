@@ -15,6 +15,7 @@ import {
   advance,
   committedTarget,
   LOOK_LAG,
+  LOOK_TAIL_LEAD_MS,
   LOOK_TAIL_MS,
   moving,
   type RailState,
@@ -22,6 +23,7 @@ import {
   restingAt,
   samplePose,
   seedState,
+  sliceShare,
   stopCount,
   stopParameter,
   WALK_ACCEL_MS,
@@ -129,7 +131,7 @@ describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () =>
     const arc = committed.yaw - source.yaw;
     expect(arrival.yaw - committed.yaw, 'the tail arc ≈ the settle share').toBeCloseTo(
       -arc * 0.3,
-      1,
+      6,
     );
     // The drain: the tail completes; the pose lands on the committed framing exactly.
     state = advance(rail, state, LOOK_TAIL_MS);
@@ -143,7 +145,7 @@ describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () =>
     guard = 0;
     while (state.walk !== null && guard++ < 400) state = advance(rail, state, FRAME);
     expect(state.tail).not.toBeNull();
-    const midTail = advance(rail, state, 100); // ~58 % through the tail
+    const midTail = advance(rail, state, 100); // 100 ms into the tail
     const beforePose = samplePose(rail, midTail);
     const before = aimOf(beforePose.position, beforePose.target);
     const folded = walkPress(rail, midTail, 1, false, false).state;
@@ -160,6 +162,99 @@ describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () =>
   });
 });
 
+describe('mg-black-tail: the settle slice law (the pace window, the edges)', () => {
+  const DEG = 180 / Math.PI;
+  const aimOf = (position: Vec3, target: Vec3): { yaw: number; pitch: number } => {
+    const dx = target[0] - position[0];
+    const dy = target[1] - position[1];
+    const dz = target[2] - position[2];
+    return { yaw: Math.atan2(dx, -dz) * DEG, pitch: Math.atan2(dy, Math.hypot(dx, dz)) * DEG };
+  };
+  const rail = contract1812.rail;
+  const m3b = rail.stops.findIndex((s) => s.id === 'M3b');
+  type Sample = { t: number; yaw: number; rest: boolean; tailT: number | null };
+  const walkSampled = (dt: number): { samples: Sample[]; restT: number } => {
+    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    const raw: Sample[] = [];
+    let elapsed = 0;
+    let guard = 0;
+    while (guard++ < 6000) {
+      const pose = samplePose(rail, state);
+      raw.push({
+        t: elapsed,
+        yaw: aimOf(pose.position, pose.target).yaw,
+        rest: state.walk === null,
+        tailT: state.tail !== null ? state.tail.t : null,
+      });
+      if (state.walk === null && state.tail === null) break;
+      state = advance(rail, state, dt);
+      elapsed += dt;
+    }
+    const samples: Sample[] = [];
+    let prev: number | null = null;
+    for (const s of raw) {
+      let y = s.yaw;
+      if (prev !== null) {
+        while (y - prev > 180) y -= 360;
+        while (y - prev < -180) y += 360;
+      }
+      samples.push({ t: s.t, yaw: y, rest: s.rest, tailT: s.tailT });
+      prev = y;
+    }
+    const rest = samples.find((s) => s.rest);
+    if (!rest) throw new Error('the walk never rested');
+    return { samples, restT: rest.t };
+  };
+
+  it('the composed pace: >= 10 deg/s across [rest - 150, rest + 450], peak <= 22 deg/s', () => {
+    const { samples, restT } = walkSampled(8);
+    for (const s of samples) {
+      if (s.t >= restT - 48 && s.t <= restT + 48) {
+        console.log(`DBG t=${s.t} rest=${s.rest} tailT=${s.tailT} yaw=${s.yaw.toFixed(4)}`);
+      }
+    }
+    let peak = 0;
+    for (let k = 0; k + 1 < samples.length; k += 1) {
+      const a = samples[k];
+      const b = samples[k + 1];
+      if (!a || !b) continue;
+      // The pair's own clock: inside the slice the tail's t is the continuous clock — the
+      // walk completion is atomic (its leftover dt is discarded), so wall labels read one
+      // frame low across that single pair; the internal clock is the law's own time.
+      const dtPair = a.tailT !== null && b.tailT !== null ? b.tailT - a.tailT : b.t - a.t;
+      if (dtPair <= 0) continue;
+      const rate = Math.abs(((b.yaw - a.yaw) / dtPair) * 1000);
+      peak = Math.max(peak, rate);
+      if (a.t < restT - 150 - 1e-9 || a.t > restT + 450) continue;
+      expect(rate, `pace at t=${a.t} (rest ${restT})`).toBeGreaterThanOrEqual(10 - 1e-6);
+      expect(rate, `pace at t=${a.t} (rest ${restT})`).toBeLessThanOrEqual(22 + 1e-6);
+    }
+    expect(peak, 'the composed peak over the whole leg').toBeLessThanOrEqual(22 + 1e-6);
+  });
+
+  it('a reversal during the lead: the slice dies at the turnaround, anchored from the look', () => {
+    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    let guard = 0;
+    while (guard++ < 6000 && state.tail === null) state = advance(rail, state, FRAME);
+    expect(state.tail, 'the slice is live in the lead').not.toBeNull();
+    let s2 = walkPress(rail, state, -1, false, false).state;
+    let g2 = 0;
+    while (g2++ < 6000 && s2.tail !== null) s2 = advance(rail, s2, FRAME);
+    expect(s2.tail, 'the slice dies with its leg at the turnaround').toBeNull();
+    expect(s2.heading).toBe(-1);
+  });
+
+  it('the reduced-motion cut at rest clears a live slice', () => {
+    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    let guard = 0;
+    while (guard++ < 6000 && state.walk !== null) state = advance(rail, state, FRAME);
+    expect(state.tail, 'the slice is live at the rest').not.toBeNull();
+    const cut = walkPress(rail, state, -1, false, true).state;
+    expect(cut.tail).toBeNull();
+    expect(cut.walk).toBeNull();
+  });
+});
+
 describe('the declared pacing constants (the walk law’s own exports)', () => {
   it('pins the six declared values and the gaze lag, once', () => {
     expect(WALK_CRUISE_MS).toBe(1500);
@@ -172,8 +267,11 @@ describe('the declared pacing constants (the walk law’s own exports)', () => {
     // fraction — the look holds the anchor's aim across the first 20 % of the anchor's
     // remaining segment and plays its whole arc across the last 80 %, landing with the body.
     expect(LOOK_LAG).toBe(0.9);
-    // mg-approach-split: the settle tail's clock (the B9d realization, the opt-in share).
-    expect(LOOK_TAIL_MS).toBe(240);
+    // mg-approach-split → mg-black-tail 2026-11-30: the settle slice's clocks (the lead + the
+    // tail, one smoothstep across both) and the derived share.
+    expect(LOOK_TAIL_LEAD_MS).toBe(300);
+    expect(LOOK_TAIL_MS).toBe(600);
+    expect(sliceShare(0.3), 'the derived slice share for settle 0.3').toBeCloseTo(0.405, 9);
   });
 });
 

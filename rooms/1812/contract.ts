@@ -156,6 +156,8 @@ export const contract: RoomContract = {
         // mg-approach-split: the settle share 0.3 — the M3b→M4 leg's arc plays 70 % in the
         // walk, 30 % across the post-stop tail (the square's settle feel; the kink-free
         // clock). The last sub-leg carries ≈32° (the split's 55 % hold: 31 + 32 = 63).
+        // mg-black-tail: the slice law — 0.405 of the arc rides the time clock, 0.105 of it
+        // before the rest, exactly 0.300 after; the owner's 30 % literal holds by construction.
         id: 'M4',
         position: [AXIS_X, EYE, 12.5],
         subject: ST_GEORGE_DOORS,

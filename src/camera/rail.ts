@@ -46,11 +46,13 @@
  *   former exemption's distance weight is now the rule for every segment. The law is
  *   position-only: the rotation cannot outlast the body (both rest at wd = 1); a rotation that
  *   settles AFTER the body is a clock law — costed 2026-11-17 as B9d and deferred to the
- *   owner's second play, REALIZED 2026-11-29 (mg-approach-split) as an OPT-IN per stop: a
- *   stop's `settle` share holds back that slice of the incoming leg's arc and plays it across
- *   LOOK_TAIL_MS after the rest (the kink-free smoothstep joins the walk's zero-rate landing
- *   at zero rate). Capture safety: the tail completes inside the harness's 300 ms arrival
- *   margin (LOOK_TAIL_MS 240); stops without `settle` render bit-identically to the old law.
+ *   owner's second play, REALIZED 2026-11-29 (mg-approach-split) as an OPT-IN per stop and
+ *   re-clocked 2026-11-30 (mg-black-tail): a stop's `settle` share rides a time clock —
+ *   LOOK_TAIL_LEAD_MS before the rest, LOOK_TAIL_MS after, one smoothstep across both (the
+ *   slice joins the walk's zero-rate landing at a matched pace; the share is derived so
+ *   exactly `settle` of the arc plays after the rest). Capture safety: the harness's
+ *   SETTLE_MARGIN_MS covers LEAD + TAIL + 100; stops without `settle` render bit-identically
+ *   to the old law.
  *   Partial intents and retargets use this same position-only law, not a separate wall clock.
  *   Reversals re-anchor at the look in force and retrace it; pass-through stops are met on
  *   their committed framings. Stops retain their exact committed targets and position objects.
@@ -166,9 +168,11 @@ export type RailState = Readonly<{
   lookTarget: LookOffset;
   /** The reduced-motion cut cooldown, ms (drained by deltaMs; motion walks leave it 0). */
   dwellMs: number;
-  /** mg-approach-split: the live settle tail — the remaining arc (radians, the offset FROM the
-   * committed framing) and the drained ms; null at every rest without a settle arrival. */
-  tail: { yaw: number; pitch: number; ms: number } | null;
+  /** mg-approach-split → mg-black-tail: the live settle slice — the time-clocked arc (radians,
+   * the offset FROM the committed framing) with its total span (ms) and the elapsed t. t anchors
+   * to the rest: it reads LOOK_TAIL_LEAD_MS exactly when the body stops. Null at every rest
+   * without a slice arrival. */
+  tail: { yaw: number; pitch: number; ms: number; t: number } | null;
 }>;
 export type Boundary = 'forward' | 'backward';
 export type StepResult = Readonly<{ state: RailState; boundary: Boundary | null }>;
@@ -202,10 +206,18 @@ export const REDUCED_DWELL_MS = 600; // the reduced-motion cut cooldown (one cut
  * 0 < LOOK_LAG ≤ 1: 1 = smoothstep over the whole segment (no hold); the trail strengthens as it
  * falls. The end beat does not move with the dial (a position law rests with the body). */
 export const LOOK_LAG = 0.9;
-/** mg-approach-split (the B9d realization): the settle tail's clock — the post-stop slice of a
- * settle-declared leg's arc plays across this span after the body rests. 240 stays inside the
- * harness's 300 ms arrival margin (the capture-safety law; the 2026-11-17 costing's bound). */
-export const LOOK_TAIL_MS = 240;
+/** mg-approach-split (the B9d realization) → mg-black-tail (the owner's smooth-tail ruling,
+ * 2026-11-30): the settle slice rides a time clock — LOOK_TAIL_LEAD_MS before the rest,
+ * LOOK_TAIL_MS after, one smoothstep across both; the harness's SETTLE_MARGIN_MS 1000 covers
+ * LEAD + TAIL + 100 (the capture-safety law). */
+export const LOOK_TAIL_LEAD_MS = 300; // the slice starts this long before the predicted rest
+export const LOOK_TAIL_MS = 600; // and ends this long after the rest — one smoothstep across both
+
+/** The settle slice's share of the incoming arc — derived, never hand-pinned: the time-clocked
+ * slice carries `settle / (1 − smoothstep(LEAD / (LEAD + TAIL)))` of the arc so exactly
+ * `settle` of it remains at the rest instant (the owner's literal holds by construction). */
+export const sliceShare = (settle: number): number =>
+  Math.min(1, settle / (1 - smoothstep(LOOK_TAIL_LEAD_MS / (LOOK_TAIL_LEAD_MS + LOOK_TAIL_MS))));
 
 const STOP_EPS = 1e-9;
 const KNOT_EPS = 1e-6;
@@ -317,7 +329,13 @@ type TurnFrame = Readonly<{
  * distance fraction of the anchor's remaining segment — the one weight for gaze and limits, so
  * the look turns with the travel — trailing it (B9c), never ahead of it; a position law rests
  * with the body, never after it. */
-function turnFrame(rail: Rail, k: number, heading: Heading, anchor: LookAnchor | null): TurnFrame {
+function turnFrame(
+  rail: Rail,
+  k: number,
+  heading: Heading,
+  anchor: LookAnchor | null,
+  sliceProgress = 0,
+): TurnFrame {
   const i = Math.floor(k);
   const dest = heading > 0 ? i + 1 : i;
   const orig = heading > 0 ? i : i + 1;
@@ -342,7 +360,10 @@ function turnFrame(rail: Rail, k: number, heading: Heading, anchor: LookAnchor |
   // clock completes it after the rest. The LIMITS blend keeps the full weight: the rows are
   // the destination's own the moment the body stops (the drag domain never shrinks).
   const settle = stopAt(rail, dest).settle ?? 0;
-  const wg = w * (1 - clamp(settle, 0, 1));
+  // mg-black-tail: the settle slice rides the time clock — the distance-slaved share drops to
+  // 1 − sliceShare and the slice's own smoothstep progress carries the rest of the weight.
+  const share = sliceShare(settle);
+  const wg = w * (1 - share) + share * smoothstep(clamp(sliceProgress, 0, 1));
   return { a, dest, D: committedTarget(rail, dest), w, wg };
 }
 
@@ -536,7 +557,7 @@ export function samplePose(rail: Rail, state: RailState): Pose {
         committed[1] - position[1],
         committed[2] - position[2],
       ]);
-      const progress = clamp(1 - state.tail.ms / LOOK_TAIL_MS, 0, 1);
+      const progress = clamp(state.tail.t / state.tail.ms, 0, 1);
       const decay = 1 - smoothstep(progress);
       const dir = forward({
         yaw: baseAim.yaw + state.tail.yaw * decay,
@@ -556,7 +577,13 @@ export function samplePose(rail: Rail, state: RailState): Pose {
     }
     return { position, target: committed, limits, look };
   }
-  const frame = turnFrame(rail, kOf(rail, state.u), state.heading, state.anchor);
+  const frame = turnFrame(
+    rail,
+    kOf(rail, state.u),
+    state.heading,
+    state.anchor,
+    state.tail !== null ? state.tail.t / state.tail.ms : 0,
+  );
   if (dist(frame.a.point, frame.D) === 0) {
     // A locked dolly holds its shared point: the subject stays centred while the eye travels.
     return { position, target: frame.D, limits, look };
@@ -697,10 +724,12 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
   const w0 = state.walk;
   if (w0 === null) {
     if (state.tail !== null) {
-      // mg-approach-split: the settle tail drains after the rest; its completion is the plain
+      // mg-black-tail: the slice's clock accumulates (t); its completion is the plain
       // committed rest (bit-exact by construction — the decay reaches the smoothstep's 1).
-      const ms = Math.max(0, state.tail.ms - deltaMs);
-      const tail = ms === 0 ? null : { ...state.tail, ms };
+      const t = state.tail.t + deltaMs;
+      // The anchored clock accumulates in FP: the completion reads a 1e-6 ms tolerance so a
+      // drain of exactly LOOK_TAIL_MS from the rest always lands the plain committed rest.
+      const tail = t >= state.tail.ms - 1e-6 ? null : { ...state.tail, t };
       if (tail === null && state.dwellMs <= 0 && look === state.look) {
         return { ...state, tail: null };
       }
@@ -751,6 +780,33 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
     // reads the REMAINING residual. Holding 250 ms of a 600 ms lease leaves 350 ms.
     const leaseMs = Math.max(0, w.leaseMs - step);
 
+    // mg-black-tail: the settle slice starts on the brake whose destination declares `settle`,
+    // at the first frame whose remaining brake time enters the lead — the tail's clock anchors
+    // to the rest (t = LEAD − remaining), so exactly `settle` of the arc remains at the stop
+    // for any brake length. A pre-existing slice advances with the brake's own clock.
+    if (w.phase === 'brake' && w.brakeTo !== null) {
+      const settledStop = stopAt(rail, w.brakeTo).settle ?? 0;
+      const postRemaining = w.phaseDurationMs - w.phaseMs - step;
+      if (s.tail !== null) {
+        s = { ...s, tail: { ...s.tail, t: s.tail.t + step } };
+      } else if (settledStop > 0 && postRemaining <= LOOK_TAIL_LEAD_MS) {
+        const f = turnFrame(rail, w.brakeTo - w.heading * 1e-9, w.heading, s.anchor, 0);
+        if (dist(f.a.point, f.D) !== 0) {
+          const aims = arcAims(rail, f);
+          const share = sliceShare(settledStop);
+          s = {
+            ...s,
+            tail: {
+              yaw: wrapArc(aims.a.yaw - aims.d.yaw) * share,
+              pitch: (aims.a.pitch - aims.d.pitch) * share,
+              ms: LOOK_TAIL_LEAD_MS + LOOK_TAIL_MS,
+              t: Math.max(0, LOOK_TAIL_LEAD_MS - postRemaining),
+            },
+          };
+        }
+      }
+    }
+
     if (step === brakeEntry && brakeIndex !== null) {
       // Brake entry at the exact threshold: speed and position continue into the brake, which
       // lands exactly on the stop (T = 2r/v).
@@ -790,25 +846,11 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
       // the pre-slice state (a same-frame tap must not inherit its pre-drain lease).
       if (w.brakeTo !== null) {
         const j = w.brakeTo;
-        // mg-approach-split: a settle-declared arrival starts the tail — the remaining share
-        // of the leg's arc (the offset FROM the committed framing, the frame read a hair
-        // inside the completed leg so dest = j) plays across LOOK_TAIL_MS after the rest.
-        // The pre-clear anchor feeds the frame: a dragged departure's arc plays from the
-        // look in force, and the tail continues the same arc.
-        const settleShare = stopAt(rail, j).settle ?? 0;
-        let tail: RailState['tail'] = null;
-        if (settleShare > 0) {
-          const f = turnFrame(rail, j - w.heading * 1e-9, w.heading, s.anchor);
-          if (dist(f.a.point, f.D) !== 0) {
-            const aims = arcAims(rail, f);
-            tail = {
-              yaw: wrapArc(aims.a.yaw - aims.d.yaw) * settleShare,
-              pitch: (aims.a.pitch - aims.d.pitch) * settleShare,
-              ms: LOOK_TAIL_MS,
-            };
-          }
-        }
-        s = { ...s, u: stopParameter(rail, j), walk: null, anchor: null, tail };
+        // mg-black-tail (the settle slice law): the tail was created at the lead's start and
+        // rode the brake's own clock — the completion CARRIES it (never recreates); its
+        // remaining share at the rest instant is exactly the stop's declared `settle` by
+        // construction (sliceShare × (1 − smoothstep(LEAD / (LEAD + TAIL))) = settle).
+        s = { ...s, u: stopParameter(rail, j), walk: null, anchor: null, tail: s.tail };
         const atEnd = j === 0 || j === n - 1;
         const aliveAfterSlice = heldNow || leaseMs > 0;
         if (atEnd || !aliveAfterSlice) {
@@ -853,9 +895,12 @@ export function advance(rail: Rail, state: RailState, deltaMs: number): RailStat
           heading: newHeading,
           // B10: the turnaround anchors at the look in force (composed) and absorbs the
           // offset — the back leg starts from where the visitor actually looks.
+          // mg-black-tail: a live settle slice dies with its leg — the anchor already
+          // carries its rendered remainder (clear the slice, anchor from the look in force).
           anchor: lookAnchor(turn, pose),
           look: NO_LOOK,
           lookTarget: NO_LOOK,
+          tail: null,
         };
         const j = nextStopIndex(rail, turn, newHeading);
         if (j !== null && (heldNow || leaseMs > 0)) {
@@ -1062,7 +1107,7 @@ export function walkPress(
   // on (the fields are additive).
   let rest = state;
   if (state.tail !== null) {
-    const progress = clamp(1 - state.tail.ms / LOOK_TAIL_MS, 0, 1);
+    const progress = clamp(state.tail.t / state.tail.ms, 0, 1);
     const decay = 1 - smoothstep(progress);
     const offYaw = (state.tail.yaw * decay * 180) / Math.PI;
     const offPitch = (state.tail.pitch * decay * 180) / Math.PI;
