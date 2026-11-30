@@ -21,14 +21,11 @@
  * rewards in the look rows (M1 yaw 60, M2 pitchUp 55), not base subjects: a subject beside
  * its stop makes the held gaze sweep in the last metres, which read as jumpy.
  *
- * mg-block-turn (the owner's split, the ruling's turn shares): the 89.9° M3→M4 pan
- * pre-distributes 13.5 / 13.2 / 73.5 % across M1→M2 / M2→M3 / M3→M4 — swings 12.1 / 11.9 /
- * 66.1° (the yaw components 12.0 / 11.9 / 66.1; the three yaw components sum to exactly
- * 90.0°). The last click keeps 66° instead of 90 — the body already faces the door's wall
- * (the M3 frame centre on the pier and torchère at the door's north jamb, the door ≈5° off
- * centre). The Jordan technique's far anchors sit on the bounds face x 90.5 (the
- * ST_GEORGE_DOORS precedent); the walk check holds — the dest bearing changes ≤ 2.2°/m on
- * both new legs, no last-metre sweep. Back travel mirrors: −66 / −12 / −12.
+ * mg-block-turn (2026-11-29): the 89.9° M3→M4 pan was pre-distributed over the three clicks
+ * to the owner's literal 15/15/55 re-shade (DEC-062) via the EAST_TURN far anchors on the
+ * east wall's face. The door-look ruling (the owner's live verdict 2026-11-30, mg-black-tail)
+ * retires that machinery: the approach's rests (M2/M3/M3b) look straight at the St George
+ * doors — the turns ride the walks; M0/M1 keep their entrance looks.
  *
  * mg-1812-look DECISION-1 (the owner's door ask): M4 re-sited onto the axis at the door's
  * centre line (z 12.5), facing due east — the run is axial end to end and the door's heading
@@ -53,31 +50,12 @@ export const LANTERN: Vec3 = [AXIS_X, EYE + 4.9, -5.5];
  * look-row drag reward (mg-block-turn; the WEST_BLOCK / LANTERN pattern): a small drag-left
  * squares it, no longer a base subject. */
 export const MONARCHS: Vec3 = [AXIS_X, FLOOR_Y + 3.2, 14.9];
-/** M2's subject (mg-block-turn): the east wall at bay 9's centre column, row-3 height — the
- * turn's first far anchor. mg-block-turn re-shade (the owner's literal 15 %): z 7.5 → 5.2
- * lifts the first leg's share 13.5 → 15 % — the bearing 13.5° east (atan 4.25/17.7), pitch
- * +3.8°. The torchère-centred shading yields to the owner's instinct; the lantern read rides
- * the pitchUp 55 look-up. */
-export const EAST_TURN_1: Vec3 = [90.5, FLOOR_Y + 3.0, 5.2];
-/** M3's subject (mg-block-turn): the east wall at bay 9's portraits — the turn's second far
- * anchor. mg-block-turn re-shade (the owner's literal 15 %): z 9.6 → 8.34 lifts the second
- * leg's share 13.2 → 15 % — the bearing 27.0° east (atan 4.25/8.34 = 8.341), pitch +3.4°.
- * The named cost: the M3 frame centre now sits on bay 9's portraits, the door ≈8° off centre
- * (was the door's north torchère at candle height, the door 5° off). */
-export const EAST_TURN_2: Vec3 = [90.5, FLOOR_Y + 2.2, 8.34];
-/** M3b (mg-approach-split, the owner's two-click ask): the mid-approach rest on the axis at
- * z 6.0 — the second east-wall far anchor. From M3b the gaze carries the bearing
- * atan(4.25/2.66) = 57.99° ≈ 58° east (27° at M3 + the first sub-leg's 31°; the split's
- * 31/32), pitch +0.6° — the door's centre height (FLOOR_Y + 1.7; the instruction's «the
- * door's mid»; the 2.6 figure read high). The shorter gap rides the same 1500 ms/gap →
- * ≈ 4 m/s (the jordan pace — free). */
-export const EAST_TURN_3: Vec3 = [90.5, FLOOR_Y + 1.7, 8.66];
-/** M4: the St George doors — the real opening the mg-1812-look round built into the east
- * wall's last bay (design-gallery §2.5's seat; DECISION-1 of that round): wall plane x 90.5,
- * centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre sits 1.7 m up.
- * mg-approach-split: the stop declares the settle share 0.3 — 30 % of the M3b→M4 leg's arc
- * plays AFTER the body stops (the owner: «like 30% of the camera rotation is done after the
- * movement stops on the last move»; the square's monument-pause feel). */
+/** M4 — and, per the door-look ruling (the owner's live verdict 2026-11-30), every approach
+ * rest's subject: the St George doors — the real opening the mg-1812-look round built into
+ * the east wall's last bay (design-gallery §2.5's seat; DECISION-1 of that round): wall
+ * plane x 90.5, centre line z 12.5, 1.9 × 3.4 m, the leaves runtime-hinged. The door centre
+ * sits 1.7 m up. M3b→M4 is one locked dolly (equal subjects: the shared point held
+ * bit-exact; the mg-black-tail round retired the after-stop settle from M4). */
 const ST_GEORGE_DOORS: Vec3 = [90.5, FLOOR_Y + 1.7, 12.5];
 
 export const contract: RoomContract = {
@@ -109,12 +87,13 @@ export const contract: RoomContract = {
       },
       {
         // R18-ux D5: the lantern became the drag reward (pitchUp 55 keeps it as the look-up).
-        // mg-block-turn: the subject pre-turns east — EAST_TURN_1, bay 9's centre column at
-        // row-3 height (the split's 15 %: M1→M2 carries 13.5°; the owner's literal 15/15/55
-        // re-shade); the lantern read rides the pitchUp 55 look-up.
+        // The door-look ruling (the owner's live verdict 2026-11-30): the approach's rests
+        // look at the doors — the subject is ST_GEORGE_DOORS (the mg-block-turn far anchor
+        // EAST_TURN_1 retired); the turn rides the M1→M2 walk. M0/M1 keep their entrance
+        // looks.
         id: 'M2',
         position: [AXIS_X, EYE, -12.5],
-        subject: EAST_TURN_1,
+        subject: ST_GEORGE_DOORS,
         look: { yaw: 90, pitchUp: 55, pitchDown: 0 },
         caption: 'caption.m2',
       },
@@ -123,28 +102,26 @@ export const contract: RoomContract = {
         // the mg-1812-look round's DECISION-1: M4 re-sited ONTO the axis makes M2→M3→M4 one
         // collinear run — the flag's run split and the walk's hard stop both lost their seat,
         // and the visitor reaches the door in one walk.
-        // mg-block-turn: the subject pre-turns east — EAST_TURN_2, bay 9's portraits (the
-        // split's 15 %: M2→M3 carries 13.5°; the owner's literal 15/15/55 re-shade, the
-        // torchère-centred shading retired); the monarchs stay the drag-left reward (MONARCHS,
-        // exported). The last click keeps ~63° instead of 90 — the body already faces the
-        // door's wall. The named cost: the frame centre sits on bay 9's portraits, the door
-        // ≈8° off centre.
+        // The door-look ruling (2026-11-30): the subject is ST_GEORGE_DOORS (the far anchor
+        // EAST_TURN_2 retired) — the turn rides the M2→M3 walk; the monarchs stay the
+        // drag-left reward (MONARCHS, exported).
         id: 'M3',
         position: [AXIS_X, EYE, 0],
-        subject: EAST_TURN_2,
+        subject: ST_GEORGE_DOORS,
         look: { yaw: 90, pitchUp: 20, pitchDown: 10 },
         caption: 'caption.m3',
       },
       {
-        // mg-approach-split (the owner's two-click ask, the new verdicts: «ok let's separate
-        // into two moves… like 30% of the camera rotation is done after the movement stops on
-        // the last move»): the mid-approach rest — M3b at z 6.0, the subject EAST_TURN_3 (the
-        // 58° east bearing; the split's first sub-leg 31°). The rows copy M3's (the R22-ux cap
-        // law holds: the row ±90 from the 58° base composes −32..+148 — the east overshoot is
-        // the drag reward, the west read cuts to −32).
+        // mg-approach-split (the owner's two-click ask): the mid-approach rest — M3b at
+        // z 6.0 (the last click split in two; the shorter gap rides the jordan pace, free).
+        // The door-look ruling (2026-11-30): the subject is ST_GEORGE_DOORS (the far anchor
+        // EAST_TURN_3 retired) — the M3b→M4 leg becomes one locked dolly (equal subjects:
+        // the shared point held bit-exact; the last sub-leg's turn is the dolly's own
+        // parallax). The rows copy M3's (the R22-ux cap law holds; the east overshoot is
+        // the drag reward).
         id: 'M3b',
         position: [AXIS_X, EYE, 6.0],
-        subject: EAST_TURN_3,
+        subject: ST_GEORGE_DOORS,
         look: { yaw: 90, pitchUp: 20, pitchDown: 10 },
         caption: 'caption.m3b',
       },
@@ -153,16 +130,15 @@ export const contract: RoomContract = {
         // the doors whole at 4.25 m between the two torcheres. The yaw row ±15 (was 40): the
         // R22-ux cap law holds (no row exceeds 90; the row squares the east wall it faces),
         // and the west wall stays read from the axial stops, 141.7° round.
-        // mg-approach-split: the settle share 0.3 — the M3b→M4 leg's arc plays 70 % in the
-        // walk, 30 % across the post-stop tail (the square's settle feel; the kink-free
-        // clock). The last sub-leg carries ≈32° (the split's 55 % hold: 31 + 32 = 63).
-        // mg-black-tail: the slice law — 0.405 of the arc rides the time clock, 0.105 of it
-        // before the rest, exactly 0.300 after; the owner's 30 % literal holds by construction.
+        // The live verdicts 2026-11-30: the after-stop rotation reads robotic — the arrival
+        // lands on the committed framing directly (the settle share leaves the contract;
+        // the slice law stays as the opt-in machinery in src/camera/rail.ts, the contract
+        // stops opting in), and the approach's rests share this subject (the door-look
+        // ruling; M3b→M4 one locked dolly).
         id: 'M4',
         position: [AXIS_X, EYE, 12.5],
         subject: ST_GEORGE_DOORS,
         look: { yaw: 15, pitchUp: 15, pitchDown: 10 },
-        settle: 0.3,
         caption: 'caption.m4',
       },
     ],

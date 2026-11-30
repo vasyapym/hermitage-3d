@@ -10,7 +10,6 @@
 // smootherstep law's 0.0164); one isolated tap lands on the next stop in ≈ 2310 ms (420
 // accel + 690 cruise + 1200 brake).
 import { describe, expect, it } from 'vitest';
-import { contract as contract1812 } from '../rooms/1812/contract';
 import {
   advance,
   committedTarget,
@@ -83,6 +82,22 @@ const CORNER: Rail = {
     aimed('c3', [8, 1.7, -30], A0),
   ],
 };
+/** mg-black-tail on the SYNTHETIC settle rail (2026-11-30's live verdicts): the contract
+ * carries no settle any more — the after-stop rotation retired from M4 («the movement stops
+ * and then it rotates … looks robotic») and the approach's rests look at the doors, so
+ * M3b→M4 is one locked dolly — the slice law stays as the opt-in machinery (src/camera/rail.ts,
+ * registry.ts untouched) and its tests drive a test-local three-stop rail whose LAST stop
+ * declares `settle: 0.3`. The drive walks the middle stop into the lead; the geometry mirrors
+ * the retired 1812 last click exactly (one 6.5 m gap, one 32.0° arc — the retired pins' own
+ * numbers), so the pace window re-pins verbatim. */
+const TAIL_ARC_SUBJECT: Vec3 = [4.0616507874, 1.7, -13]; // the bearing atan(4.0617/6.5) = 32.0°
+const TAIL: Rail = {
+  stops: [
+    stop('t0', [0, 1.7, 6.5]),
+    stop('t1', [0, 1.7, 0]),
+    { ...aimed('t2', [0, 1.7, -6.5], TAIL_ARC_SUBJECT), settle: 0.3 },
+  ],
+};
 
 const kOf = (rail: Rail, s: RailState): number => s.u * (rail.stops.length - 1);
 /** Advances the state to rest, cycling the given cadence (defaults to the fixed frame). */
@@ -93,7 +108,7 @@ const runRest = (rail: Rail, s: RailState, cadence: readonly number[] = [FRAME])
   return state;
 };
 
-describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () => {
+describe('mg-black-tail: the settle slice law (the synthetic rail; the pace window, the edges)', () => {
   const DEG = 180 / Math.PI;
   const aimOf = (position: Vec3, target: Vec3): { yaw: number; pitch: number } => {
     const dx = target[0] - position[0];
@@ -101,80 +116,11 @@ describe('mg-approach-split: the settle tail (the 1812 M3b→M4 arrival)', () =>
     const dz = target[2] - position[2];
     return { yaw: Math.atan2(dx, -dz) * DEG, pitch: Math.atan2(dy, Math.hypot(dx, dz)) * DEG };
   };
-  it('the M4 arrival holds back 30 % of the arc; the tail completes to the committed framing', () => {
-    const rail = contract1812.rail;
-    const i = rail.stops.findIndex((s) => s.id === 'M3b');
-    let state = walkPress(rail, restingAt(stopParameter(rail, i)), 1, false, false).state;
-    let guard = 0;
-    while (state.walk !== null && guard++ < 400) state = advance(rail, state, FRAME);
-    expect(state.walk).toBeNull();
-    expect(state.u).toBe(stopParameter(rail, i + 1));
-    // The tail lives: the remaining arc = the settle share of the leg's arc (the owner's
-    // «30% of the camera rotation is done after the movement stops»), the pose reads the
-    // arrival aim — the arc's 70 % point, strictly between the M3b framing and the doors.
-    expect(state.tail).not.toBeNull();
-    const arrival = aimOf(
-      ...((): [Vec3, Vec3] => {
-        const pose = samplePose(rail, state);
-        return [pose.position, pose.target];
-      })(),
-    );
-    const committedPose = samplePose(rail, restingAt(stopParameter(rail, i + 1)));
-    const committed = aimOf(committedPose.position, committedPose.target);
-    const sourcePose = samplePose(rail, restingAt(stopParameter(rail, i)));
-    const source = aimOf(sourcePose.position, sourcePose.target);
-    expect(arrival.yaw, 'the arrival sits off the committed framing').not.toBeCloseTo(
-      committed.yaw,
-      1,
-    );
-    // The remaining share ≈ 30 % of the leg's arc, in the aim space (composeAim additive).
-    const arc = committed.yaw - source.yaw;
-    expect(arrival.yaw - committed.yaw, 'the tail arc ≈ the settle share').toBeCloseTo(
-      -arc * 0.3,
-      6,
-    );
-    // The drain: the tail completes; the pose lands on the committed framing exactly.
-    state = advance(rail, state, LOOK_TAIL_MS);
-    expect(state.tail).toBeNull();
-    const donePose = samplePose(rail, state);
-    expect(donePose.target).toEqual(committedPose.target);
-    // A press during the tail folds it into the look (the B10 surface) — no jump: the
-    // rendered direction composes the folded look over the committed base, the same view the
-    // tail was rendering (composeAim's additive bridge; the target itself stays committed).
-    state = walkPress(rail, restingAt(stopParameter(rail, i)), 1, false, false).state;
-    guard = 0;
-    while (state.walk !== null && guard++ < 400) state = advance(rail, state, FRAME);
-    expect(state.tail).not.toBeNull();
-    const midTail = advance(rail, state, 100); // 100 ms into the tail
-    const beforePose = samplePose(rail, midTail);
-    const before = aimOf(beforePose.position, beforePose.target);
-    const folded = walkPress(rail, midTail, 1, false, false).state;
-    expect(folded.tail).toBeNull();
-    expect(folded.look.yaw, 'the fold carries the remaining tail arc').not.toBe(0);
-    const foldedPose = samplePose(rail, { ...folded, walk: null });
-    const baseAim = aimOf(foldedPose.position, foldedPose.target); // the committed framing
-    const after = {
-      yaw: baseAim.yaw + folded.look.yaw,
-      pitch: baseAim.pitch + folded.look.pitch,
-    };
-    expect(after.yaw, 'no jump at the fold').toBeCloseTo(before.yaw, 1);
-    expect(after.pitch, 'no jump at the fold').toBeCloseTo(before.pitch, 1);
-  });
-});
-
-describe('mg-black-tail: the settle slice law (the pace window, the edges)', () => {
-  const DEG = 180 / Math.PI;
-  const aimOf = (position: Vec3, target: Vec3): { yaw: number; pitch: number } => {
-    const dx = target[0] - position[0];
-    const dy = target[1] - position[1];
-    const dz = target[2] - position[2];
-    return { yaw: Math.atan2(dx, -dz) * DEG, pitch: Math.atan2(dy, Math.hypot(dx, dz)) * DEG };
-  };
-  const rail = contract1812.rail;
-  const m3b = rail.stops.findIndex((s) => s.id === 'M3b');
+  const rail = TAIL;
+  const from = 1; // the drive: the middle stop walks into the lead (the last declares the settle)
   type Sample = { t: number; yaw: number; rest: boolean; tailT: number | null };
   const walkSampled = (dt: number): { samples: Sample[]; restT: number } => {
-    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    let state = walkPress(rail, restingAt(stopParameter(rail, from)), 1, false, false).state;
     const raw: Sample[] = [];
     let elapsed = 0;
     let guard = 0;
@@ -208,11 +154,6 @@ describe('mg-black-tail: the settle slice law (the pace window, the edges)', () 
 
   it('the composed pace: >= 10 deg/s across [rest - 150, rest + 450], peak <= 22 deg/s', () => {
     const { samples, restT } = walkSampled(8);
-    for (const s of samples) {
-      if (s.t >= restT - 48 && s.t <= restT + 48) {
-        console.log(`DBG t=${s.t} rest=${s.rest} tailT=${s.tailT} yaw=${s.yaw.toFixed(4)}`);
-      }
-    }
     let peak = 0;
     for (let k = 0; k + 1 < samples.length; k += 1) {
       const a = samples[k];
@@ -233,7 +174,7 @@ describe('mg-black-tail: the settle slice law (the pace window, the edges)', () 
   });
 
   it('a reversal during the lead: the slice dies at the turnaround, anchored from the look', () => {
-    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    let state = walkPress(rail, restingAt(stopParameter(rail, from)), 1, false, false).state;
     let guard = 0;
     while (guard++ < 6000 && state.tail === null) state = advance(rail, state, FRAME);
     expect(state.tail, 'the slice is live in the lead').not.toBeNull();
@@ -245,7 +186,7 @@ describe('mg-black-tail: the settle slice law (the pace window, the edges)', () 
   });
 
   it('the reduced-motion cut at rest clears a live slice', () => {
-    let state = walkPress(rail, restingAt(stopParameter(rail, m3b)), 1, false, false).state;
+    let state = walkPress(rail, restingAt(stopParameter(rail, from)), 1, false, false).state;
     let guard = 0;
     while (guard++ < 6000 && state.walk !== null) state = advance(rail, state, FRAME);
     expect(state.tail, 'the slice is live at the rest').not.toBeNull();
@@ -268,7 +209,9 @@ describe('the declared pacing constants (the walk law’s own exports)', () => {
     // remaining segment and plays its whole arc across the last 80 %, landing with the body.
     expect(LOOK_LAG).toBe(0.9);
     // mg-approach-split → mg-black-tail 2026-11-30: the settle slice's clocks (the lead + the
-    // tail, one smoothstep across both) and the derived share.
+    // tail, one smoothstep across both) and the derived share. The law lives OFF-contract
+    // now (the contract stops opting in — the after-stop rotation retired); the tests drive
+    // the synthetic rail above.
     expect(LOOK_TAIL_LEAD_MS).toBe(300);
     expect(LOOK_TAIL_MS).toBe(600);
     expect(sliceShare(0.3), 'the derived slice share for settle 0.3').toBeCloseTo(0.405, 9);
