@@ -685,3 +685,34 @@ Military Gallery atlas v2 — source scans are not committed; see tools/gallery/
 - 1812 canvases · ge-8139 · unknown artist, «А. Л. Воинов», Hermitage ГЭ-8139
   Commons File:Voinov Alexandr Lvovich.jpg · PD-Art · sha256 e16d05f7
 <!-- gallery-atlas:end -->
+
+## 1812 silk panels (the omitted sitters' portraits)
+
+The 13 silk-hung panels carry the omitted sitters' PD portraits (the owner's 2026-11-30 ruling: «random pictures of generals»); the panels' register names (silk-*) mark the slot, the Commons file is what is painted there. The sources ride the cache meta (the silk keys), not the lock.
+
+- 1812 silk · silk-karataev (panel of В. И. Каратаев) · paints Д. С. Дохтуров, Hermitage ГЭ-7815
+  Commons File:Dmitry Sergeyevich Dokhturov.jpg · PD-Art
+- 1812 silk · silk-davydov-e (panel of Е. В. Давыдов) · paints А. П. Тормасов, Hermitage ГЭ-7816
+  Commons File:Tormasov.jpg · PD-Art
+- 1812 silk · silk-potapov (panel of А. Н. Потапов) · paints П. И. Багратион, Hermitage ГЭ-7818
+  Commons File:George Dawe - Portrait of General Pyotr Bagration (1765-1812) - Google Art Project.jpg · PD-Art
+- 1812 silk · silk-davydov-n (panel of Н. В. Давыдов) · paints П. А. Шувалов, Hermitage ГЭ-7846
+  Commons File:Shuvalov P A.jpg · PD-Art
+- 1812 silk · silk-guryev (panel of А. И. Гурьев) · paints Ф. П. Уваров, Hermitage ГЭ-7829
+  Commons File:Uvarov Fedor.jpg · PD-old
+- 1812 silk · silk-ivanov (panel of И. Д. Иванов) · paints А. Н. Сеславин, Hermitage ГЭ-8092
+  Commons File:Seslavin Alexandr Nikitich 1812.jpg · PD-old
+- 1812 silk · silk-aleksopol (panel of Ф. П. Алексополь) · paints А. П. Ермолов, Hermitage ГЭ-7876
+  Commons File:Alexei-jermolov.jpg · PD-Art
+- 1812 silk · silk-naniy (panel of Ф. П. Наний) · paints К. А. Крейц, Hermitage ГЭ-7984
+  Commons File:Cyprian Kreutz.jpg · PD-Art
+- 1812 silk · silk-zhevakhov (panel of С. Э. Жевахов) · paints С. А. Хилков, Hermitage ГЭ-8122
+  Commons File:Hilkov Stepan Alexandrovich.jpg · PD-Art
+- 1812 silk · silk-balla (panel of А. И. Балла) · paints Н. Ф. Титов, Hermitage ГЭ-7913
+  Commons File:Titov Nikolay Fyodorovich.jpg · PD-Art
+- 1812 silk · silk-vsevolozhsky (panel of А. М. Всеволожский) · paints Я. А. Потёмкин, Hermitage ГЭ-7976
+  Commons File:Potyomkin Yakov Alexeevich.jpg · PD-Art
+- 1812 silk · silk-lavrov (panel of Н. И. Лавров) · paints Д. В. Давыдов 2-й, Hermitage ГЭ-8130
+  Commons File:Denis-Davydov.jpg · PD-Art
+- 1812 silk · silk-yurkovsky (panel of А. А. Юрковский) · paints П. И. Багратион, Hermitage ГЭ-7818 (the approved repeat: the same Dawe work on two frames)
+  Commons File:George Dawe - Portrait of General Pyotr Bagration (1765-1812) - Google Art Project.jpg · PD-Art

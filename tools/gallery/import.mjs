@@ -310,8 +310,18 @@ function normalizedHangRows(hang) {
     const wall = WALL_OF_REAL[f.wall];
     if (wall === undefined)
       throw new Error(`import: hang row ${f.ge ?? f.sitter} hangs on unknown wall "${f.wall}"`);
+    // The silk rows: the owner's 2026-11-30 ruling put the omitted sitters' PD portraits on
+    // the silk panels, so a silk row may now carry a real ГЭ number — its key routes by ge
+    // (the lock/attrib path); only the ge-less silk rows (a bare procedural panel) keep the
+    // SILK_KEY_OF_SITTER key.
     const key =
-      f.kind === 'silk' ? SILK_KEY_OF_SITTER[f.sitter] : f.ge === null ? null : keyOfGe(f.ge);
+      f.kind === 'silk'
+        ? f.ge !== null && f.ge !== undefined
+          ? keyOfGe(f.ge)
+          : SILK_KEY_OF_SITTER[f.sitter]
+        : f.ge === null
+          ? null
+          : keyOfGe(f.ge);
     if (key === null || key === undefined) {
       throw new Error(
         `import: hang row "${f.sitter}" (${f.wall}/${f.row}/${f.col}) has no key — the silk map or the ГЭ number is missing`,
@@ -530,7 +540,12 @@ async function fetchAll() {
         a.commonsTitle,
       );
   });
-  const painted = roster.frames.filter((f) => f.kind !== 'silk');
+  // The titled silk frames fetch too (the owner's 2026-11-30 ruling: the silk panels carry
+  // the omitted sitters' portraits — their Commons titles live on the silk rows); only the
+  // ge-less title-less silks (a bare procedural panel) have nothing to fetch.
+  const painted = roster.frames.filter(
+    (f) => f.kind !== 'silk' || titleOf.get(f.key) !== undefined,
+  );
   mkdirSync(CACHE_DIR, { recursive: true });
   // Resume: metas land on disk after EVERY file, so a rate-limited restart fetches only the rest.
   const metaPath = join(CACHE_DIR, 'meta.json');
@@ -597,7 +612,10 @@ function lockAll() {
   const metas = readJson(join(CACHE_DIR, 'meta.json'));
   const entries = {};
   for (const frame of roster.frames) {
-    if (frame.kind === 'silk') continue;
+    // The silk frames: only the ge-less procedural panels skip the lock — the owner's
+    // 2026-11-30 ruling put the omitted sitters' portraits on the silk panels, so a silk
+    // frame with a real ГЭ key locks like any painted frame (the attrib block follows).
+    if (frame.kind === 'silk' && frame.key.startsWith('silk-')) continue;
     const meta = metas[frame.key];
     if (meta === undefined) {
       throw new Error(`import: ${frame.key} is not in the cache — run gallery:fetch`);
@@ -628,6 +646,86 @@ function lockAll() {
   };
   writeFileSync(LOCK_PATH, canonicalJson(lock), 'utf8');
   console.log(`lock: ${LOCK_PATH} — ${Object.keys(entries).length} entries`);
+}
+
+// ---------------------------------------------------------------------------
+// fetch-silk — the silk-portraits delta fetch (the owner's 2026-11-30 ruling: the silk
+// panels carry the omitted sitters' PD portraits — their Commons titles live on the silk
+// rows, keyed by the silk-* keys). The same politeness as fetchAll (the batched metadata +
+// the solo byte downloads + the per-file resume); the migration pass first (a title already
+// cached under another key's meta costs no download). The lock never carries the silk
+// entries (the test pins the lock's entries to the painted keys) — the silk sources' tone/
+// crop compute on the fly in compose/paint-silk (deterministic).
+// ---------------------------------------------------------------------------
+async function fetchSilk() {
+  const hang = readJson(HANG_PATH);
+  const roster = readJson(ROSTER_PATH);
+  const titleOf = new Map();
+  for (const f of normalizedHangRows(hang)) if (f.commonsTitle) titleOf.set(f.key, f.commonsTitle);
+  const silk = roster.frames.filter((f) => f.kind === 'silk' && titleOf.get(f.key) !== undefined);
+  const bare = roster.frames.filter((f) => f.kind === 'silk' && titleOf.get(f.key) === undefined);
+  for (const f of bare) {
+    console.log(`fetch-silk: ${f.key} has no Commons title — stays procedural (silk)`);
+  }
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const metaPath = join(CACHE_DIR, 'meta.json');
+  const metas = existsSync(metaPath) ? readJson(metaPath) : {};
+  const failures = [];
+  let done = 0;
+  // The migration pass first: the bytes for a title may already sit in the cache under an
+  // earlier key's meta (the same source, the same sha-named file) — copying the meta costs
+  // no download and keeps the rate windows for the genuinely missing files.
+  for (const frame of silk) {
+    if (metas[frame.key] !== undefined || titleOf.get(frame.key) === undefined) continue;
+    const title = titleOf.get(frame.key);
+    const sameTitle = Object.entries(metas).find(([, m]) => m.commonsTitle === title);
+    if (sameTitle !== undefined) {
+      metas[frame.key] = sameTitle[1];
+      writeFileSync(metaPath, canonicalJson(metas), 'utf8');
+      console.log(
+        `fetch-silk: ${frame.key} ← migrated the cached bytes of ${sameTitle[0]} (the same title)`,
+      );
+    }
+  }
+  const preloadable = silk.filter(
+    (f) => metas[f.key] === undefined && titleOf.get(f.key) !== undefined,
+  );
+  const preloaded =
+    preloadable.length > 0
+      ? await preloadMetadata([...new Set(preloadable.map((f) => titleOf.get(f.key)))])
+      : { infoByTitle: new Map(), licenseByTitle: new Map(), keyOf: (t) => t };
+  for (const frame of silk) {
+    const title = titleOf.get(frame.key);
+    if (title === undefined || title === '') {
+      throw new Error(`import: ${frame.key} has no Commons title in hang.source.json`);
+    }
+    if (metas[frame.key] !== undefined) {
+      done += 1;
+      continue;
+    }
+    process.stdout.write(`fetch-silk: ${frame.key} ← ${title}\n`);
+    try {
+      metas[frame.key] = await downloadOne(frame.key, title, preloaded);
+    } catch (e) {
+      if (!(e instanceof ImportSkip)) throw e;
+      failures.push(e.message);
+      process.stderr.write(`fetch-silk: SKIP ${e.message}\n`);
+      continue;
+    }
+    writeFileSync(metaPath, canonicalJson(metas), 'utf8');
+    done += 1;
+    if (done < silk.length) await sleep(FETCH_PAUSE_MS);
+  }
+  if (failures.length > 0) {
+    process.stderr.write(
+      `fetch-silk: ${failures.length} source(s) skipped (the rate window or the gate) — ` +
+        're-run after the wait; nothing lost (the metas resume):\n' +
+        failures.map((m) => `  - ${m}`).join('\n') +
+        '\n',
+    );
+    process.exitCode = 1;
+  }
+  console.log(`fetch-silk: ${done}/${silk.length} silk source(s) cached under ${CACHE_DIR}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -728,9 +826,45 @@ async function compose(mock) {
     const lock = readJson(LOCK_PATH);
     const slots = rosterSlotsMap(roster);
     const cache = new Map();
+    // The silk sources' routing: the silk rows' Commons titles (the omitted sitters' files)
+    // + the cache's metas keyed by the silk keys (the fetch's own bookkeeping).
+    const hangTitleOf = new Map();
+    for (const f of normalizedHangRows(readJson(HANG_PATH))) {
+      if (f.commonsTitle) hangTitleOf.set(f.key, f.commonsTitle);
+    }
+    const cacheMetas = readJson(join(CACHE_DIR, 'meta.json'));
     tiles = (slot, rect) => {
       const silkKey = silkBySlot.get(slot);
-      if (silkKey !== undefined) return { kind: 'silk', key: silkKey };
+      if (silkKey !== undefined) {
+        // The silk slots: the owner's 2026-11-30 ruling put the omitted sitters' portraits
+        // on the silk panels — a titled silk slot paints its cached source through the
+        // compose's own painting path; the tone/crop compute on the fly (deterministic —
+        // the lock's painted entries keep theirs pinned). The untitled ge-less silks keep
+        // the procedural tile.
+        const title = hangTitleOf.get(silkKey);
+        const meta = title !== undefined ? cacheMetas[silkKey] : undefined;
+        if (meta !== undefined) {
+          const file = cacheImagePath(meta);
+          if (!existsSync(file)) {
+            throw new Error(
+              `import: silk slot ${slot} (${silkKey}) has a meta but no cached file — run gallery:fetch`,
+            );
+          }
+          let bytes = cache.get(silkKey);
+          if (bytes === undefined) {
+            bytes = readFileSync(file);
+            cache.set(silkKey, bytes);
+          }
+          const { crop, tone } = computeToneCrop(bytes, CONTENT_W, CONTENT_H);
+          return imageTileFromLock(silkKey, { ...meta, crop, tone }, rect, bytes);
+        }
+        if (title !== undefined) {
+          throw new Error(
+            `import: silk slot ${slot} (${silkKey}) has a title but no cache meta — run gallery:fetch`,
+          );
+        }
+        return { kind: 'silk', key: silkKey };
+      }
       const key = slots.get(slot);
       if (key === undefined) return null; // spare / missing → the neutral law
       const entry = lock.entries[key];
@@ -1080,20 +1214,23 @@ async function paintMissing() {
 }
 
 // ---------------------------------------------------------------------------
-// paint-silk — the silk-brightness delta mode (the owner's 2026-11-30 remedy (a), the
-// «чёрные» silk frames): repaint every roster silk cell from the CURRENT atlas-law painter
-// (silkShade with SILK_BRIGHTNESS), leaving every other committed pixel untouched. The
-// mechanism is paint-missing's with the target set being the roster's 13 silk slots
-// (silkSlotsOfRoster — a law-fact, not a list: the lock never carries silk entries, so
-// paint-missing's list-free gate does not apply here).
+// paint-silk — the silk-portraits delta mode (the owner's 2026-11-30 ruling, two beats:
+// the «чёрные» silk frames remedy — the brightness dial — then «can't we just put random
+// pictures of generals there»: the silk panels carry the OMITTED SITTERS' PD portraits
+// (roster.json's omitted 12 + one approved repeat — Багратион's Dawe on two frames)). The
+// stage repaints every roster silk cell FROM ITS LOCKED SOURCE through compose's own
+// painting path (imageTileFromLock); the silk-*/procedural tile leaves the painted cells
+// entirely (it stays as the ge-less fallback and the CI's mock look). The mechanism is
+// paint-missing's with the target set being the roster's 13 silk slots (silkSlotsOfRoster
+// — a law-fact, not a list).
 //
 // 1-2. the same texel-exact mip-0 decode; the per-cell verdict prints the decoded (old)
-//      means and the new painter's means, and a wrong-slot accident fails loud on the
-//      green gate (the committed silk cells carry g > r and g > b on their means).
+//      means and the new painter's means; a slot with no locked source stays silk and
+//      reports (the honest-hunt remainder).
 // 3-5. writeLevelPngs + encode() (the §3.7 ladder + the digest/lock artifact re-pins) +
 //      rePinManifestRow, exactly as paint-missing does; the digest's mock row is re-pinned
-//      too (the dial changes the mock compose, which the CI recomputes), and nothing else
-//      is touched. ATTRIBUTIONS.md is never touched (silk keys carry no lock entries).
+//      too (the silk keys' change moves the mock's noise seeds), and nothing else is
+//      touched. ATTRIBUTIONS.md regenerates via gallery:attrib (the lock entries).
 // A second run is a byte-level no-op by construction (the painter is deterministic): the
 // ktx2's sha256 prints on every run for the ×2 check.
 // ---------------------------------------------------------------------------
@@ -1122,22 +1259,62 @@ async function paintSilk() {
   // 1. the committed atlas's mip 0, texel-exact.
   const decoded = runMip0Decode();
 
-  // 2. the new painter: the current law's silk tiles at the roster's silk slots, the
-  //    null-tile law everywhere else (paintAtlas' own silk branch paints them).
+  // 2. the new painter: the roster's silk slots paint FROM THEIR SOURCES through compose's
+  //    own painting path (the owner's 2026-11-30 ruling: the omitted sitters' portraits on
+  //    the silk panels — the procedural tile leaves the cells entirely); the tone/crop
+  //    compute on the fly from the cache metas (deterministic). A silk slot with no cached
+  //    source keeps the procedural tile (the step-6 fallback: an unhunted source stays
+  //    silk, reported).
+  const hangTitleOf = new Map();
+  for (const f of normalizedHangRows(readJson(HANG_PATH))) {
+    if (f.commonsTitle) hangTitleOf.set(f.key, f.commonsTitle);
+  }
+  const cacheMetas = readJson(join(CACHE_DIR, 'meta.json'));
+  const cache = new Map();
+  const imageSlots = new Set();
   const patched = paintAtlas({
-    tiles: (slot) => {
+    tiles: (slot, rect) => {
       const silkKey = silkBySlot.get(slot);
-      return silkKey === undefined ? null : { kind: 'silk', key: silkKey };
+      if (silkKey === undefined) return null;
+      const meta = hangTitleOf.get(silkKey) !== undefined ? cacheMetas[silkKey] : undefined;
+      if (meta === undefined) {
+        return { kind: 'silk', key: silkKey };
+      }
+      let bytes = cache.get(silkKey);
+      if (bytes === undefined) {
+        bytes = readFileSync(cacheImagePath(meta));
+        cache.set(silkKey, bytes);
+      }
+      imageSlots.add(slot);
+      const { crop, tone } = computeToneCrop(bytes, CONTENT_W, CONTENT_H);
+      return imageTileFromLock(silkKey, { ...meta, crop, tone }, rect, bytes);
     },
   });
 
-  // The no-op gate (the mode's own convention): when every silk cell's decoded means sit
-  // within MATCH_TOL of the new painter's (the ETC1S round-trip's own tolerance), the
-  // artifact is already painted — nothing re-encodes, the pins and the bytes stay as they
-  // are. Without it a second run would re-encode the first run's decode (a second ETC1S
-  // round-trip over the whole atlas) and drift off the single-round-trip lineage.
+  // The mock digest re-pin (both paths): the mock compose is a pure function of the law +
+  // the roster — when the silk frames' key identity changes (the roster's history), the
+  // CI's recompute must find the current mock pinned here.
+  const rePinMock = () => {
+    const mockAtlas = paintAtlas({
+      tiles: (slot) => {
+        const silkKey = silkBySlot.get(slot);
+        return silkKey === undefined ? mockTiles() : { kind: 'silk', key: silkKey };
+      },
+    });
+    updateDigest('mock', {
+      pngBytes: encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX).length,
+      pngSha256: sha256(encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX)),
+      rgbaSha256: sha256(mockAtlas),
+    });
+  };
+
+  // The no-op gate (the mode's own convention): when every IMAGE-painted silk cell's
+  // decoded means sit within MATCH_TOL of the painter's (the ETC1S round-trip's own
+  // tolerance), the artifact is already painted — nothing re-encodes, the pins and the
+  // bytes stay as they are. Without it a second run would re-encode the first run's decode
+  // (a second ETC1S round-trip over the whole atlas) and drift off the lineage.
   let painted = true;
-  for (const [slot] of silkBySlot.entries()) {
+  for (const slot of imageSlots) {
     if (cellMeanDiff(decoded, patched, cellRectOf(slot)) > MATCH_TOL) {
       painted = false;
       break;
@@ -1145,16 +1322,22 @@ async function paintSilk() {
   }
   if (painted) {
     console.log(
-      `paint-silk: all ${silkBySlot.size} silk cell(s) already carry the painter's output ` +
-        `(within the ${MATCH_TOL}-code round-trip tolerance) — nothing re-encoded, the ` +
-        'artifact and its pins stay as they are',
+      `paint-silk: all ${imageSlots.size} image-painted silk cell(s) already carry the ` +
+        `painter's output (within the ${MATCH_TOL}-code round-trip tolerance) — nothing ` +
+        're-encoded, the artifact and its pins stay as they are',
     );
+    rePinMock();
     console.log(`paint-silk: ktx2 ${committedSha}`);
     return;
   }
 
-  // the per-cell verdicts + the green gate (the committed silk is green: g > r, b)
+  // the per-cell verdicts; the silk slots that keep the procedural tile (no locked source
+  // — the honest-hunt remainder) print as left-as-is.
   for (const [slot, silkKey] of [...silkBySlot.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!imageSlots.has(slot)) {
+      console.log(`paint-silk: slot ${slot}  ${silkKey}  NO LOCKED SOURCE — left as-is (silk)`);
+      continue;
+    }
     const rect = cellRectOf(slot);
     const oldMeans = cellMeans(decoded, rect);
     const newMeans = cellMeans(patched, rect);
@@ -1171,24 +1354,13 @@ async function paintSilk() {
     copyCellRect(decoded, patched, rect);
   }
 
-  // 3-5. the compose output convention + the canonical encode step + the manifest row;
-  //      the mock digest row rides along (the dial changes the mock compose the CI checks).
+  // 3-5. the compose output convention + the canonical encode step + the manifest row.
   writeLevelPngs(decoded);
   ensureToktxOnPath();
   encode();
   const ktx2 = readFileSync(KTX2_PATH);
   rePinManifestRow({ bytes: ktx2.length, sha256: sha256(ktx2) });
-  const mockAtlas = paintAtlas({
-    tiles: (slot) => {
-      const silkKey = silkBySlot.get(slot);
-      return silkKey === undefined ? mockTiles() : { kind: 'silk', key: silkKey };
-    },
-  });
-  updateDigest('mock', {
-    pngBytes: encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX).length,
-    pngSha256: sha256(encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX)),
-    rgbaSha256: sha256(mockAtlas),
-  });
+  rePinMock();
   console.log(
     `paint-silk: repainted ${silkBySlot.size} silk cell(s); ktx2 ${ktx2.length} B of ` +
       `${ATLAS_BYTES_MAX} fence; sha256 ${sha256(ktx2)}`,
@@ -1345,6 +1517,7 @@ const STAGES = {
   compose: () => compose(process.argv.includes('--mock')),
   encode,
   fetch: fetchAll,
+  'fetch-silk': fetchSilk,
   lock: lockAll,
   'paint-missing': paintMissing,
   'paint-silk': paintSilk,
