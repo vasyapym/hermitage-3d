@@ -15,6 +15,7 @@ Owed:
 - The sitting verdicts (mg-black-tail) — closes when: the owner judges the portraits + the door-approach's feel on the live app → docs/archive/2026-11-30-mgblacktail.md
 - The silk dial's dead code — SILK_BRIGHTNESS + the procedural tile leave no roster cell; the review-pass candidate → docs/archive/2026-11-30-mgblacktail.md
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
+- The sq-night-tune sitting — closes when: the owner judges the M3 1.62 contrast, the I4 pair and the B5 evening pair (the vault round-1 PNGs); the night scene goldens' re-baseline rides the same sitting
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
@@ -32,7 +33,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-11-29 → docs/archive/2026-11-29-mgapproachsplit.md (row: mg-approach-split, the second session's own round — the two clicks + the settle) · 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge) · 2026-11-29 → docs/archive/2026-11-29-sggreatness.md (row: sg-greatness, the wave's first merge)
+Recent: 2026-11-30 → docs/archive/2026-11-30-sqnighttune.md (row: sq-night-tune, the merge ea1e7d0 — the night look re-tune; the sitting + the FULL gate ride the owner's signal) · 2026-11-29 → docs/archive/2026-11-29-mgapproachsplit.md (row: mg-approach-split, the second session's own round — the two clicks + the settle) · 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge)
 
 ## Standing protocol
 

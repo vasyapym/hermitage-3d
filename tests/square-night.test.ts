@@ -1,6 +1,6 @@
 // tests/square-night.test.ts — the review's FIX 1 pins (the slot's restore/replay at the
 // room-entry flip) and the FIX 5 pin (the mesopic add's inputs = the base channels ×
-// hemi.intensity — the √-blend of the INCIDENT fill).
+// hemi.intensity — the lift of the INCIDENT fill; the v2: luma-√ + the authored tint).
 
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,13 @@ import { sampleSky } from '../src/sky/appearance';
 import { fillIntensity } from '../src/sky/fill';
 import { lightmapWeights } from '../src/sky/lightmap-weights';
 import type { LunarPosition } from '../src/sky/lunar';
-import { duskWeight, MESOPIC_A, nightWeights } from '../src/sky/night';
+import {
+  duskWeight,
+  MESOPIC_A,
+  MESOPIC_GROUND_SHARE,
+  NIGHT_FILL_TINT,
+  nightWeights,
+} from '../src/sky/night';
 import type { SolarPosition } from '../src/sky/solar';
 import { applySolarLight, createSquareNight, solarLightValues } from '../src/world/square-night';
 
@@ -95,7 +101,7 @@ describe('the review FIX 1: the slot never writes the moon where the sun must st
 });
 
 describe('the review FIX 5: the add inputs are the incident channels (L × intensity)', () => {
-  it('the combined fill at h −2° is the √-blend of the INCIDENT fill (intensity ≈1.08)', () => {
+  it('the combined fill at h −2° is the lift of the INCIDENT fill (intensity ≈1.08)', () => {
     const day = lightmapWeights(-2).day;
     const intensity = fillIntensity(day);
     expect(intensity).toBeGreaterThan(1.05);
@@ -126,22 +132,25 @@ describe('the review FIX 5: the add inputs are the incident channels (L × inten
       night: nightWeights(solar, lunar),
     };
     rig.apply(sample, hemi, sun, 1);
-    // The combined incident per channel = L·I + wDusk·(A·√(L·I) − L·I) — the add's input is
-    // the INCIDENT channel, not the raw colour (the reviewer's line, implemented exactly).
+    // The v2 law: the combined incident per channel = L·I + wDusk·max(0, A·√Y·TINT[i] − L·I) —
+    // the add's INPUT luma is the INCIDENT fill (the reviewer's FIX 5 line, kept); the chroma
+    // is the authored tint, never input-derived (the v2 ruling R1).
     const colour = rig.fill.color;
     const add = [colour.r, colour.g, colour.b];
+    const y =
+      0.2126 * (base[0] ?? 0) * intensity +
+      0.7152 * (base[1] ?? 0) * intensity +
+      0.0722 * (base[2] ?? 0) * intensity;
     for (let i = 0; i < 3; i++) {
       const incident = (base[i] ?? 0) * intensity;
+      const lift = MESOPIC_A * Math.sqrt(Math.max(0, y)) * (NIGHT_FILL_TINT[i] ?? 0);
       const combined = incident + (add[i] ?? 0);
-      expect(combined).toBeCloseTo(
-        incident + dusk * (MESOPIC_A * Math.sqrt(incident) - incident),
-        9,
-      );
-      expect(combined).toBeGreaterThan(incident); // the √ law lifts wherever it acts
+      expect(combined).toBeCloseTo(incident + dusk * Math.max(0, lift - incident), 9);
+      expect(combined).toBeGreaterThanOrEqual(incident); // the add never dims a channel
     }
   });
 
-  it('the pure blend row: at h −8° the combined incident is exactly the √-blend (wDusk 1)', () => {
+  it('the pure blend row: at h −8° the combined incident is exactly the lift (wDusk 1)', () => {
     const intensity = fillIntensity(lightmapWeights(-8).day); // day = 0 at −8 → intensity 1
     expect(intensity).toBe(1);
     const base: [number, number, number] = [0.1, 0.12, 0.15];
@@ -170,10 +179,20 @@ describe('the review FIX 5: the add inputs are the incident channels (L × inten
     rig.apply(sample, hemi, sun, 1);
     const colour = rig.fill.color;
     const add = [colour.r, colour.g, colour.b];
+    const y =
+      0.2126 * (base[0] ?? 0) * intensity +
+      0.7152 * (base[1] ?? 0) * intensity +
+      0.0722 * (base[2] ?? 0) * intensity;
     for (let i = 0; i < 3; i++) {
       const incident = (base[i] ?? 0) * intensity;
+      const lift = MESOPIC_A * Math.sqrt(Math.max(0, y)) * (NIGHT_FILL_TINT[i] ?? 0);
       const combined = incident + (add[i] ?? 0);
-      expect(combined).toBeCloseTo(MESOPIC_A * Math.sqrt(incident), 9);
+      expect(combined).toBeCloseTo(Math.max(incident, lift), 9);
     }
+    // The v2 R2: the ground side takes the SHARE of the sky-side add — the warm bounce
+    // input is never √-lifted.
+    expect(rig.fill.groundColor.r).toBeCloseTo(MESOPIC_GROUND_SHARE * rig.fill.color.r, 12);
+    expect(rig.fill.groundColor.g).toBeCloseTo(MESOPIC_GROUND_SHARE * rig.fill.color.g, 12);
+    expect(rig.fill.groundColor.b).toBeCloseTo(MESOPIC_GROUND_SHARE * rig.fill.color.b, 12);
   });
 });

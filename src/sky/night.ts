@@ -37,8 +37,17 @@ export const MOON_HALO_POW = 2000;
 /** The moonlit dome lift at full moon (zenith 0.010 → 0.030: blue-grey, not navy). */
 export const MOON_SKY_RGB: Rgb3 = [0.006, 0.01, 0.02];
 export const MOON_EARTHSHINE = 0.015;
-/** L′ = A·√L per channel (ladder 2.0/2.5/3.0): the night fill 0.0175 → 0.33, the pearl fill 0.21 → 1.15. */
-export const MESOPIC_A = 2.5;
+/** The lift's authored chroma (the sq-night-tune v2 ruling R1): luma-normalised to a hair
+ * (Y ≈ 0.996), b/r 1.06 — the ONE sanctioned blue stays the moon's. The B2 ladder:
+ * grey [1,1,1] / [0.97,1,1.03] / [0.92,0.98,1.10]. */
+export const NIGHT_FILL_TINT: Rgb3 = [0.92, 0.98, 1.1];
+/** The ground side's share of the sky-side lift (the v2 ruling R2): the up-facing planes take
+ * the full lift, a vertical wall 0.75, a soffit 0.5; the warm bounce input is never √-lifted. */
+export const MESOPIC_GROUND_SHARE = 0.5;
+/** The mesopic lift: L′ = A·√Y (per LUMA) — the sq-night-tune re-tune ladder 2.0/3.0/4.0,
+ * picked by the B1 battery against the wall band (sRGB 40–48); the authored 2.0/2.5/3.0
+ * lifted the night fill ×15–23. */
+export const MESOPIC_A = 3.0;
 /** The stars' laws (the tail — cut first if the reservation or the t0 frame breaks). */
 export const STAR_PEAK = 0.6;
 export const STAR_SIGMA_PX = 1.0;
@@ -96,19 +105,24 @@ export function moonShadowIntensity(hSunDeg: number, hMoonDeg: number): number {
   return gate * Math.min(1, 4 * moonTwilightWeight(hSunDeg));
 }
 
-/** The mesopic √ law per channel: L′ = A·√L. */
-export function mesopicFill(rgb: Rgb3): Rgb3 {
-  return [
-    MESOPIC_A * Math.sqrt(Math.max(0, rgb[0])),
-    MESOPIC_A * Math.sqrt(Math.max(0, rgb[1])),
-    MESOPIC_A * Math.sqrt(Math.max(0, rgb[2])),
-  ];
+/** The mesopic lift per LUMA: lift = A·√Y·NIGHT_FILL_TINT — Y-exact for a grey input (the
+ * tint's Y ≈ 1), the chroma AUTHORED, never input-derived: the v1 per-channel √ was
+ * blue-tilting every add (the measured Neptune mechanism — the dim channels lift relatively
+ * harder, the warm input's add came out teal). */
+export function mesopicLift(rgb: Rgb3): Rgb3 {
+  const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const root = MESOPIC_A * Math.sqrt(Math.max(0, y));
+  return [root * NIGHT_FILL_TINT[0], root * NIGHT_FILL_TINT[1], root * NIGHT_FILL_TINT[2]];
 }
 
-/** The ADDED night light: wDusk·(A·√L − L) ≥ 0 (L < A² always); exactly [0,0,0] at wDusk 0. */
+/** The ADDED night light: wDusk·max(0, lift − rgb) per channel; exactly [0,0,0] at wDusk 0. */
 export function nightFillAdd(rgb: Rgb3, wDusk: number): Rgb3 {
-  const lifted = mesopicFill(rgb);
-  return [wDusk * (lifted[0] - rgb[0]), wDusk * (lifted[1] - rgb[1]), wDusk * (lifted[2] - rgb[2])];
+  const lifted = mesopicLift(rgb);
+  return [
+    wDusk * Math.max(0, lifted[0] - rgb[0]),
+    wDusk * Math.max(0, lifted[1] - rgb[1]),
+    wDusk * Math.max(0, lifted[2] - rgb[2]),
+  ];
 }
 
 /** The star gate: S((−hSun − 3 − 1.6·V)/4) — every star exactly 0 at hSun ≥ 0. */
