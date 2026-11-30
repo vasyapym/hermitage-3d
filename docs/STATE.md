@@ -6,13 +6,14 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ mg-approach-split-merge · 2026-11-29
+Tree: main @ sq-night-tune-merge · 2026-11-30
 Wave: the wave's three merged (sg-greatness — the FIRST, the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next»; mg-block-turn — the SECOND, the sitting «good» then after the slide fix «ok i guess this is fine. maybe i'll fix it later»; sq-night-law — the THIRD/LAST, the desktop sitting «not so apparent but it looks good for desktop») + the second session's own round merged after them (mg-approach-split — the two-click door approach + the B9d settle, the M3b/caption.m3b draft pending the sitting word); the FULL GATE RAN LOCAL on the reference Mac (2026-11-30): **the chromium battery 86 passed / 1 failed (38.7m)** — the 1 OUTSIDE the tracked classes: touch-rail R16 «a foreign key lift cannot end a button's walk» — «still moving ≥ 700 ms after the lift» expected true, received false (touch-rail.spec.ts:1007; the box's run passed this line and failed the same test at the five-stop literal, since re-pointed by be41779; the local solo re-runs ×3 failed the same line — deterministic locally, NOT fixed per the gate law, the diagnosis open); **the goldens 14 passed / 3 failed / 22 skipped (3.3m)** — exactly the tracked classes: the gallery-G1 day/dusk/night Mac drift (the DEC'd pre-existing main drift) + the 22 fixtures skipped by the guard bug; the 1812 M0 trio bit-identical — M0 rests untouched by M3b/settle. The box's first run's environment classes stand: the scrub's local-midnight date flip + the GL-stall hold-800 (the recorded office precedent, the re-run heals the midnight class).
 Lanes: sq-night-tune · branch sq-night-tune (off main 146baa8) · phase round-close (the review pass done; the records batch) · ledger key sq-night-tune (the budget-ledger open-reservations row; the measured +26 gz) — PARALLEL (the owner's parallel round; merge on the owner's word)
 
 Owed:
 - 1812 last-click slide residue — closes when: the owner re-rules after live use (the owner: «maybe i'll fix it later») → docs/archive/2026-11-29-mgblockturn.md
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
+- The sq-night-tune sitting — closes when: the owner judges the M3 1.62 contrast, the I4 pair and the B5 evening pair (the vault round-1 PNGs); the night scene goldens' re-baseline rides the same sitting
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
@@ -30,7 +31,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-11-29 → docs/archive/2026-11-29-mgapproachsplit.md (row: mg-approach-split, the second session's own round — the two clicks + the settle) · 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge) · 2026-11-29 → docs/archive/2026-11-29-sggreatness.md (row: sg-greatness, the wave's first merge)
+Recent: 2026-11-30 → docs/archive/2026-11-30-sqnighttune.md (row: sq-night-tune, the merge ea1e7d0 — the night look re-tune; the sitting + the FULL gate ride the owner's signal) · 2026-11-29 → docs/archive/2026-11-29-mgapproachsplit.md (row: mg-approach-split, the second session's own round — the two clicks + the settle) · 2026-11-29 → docs/archive/2026-11-29-mgblockturn.md (row: mg-block-turn, the wave's second merge)
 
 ## Standing protocol
 
