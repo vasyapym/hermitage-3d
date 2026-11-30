@@ -1,6 +1,6 @@
 # The budget ledger — one authoritative table of committed and reserved costs
 
-main @ mg-approach-split-merge · 2026-11-29 — the snapshot this table is measured against (mirrors STATE's Tree label).
+main @ mg-black-tail-merge · 2026-11-30 — the snapshot this table is measured against (mirrors STATE's Tree label).
 
 **What this file is:** the single place where the project's byte/triangle/draw BALANCES are kept
 honest across parallel sessions. `tools/budget.mjs` measures the COMMITTED tree at build; STATE
@@ -53,7 +53,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 |---|---|---|
 | **mg-block-turn** (PARALLEL, own worktree; branch off main 1bf659c) | military-gallery textures: +50…210 KB against the 2,650,000 cap — the relief to 2,800,000 is the owner's gate G1, asked only with measured bytes; JS +0 (≤ +0.2 K: the HUD transcode line) | opened 2026-11-29; G1 granted 2026-11-29 (2,650,000 → 2,800,000; measured 2,719,072, the fence P ≤ 4/255 PASS); released at the merge (60fefb7) |
 | **mg-approach-split** (PARALLEL, own worktree; branch off main e4add7d) | shared JS: the settle engine touch + the M3b stop — declared +100–250 gz, measured **+415** (297,688/350,000: the tail state, turnFrame's wg, the arrival branch, the press fold; the overage is the honest engine price, the owner pre-approved the move) · payloads/draws +0 | opened 2026-11-29; released at the merge (c835c10; the merged tree re-measured 300,480 — the branch's +415 less the overlap dust on the sq-night-law base) |
-| **mg-black-tail-lane** (PARALLEL, own worktree; branch off main 146baa8) | shared JS +100 gz measured (the settle slice law, 300,580/350,000) · military atlas 1,527,168/1,900,000 measured (the omitted sitters' portraits replace the silk cells; the painted cells byte-held within the re-encode tolerance) | opened 2026-11-30; released at the merge (the owner's word) |
+| **mg-black-tail-lane** (PARALLEL, own worktree; branch off main 146baa8) | shared JS +54 gz measured · military atlas +43,900 (the omitted sitters' portraits; 1,527,168/1,900,000) | opened 2026-11-30; released at the merge — the row's history in the round archive (docs/archive/2026-11-30-mgblacktail.md) |
 
 
 
