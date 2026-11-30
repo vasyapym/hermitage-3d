@@ -40,14 +40,14 @@ export const MOON_EARTHSHINE = 0.015;
 /** The lift's authored chroma (the sq-night-tune v2 ruling R1): luma-normalised to a hair
  * (Y ≈ 0.996), b/r 1.06 — the ONE sanctioned blue stays the moon's. The B2 ladder:
  * grey [1,1,1] / [0.97,1,1.03] / [0.92,0.98,1.10]. */
-export const NIGHT_FILL_TINT: Rgb3 = [0.97, 1.0, 1.03];
+export const NIGHT_FILL_TINT: Rgb3 = [0.92, 0.98, 1.1];
 /** The ground side's share of the sky-side lift (the v2 ruling R2): the up-facing planes take
  * the full lift, a vertical wall 0.75, a soffit 0.5; the warm bounce input is never √-lifted. */
 export const MESOPIC_GROUND_SHARE = 0.5;
 /** The mesopic lift: L′ = A·√Y (per LUMA) — the sq-night-tune re-tune ladder 2.0/3.0/4.0,
  * picked by the B1 battery against the wall band (sRGB 40–48); the authored 2.0/2.5/3.0
  * lifted the night fill ×15–23. */
-export const MESOPIC_A = 1.25;
+export const MESOPIC_A = 3.0;
 /** The stars' laws (the tail — cut first if the reservation or the t0 frame breaks). */
 export const STAR_PEAK = 0.6;
 export const STAR_SIGMA_PX = 1.0;

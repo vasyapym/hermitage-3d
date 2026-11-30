@@ -1017,16 +1017,7 @@ const applyEpoch = (nextEpochMs: number): void => {
   // only where the twilight gate has the moon (the sun's own intensity is exactly 0 there).
   squareNight.apply(sample, hemi, sun, shadowGain);
   if (sqNightArmed) {
-    // P0 state dump (sq-night-tune probe scaffolding; stripped before the round's records commit).
-    const col = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b];
-    (window as { __sqNight?: unknown }).__sqNight = {
-      last: sample.night,
-      hemi: { color: col(hemi.color), ground: col(hemi.groundColor), intensity: hemi.intensity },
-      fill: { color: col(squareNight.fill.color), ground: col(squareNight.fill.groundColor) },
-      sun: { intensity: sun.intensity, color: col(sun.color), shadow: sun.shadow.intensity },
-      moon: { el: sample.lunar.elevationDeg, az: sample.lunar.azimuthDeg },
-      wSnow,
-    };
+    (window as { __sqNight?: { last: unknown } }).__sqNight = { last: sample.night };
   }
   // Label churn guard: the DOM text only changes when the minute actually changes.
   if (nextEpochMs !== lastLabelEpochMs) {

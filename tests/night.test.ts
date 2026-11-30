@@ -79,11 +79,11 @@ describe('the slot invariant: the moon never meets a live sun', () => {
 });
 
 describe('the mesopic lift law (the v2 ruling: luma-√ + the authored chroma)', () => {
-  it('the tint is luma-normalised to a hair (A means the lifted luma)', () => {
+  it('the tint is luma-normalised to ~2% (A stays the lifted-luma dial; the shipped [0.92,0.98,1.10] reads Y 0.976)', () => {
     const yTint =
       0.2126 * NIGHT_FILL_TINT[0] + 0.7152 * NIGHT_FILL_TINT[1] + 0.0722 * NIGHT_FILL_TINT[2];
-    expect(yTint).toBeGreaterThan(0.99);
-    expect(yTint).toBeLessThan(1.01);
+    expect(yTint).toBeGreaterThan(0.95);
+    expect(yTint).toBeLessThan(1.02);
   });
   it('Y-exact for a grey input: the lifted luma = A·√Y·Y(tint)', () => {
     const lifted = mesopicLift([0.0175, 0.0175, 0.0175]);
