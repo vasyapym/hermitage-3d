@@ -7,6 +7,7 @@ import { lunarPosition } from '../src/sky/lunar';
 import {
   duskWeight,
   MESOPIC_A,
+  MESOPIC_GROUND_SHARE,
   MOON_DISC_COLOR,
   MOON_LOW_COLOR,
   mesopicLift,
@@ -102,6 +103,20 @@ describe('the mesopic lift law (the v2 ruling: luma-√ + the authored chroma)',
     expect(add.every((x) => x >= 0)).toBe(true);
     const full = nightFillAdd([0.1, 0.2, 0.3], 1);
     expect(add[0]).toBeCloseTo(full[0] * 0.5, 12);
+  });
+  it('the shipped calibration (the review finding 4): grey 0.0175 at full dusk → the sky add ≈ [0.347614, 0.371425, 0.419049]; the ground side takes the share', () => {
+    // An independent CALIBRATION pin: the formula pins alone would pass at any A — this one
+    // breaks if A, the tint or the share move without a re-derive (the astra-6.2 review pass).
+    const add = nightFillAdd([0.0175, 0.0175, 0.0175], 1);
+    expect(add[0]).toBeCloseTo(0.347614, 5);
+    expect(add[1]).toBeCloseTo(0.371425, 5);
+    expect(add[2]).toBeCloseTo(0.419049, 5);
+    const ground = [
+      MESOPIC_GROUND_SHARE * add[0],
+      MESOPIC_GROUND_SHARE * add[1],
+      MESOPIC_GROUND_SHARE * add[2],
+    ];
+    expect(ground[0]).toBeCloseTo(0.173807, 5);
   });
 });
 
