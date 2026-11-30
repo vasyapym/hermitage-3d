@@ -37,8 +37,9 @@ export const MOON_HALO_POW = 2000;
 /** The moonlit dome lift at full moon (zenith 0.010 → 0.030: blue-grey, not navy). */
 export const MOON_SKY_RGB: Rgb3 = [0.006, 0.01, 0.02];
 export const MOON_EARTHSHINE = 0.015;
-/** L′ = A·√L per channel (ladder 2.0/2.5/3.0): the night fill 0.0175 → 0.33, the pearl fill 0.21 → 1.15. */
-export const MESOPIC_A = 2.5;
+/** L′ = A·√L per channel (the sq-night-tune re-tune ladder 1.0/1.25/1.5; the authored 2.0/2.5/3.0
+ * all sit at lift ×15–23): the night fill 0.0175 → 0.33 at 2.5, → 0.165 at 1.25. */
+export const MESOPIC_A = 1.25;
 /** The stars' laws (the tail — cut first if the reservation or the t0 frame breaks). */
 export const STAR_PEAK = 0.6;
 export const STAR_SIGMA_PX = 1.0;
