@@ -6,12 +6,14 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sq-facade-art-merge · 2026-12-01
-Wave: the wave's three merged (sg-greatness — the FIRST, the sitting verdict «getting better but not it — raw, a child's drawing; the refined side next»; mg-block-turn — the SECOND, the sitting «good» then after the slide fix «ok i guess this is fine. maybe i'll fix it later»; sq-night-law — the THIRD/LAST, the desktop sitting «not so apparent but it looks good for desktop») + the second session's own round merged after them (mg-approach-split — the two-click door approach + the B9d settle, the M3b/caption.m3b draft pending the sitting word); the FULL GATE RAN LOCAL on the reference Mac (2026-11-30): **the chromium battery 86 passed / 1 failed (38.7m)** — the 1 OUTSIDE the tracked classes: touch-rail R16 «a foreign key lift cannot end a button's walk» — «still moving ≥ 700 ms after the lift» expected true, received false (touch-rail.spec.ts:1007; the box's run passed this line and failed the same test at the five-stop literal, since re-pointed by be41779; the local solo re-runs ×3 failed the same line — deterministic locally, NOT fixed per the gate law, the diagnosis open); **the goldens 14 passed / 3 failed / 22 skipped (3.3m)** — exactly the tracked classes: the gallery-G1 day/dusk/night Mac drift (the DEC'd pre-existing main drift) + the 22 fixtures skipped by the guard bug; the 1812 M0 trio bit-identical — M0 rests untouched by M3b/settle. The box's first run's environment classes stand: the scrub's local-midnight date flip + the GL-stall hold-800 (the recorded office precedent, the re-run heals the midnight class).
-Lanes: none (the sq-facade-art lane merged; the next lane adds its row here)
+Tree: main @ sq-facade-art-tail-merge · 2026-12-01
+Wave: the wave's three + mg-approach-split merged (the verdicts on the archives) · sq-night-tune merged (the re-tune; the re-baseline deferred) · mg-black-tail merged (the settle retired by the live verdict + the door-look + the portraits; the FULL gate ran at that state — the box: the battery 87/0/39, 33.7m; the win32 goldens 17 generated) · sq-facade-art merged ON TOP (the union: the HQ's distance-read look; validate green at the union) — the UNION's gate re-runs on the owner's signal
+Lanes: none open — both parallel lanes merged (mg-black-tail, sq-facade-art)
 
 Owed:
-- 1812 last-click slide residue — closes when: the owner re-rules after live use (the owner: «maybe i'll fix it later») → docs/archive/2026-11-29-mgblockturn.md
+- 1812 last-click slide residue — CLOSED 2026-11-30: the owner played it (the slice law brief 49, then the live verdicts: the settle retired from M4, the door-look) → docs/archive/2026-11-30-mgblacktail.md
+- The sitting verdicts (mg-black-tail) — closes when: the owner judges the portraits + the door-approach's feel on the live app → docs/archive/2026-11-30-mgblacktail.md
+- The silk dial's dead code — SILK_BRIGHTNESS + the procedural tile leave no roster cell; the review-pass candidate → docs/archive/2026-11-30-mgblacktail.md
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
 - The sq-night-tune sitting — closes when: the owner judges the M3 1.62 contrast, the I4 pair and the B5 evening pair (the vault round-1 PNGs); the night scene goldens' re-baseline rides the same sitting
 - The sq-facade-art sitting — closes when: the owner judges the S0b golden pair (the HQ look); the F6 slit + the F7 comment ride it → docs/archive/2026-12-01-sqfacadeart.md

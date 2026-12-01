@@ -396,16 +396,16 @@ describe('jordan stop-gaze swings (the 2026-11-23 plafond arrival: CHANDELIER_CR
   }
 });
 
-describe('1812 stop-gaze swings (mg-block-turn: the pre-distributed turn, re-shaded to the owner\u2019s literal 15/15/55 — mg-approach-split splits the last click in two; the dolly locked on M0–M1 only)', () => {
+describe('1812 stop-gaze swings (the door-look ruling 2026-11-30: the rests M2/M3/M3b look at the doors — the turns ride the walks, mg-block-turn\u2019s far anchors retired; the dolly locked on M0–M1 and M3b→M4)', () => {
   it('walks M0 → M4 with the six-stop count (mg-approach-split: M3b the mid-approach rest)', () => {
     expect(GALLERY_1812.rail.stops.map((s) => s.id)).toEqual(['M0', 'M1', 'M2', 'M3', 'M3b', 'M4']);
   });
   for (const [n, measured, expected] of [
     ...swingRows(GALLERY_1812.rail, 'M0', 'M1', 0.5), // the §8 quote «0°» — the 3D 0.48° (the locked dolly's first leg, M0–M1 only now)
-    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 13.7), // mg-block-turn re-shade: the 3D 13.68° (the owner's literal 15 %) — the split's share 1/3
-    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 13.5), // mg-block-turn re-shade: the 3D 13.50° (the owner's literal 15 %) — the split's share 2/3
-    ...swingRows(GALLERY_1812.rail, 'M3', 'M3b', 31.1), // mg-approach-split: the 3D 31.06° — the last click's first half (the owner's two-click ask)
-    ...swingRows(GALLERY_1812.rail, 'M3b', 'M4', 32.0), // mg-approach-split: the 3D ≈32.0° — the second half; 30 % of its arc settles AFTER the stop (the M4 stop's settle 0.3)
+    ...swingRows(GALLERY_1812.rail, 'M1', 'M2', 9.8), // the door-look ruling: the 3D 9.82° (M1 keeps its entrance look; M2's rest faces the doors)
+    ...swingRows(GALLERY_1812.rail, 'M2', 'M3', 9.1), // the door-look ruling: the 3D 9.13° (both rests face the doors — the sweep is the walk's own parallax)
+    ...swingRows(GALLERY_1812.rail, 'M3', 'M3b', 14.4), // the door-look ruling: the 3D 14.40° (mg-approach-split's two-click rest stays; the turn rides the walk)
+    ...swingRows(GALLERY_1812.rail, 'M3b', 'M4', 56.8), // the door-look ruling: the 3D 56.82° — one locked dolly (the framings share the doors point; the sweep is the dolly's own parallax; the settle retired)
   ]) {
     it(`${n}: swing ≈ ${expected}° within one glide`, () => {
       expect(measured, n).toBeCloseTo(expected, 1);

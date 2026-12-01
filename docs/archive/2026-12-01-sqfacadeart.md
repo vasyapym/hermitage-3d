@@ -59,3 +59,6 @@ FINDINGS.md).
   device pass — and the F6 slit and the F7 comment ruled on the owner's word.
 - The FULL gate (the chromium battery + the goldens) on the final merged tree, on the
   owner's signal — the last merging session's task, deferred NOT waived.
+
+## The reservation (released; the row displaced by the union's none-shape)
+| **sq-facade-art** (PARALLEL, off main bbbd71f) | shared JS: the HQ distance-read look — the one material flag (vertexColors on hq-massing) — measured **+140** gz (300,646/350,000; the delta is the sq-hq-look laws block in square-kit.ts + the flag line; the declared +0–100 covered the flag alone, the rest rides the owner's plate; a WebGL program variant is runtime GPU, not the gz bundle), release at merge · kit payload measured 123,927 of 1,500,000 (kit.glb 122,664 — the sha re-stamps at the review-fix chain), draws 6/6 EXACT unchanged, tris +322 (+644 with the shadow pass; the earlier +294 omitted the riders) | opened 2026-12-01; released at the merge (the merged tree re-measured 300,646 - the branch's +140 rides main's 300,506, no overlap dust) |

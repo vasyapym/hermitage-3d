@@ -12,6 +12,14 @@
  *   pnpm gallery:report       atlas bytes vs the fence, texture/payload totals vs the manifest
  *   pnpm gallery:all          transcribe → fetch → lock → compose → encode → attrib → report
  *
+ *   node tools/gallery/import.mjs paint-missing
+ *                             the delta lineage (§4.1): decode the COMMITTED ktx2's mip 0,
+ *                             find the cells that still carry the law's missing-source
+ *                             umber placeholder, repaint exactly those from their locked +
+ *                             cached sources through compose's own painting path, re-encode
+ *                             and re-pin. A run with nothing to repaint is a byte-level
+ *                             no-op (the committed artifact stays pinned).
+ *
  * `gallery:compose --mock` runs the whole composition law on mockTiles (§3.8): the CI-pinned
  * mode — no sources, no lock, no toktx. CI never runs any of this: it recomputes the mock
  * digest in Vitest and checks the committed KTX2 against the digest (and against the lock,
@@ -31,24 +39,28 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
 import {
   ATLAS_BYTES_MAX,
+  ATLAS_COLUMNS,
   ATLAS_LAW_VERSION,
   ATLAS_SIZE_PX,
   encodePng,
   isFamilyLicense,
   LICENSE_STEMS,
   MIP_LEVELS,
+  MISSING_SLOT,
   mockTiles,
   paintAtlas,
   QLEVEL_LADDER,
+  SILK_COUNT,
   SLOT_H_PX,
   SLOT_INSET_PX,
   SLOT_W_PX,
+  slotRoles,
 } from './atlas-law.mjs';
 import {
   applyHang,
@@ -298,8 +310,18 @@ function normalizedHangRows(hang) {
     const wall = WALL_OF_REAL[f.wall];
     if (wall === undefined)
       throw new Error(`import: hang row ${f.ge ?? f.sitter} hangs on unknown wall "${f.wall}"`);
+    // The silk rows: the owner's 2026-11-30 ruling put the omitted sitters' PD portraits on
+    // the silk panels, so a silk row may now carry a real ГЭ number — its key routes by ge
+    // (the lock/attrib path); only the ge-less silk rows (a bare procedural panel) keep the
+    // SILK_KEY_OF_SITTER key.
     const key =
-      f.kind === 'silk' ? SILK_KEY_OF_SITTER[f.sitter] : f.ge === null ? null : keyOfGe(f.ge);
+      f.kind === 'silk'
+        ? f.ge !== null && f.ge !== undefined
+          ? keyOfGe(f.ge)
+          : SILK_KEY_OF_SITTER[f.sitter]
+        : f.ge === null
+          ? null
+          : keyOfGe(f.ge);
     if (key === null || key === undefined) {
       throw new Error(
         `import: hang row "${f.sitter}" (${f.wall}/${f.row}/${f.col}) has no key — the silk map or the ГЭ number is missing`,
@@ -518,7 +540,12 @@ async function fetchAll() {
         a.commonsTitle,
       );
   });
-  const painted = roster.frames.filter((f) => f.kind !== 'silk');
+  // The titled silk frames fetch too (the owner's 2026-11-30 ruling: the silk panels carry
+  // the omitted sitters' portraits — their Commons titles live on the silk rows); only the
+  // ge-less title-less silks (a bare procedural panel) have nothing to fetch.
+  const painted = roster.frames.filter(
+    (f) => f.kind !== 'silk' || titleOf.get(f.key) !== undefined,
+  );
   mkdirSync(CACHE_DIR, { recursive: true });
   // Resume: metas land on disk after EVERY file, so a rate-limited restart fetches only the rest.
   const metaPath = join(CACHE_DIR, 'meta.json');
@@ -585,7 +612,10 @@ function lockAll() {
   const metas = readJson(join(CACHE_DIR, 'meta.json'));
   const entries = {};
   for (const frame of roster.frames) {
-    if (frame.kind === 'silk') continue;
+    // The silk frames: only the ge-less procedural panels skip the lock — the owner's
+    // 2026-11-30 ruling put the omitted sitters' portraits on the silk panels, so a silk
+    // frame with a real ГЭ key locks like any painted frame (the attrib block follows).
+    if (frame.kind === 'silk' && frame.key.startsWith('silk-')) continue;
     const meta = metas[frame.key];
     if (meta === undefined) {
       throw new Error(`import: ${frame.key} is not in the cache — run gallery:fetch`);
@@ -619,6 +649,86 @@ function lockAll() {
 }
 
 // ---------------------------------------------------------------------------
+// fetch-silk — the silk-portraits delta fetch (the owner's 2026-11-30 ruling: the silk
+// panels carry the omitted sitters' PD portraits — their Commons titles live on the silk
+// rows, keyed by the silk-* keys). The same politeness as fetchAll (the batched metadata +
+// the solo byte downloads + the per-file resume); the migration pass first (a title already
+// cached under another key's meta costs no download). The lock never carries the silk
+// entries (the test pins the lock's entries to the painted keys) — the silk sources' tone/
+// crop compute on the fly in compose/paint-silk (deterministic).
+// ---------------------------------------------------------------------------
+async function fetchSilk() {
+  const hang = readJson(HANG_PATH);
+  const roster = readJson(ROSTER_PATH);
+  const titleOf = new Map();
+  for (const f of normalizedHangRows(hang)) if (f.commonsTitle) titleOf.set(f.key, f.commonsTitle);
+  const silk = roster.frames.filter((f) => f.kind === 'silk' && titleOf.get(f.key) !== undefined);
+  const bare = roster.frames.filter((f) => f.kind === 'silk' && titleOf.get(f.key) === undefined);
+  for (const f of bare) {
+    console.log(`fetch-silk: ${f.key} has no Commons title — stays procedural (silk)`);
+  }
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const metaPath = join(CACHE_DIR, 'meta.json');
+  const metas = existsSync(metaPath) ? readJson(metaPath) : {};
+  const failures = [];
+  let done = 0;
+  // The migration pass first: the bytes for a title may already sit in the cache under an
+  // earlier key's meta (the same source, the same sha-named file) — copying the meta costs
+  // no download and keeps the rate windows for the genuinely missing files.
+  for (const frame of silk) {
+    if (metas[frame.key] !== undefined || titleOf.get(frame.key) === undefined) continue;
+    const title = titleOf.get(frame.key);
+    const sameTitle = Object.entries(metas).find(([, m]) => m.commonsTitle === title);
+    if (sameTitle !== undefined) {
+      metas[frame.key] = sameTitle[1];
+      writeFileSync(metaPath, canonicalJson(metas), 'utf8');
+      console.log(
+        `fetch-silk: ${frame.key} ← migrated the cached bytes of ${sameTitle[0]} (the same title)`,
+      );
+    }
+  }
+  const preloadable = silk.filter(
+    (f) => metas[f.key] === undefined && titleOf.get(f.key) !== undefined,
+  );
+  const preloaded =
+    preloadable.length > 0
+      ? await preloadMetadata([...new Set(preloadable.map((f) => titleOf.get(f.key)))])
+      : { infoByTitle: new Map(), licenseByTitle: new Map(), keyOf: (t) => t };
+  for (const frame of silk) {
+    const title = titleOf.get(frame.key);
+    if (title === undefined || title === '') {
+      throw new Error(`import: ${frame.key} has no Commons title in hang.source.json`);
+    }
+    if (metas[frame.key] !== undefined) {
+      done += 1;
+      continue;
+    }
+    process.stdout.write(`fetch-silk: ${frame.key} ← ${title}\n`);
+    try {
+      metas[frame.key] = await downloadOne(frame.key, title, preloaded);
+    } catch (e) {
+      if (!(e instanceof ImportSkip)) throw e;
+      failures.push(e.message);
+      process.stderr.write(`fetch-silk: SKIP ${e.message}\n`);
+      continue;
+    }
+    writeFileSync(metaPath, canonicalJson(metas), 'utf8');
+    done += 1;
+    if (done < silk.length) await sleep(FETCH_PAUSE_MS);
+  }
+  if (failures.length > 0) {
+    process.stderr.write(
+      `fetch-silk: ${failures.length} source(s) skipped (the rate window or the gate) — ` +
+        're-run after the wait; nothing lost (the metas resume):\n' +
+        failures.map((m) => `  - ${m}`).join('\n') +
+        '\n',
+    );
+    process.exitCode = 1;
+  }
+  console.log(`fetch-silk: ${done}/${silk.length} silk source(s) cached under ${CACHE_DIR}`);
+}
+
+// ---------------------------------------------------------------------------
 // compose — lock + cache (or mock) → level PNGs + the digest section
 // ---------------------------------------------------------------------------
 /** The roster's silk keys by atlas slot (smallRankToSlot of the frame's rank). */
@@ -639,6 +749,36 @@ export function rosterSlotsMap(roster) {
     else if (frame.kind === 'painted') map.set(smallRankToSlot(frame.rank), frame.key);
   }
   return map;
+}
+
+/**
+ * The compose painting path for ONE image tile (§3.4/§3.5): the cached source decoded, the
+ * lock's pinned crop + tone through resizeBoxTone at the cell's content size. Shared by the
+ * canonical compose and paint-missing — never re-implemented (the delta must paint exactly
+ * what compose would have painted).
+ */
+function imageTileFromLock(key, entry, rect, bytes) {
+  let source = bytes;
+  if (source === undefined) source = readFileSync(cacheImagePath(entry));
+  const img = decodeImage(source);
+  if (img.width !== entry.width || img.height !== entry.height) {
+    throw new Error(
+      `import: ${key} decoded ${img.width}×${img.height}, the lock pins ${entry.width}×${entry.height}`,
+    );
+  }
+  const [cx, cy, cw, ch] = entry.crop;
+  return {
+    kind: 'image',
+    rgba: resizeBoxTone({
+      black: entry.tone.black,
+      crop: { x: cx, y: cy, w: cw, h: ch },
+      dh: rect.h - 2 * SLOT_INSET_PX,
+      dw: rect.w - 2 * SLOT_INSET_PX,
+      gain: entry.tone.gain,
+      rgba: img.data,
+      sw: img.width,
+    }),
+  };
 }
 
 function writeLevelPngs(rgba) {
@@ -686,9 +826,45 @@ async function compose(mock) {
     const lock = readJson(LOCK_PATH);
     const slots = rosterSlotsMap(roster);
     const cache = new Map();
+    // The silk sources' routing: the silk rows' Commons titles (the omitted sitters' files)
+    // + the cache's metas keyed by the silk keys (the fetch's own bookkeeping).
+    const hangTitleOf = new Map();
+    for (const f of normalizedHangRows(readJson(HANG_PATH))) {
+      if (f.commonsTitle) hangTitleOf.set(f.key, f.commonsTitle);
+    }
+    const cacheMetas = readJson(join(CACHE_DIR, 'meta.json'));
     tiles = (slot, rect) => {
       const silkKey = silkBySlot.get(slot);
-      if (silkKey !== undefined) return { kind: 'silk', key: silkKey };
+      if (silkKey !== undefined) {
+        // The silk slots: the owner's 2026-11-30 ruling put the omitted sitters' portraits
+        // on the silk panels — a titled silk slot paints its cached source through the
+        // compose's own painting path; the tone/crop compute on the fly (deterministic —
+        // the lock's painted entries keep theirs pinned). The untitled ge-less silks keep
+        // the procedural tile.
+        const title = hangTitleOf.get(silkKey);
+        const meta = title !== undefined ? cacheMetas[silkKey] : undefined;
+        if (meta !== undefined) {
+          const file = cacheImagePath(meta);
+          if (!existsSync(file)) {
+            throw new Error(
+              `import: silk slot ${slot} (${silkKey}) has a meta but no cached file — run gallery:fetch`,
+            );
+          }
+          let bytes = cache.get(silkKey);
+          if (bytes === undefined) {
+            bytes = readFileSync(file);
+            cache.set(silkKey, bytes);
+          }
+          const { crop, tone } = computeToneCrop(bytes, CONTENT_W, CONTENT_H);
+          return imageTileFromLock(silkKey, { ...meta, crop, tone }, rect, bytes);
+        }
+        if (title !== undefined) {
+          throw new Error(
+            `import: silk slot ${slot} (${silkKey}) has a title but no cache meta — run gallery:fetch`,
+          );
+        }
+        return { kind: 'silk', key: silkKey };
+      }
       const key = slots.get(slot);
       if (key === undefined) return null; // spare / missing → the neutral law
       const entry = lock.entries[key];
@@ -700,25 +876,7 @@ async function compose(mock) {
         bytes = readFileSync(cacheImagePath(entry));
         cache.set(key, bytes);
       }
-      const img = decodeImage(bytes);
-      if (img.width !== entry.width || img.height !== entry.height) {
-        throw new Error(
-          `import: ${key} decoded ${img.width}×${img.height}, the lock pins ${entry.width}×${entry.height}`,
-        );
-      }
-      const [cx, cy, cw, ch] = entry.crop;
-      return {
-        kind: 'image',
-        rgba: resizeBoxTone({
-          black: entry.tone.black,
-          crop: { x: cx, y: cy, w: cw, h: ch },
-          dh: rect.h - 2 * SLOT_INSET_PX,
-          dw: rect.w - 2 * SLOT_INSET_PX,
-          gain: entry.tone.gain,
-          rgba: img.data,
-          sw: img.width,
-        }),
-      };
+      return imageTileFromLock(key, entry, rect, bytes);
     };
   }
   const atlas = paintAtlas({ tiles });
@@ -799,6 +957,413 @@ function encode() {
   }
   console.log(
     `encode: ${KTX2_PATH} ${artifact.bytes} B sha256 ${artifact.sha256} (qlevel ${artifact.qlevel}); next: pnpm asset:manifest military-gallery`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// paint-missing — the delta lineage mode (the §4 repo law "assets are code" applied to a
+// delta state: the committed ktx2 was composed before some sources were locked+cached, so
+// its cells for those keys carry the law's missing-source umber placeholder; this mode IS
+// the committed script that regenerates the delta artifact from the committed atlas + the
+// lock + the cache, where the canonical full compose cannot run — the cache is incomplete).
+//
+// The algorithm (each step deterministic, no lists, no heuristics):
+// 1. decode the committed ktx2's mip 0 to 3072² RGBA — tools/probes/mg-ktx2-mip0.mjs, the
+//    app's own KTX2Loader path at texel-exact 1:1 (the mg-lm-plate mechanics, the vertical
+//    flip + colour transforms neutralized; its PNG reads the stored codes).
+// 2. the target set derives WITHOUT lists: for every roster painted/silk frame whose key
+//    has an atlas.lock.json entry AND whose source file exists in the cache, the law's
+//    missing-source umber pattern for that cell (paintAtlas' null-tile path — the pattern
+//    is a pure function of the atlas cell index, which is what the placeholder painter
+//    painted) is compared with the decoded cell. MATCH_TOL codes per channel apply to the
+//    cell's channel MEANS — documented calibration (2026-11-30, the committed artifact):
+//    the ETC1S clevel-1 encode's own block quantisation moves a flat umber cell's mean by
+//    up to 3.06 codes under ANY decode (the GPU ETC1 hardware decode and `ktx extract`
+//    agree to the third decimal), so the first-guess ≤2 can never hold; 8 keeps a 2.6×
+//    margin over that worst guaranteed-neutral cell and sits 1.8× under the weakest real
+//    portrait (14.28, slot 186). A match = the cell is the placeholder → repaint it from
+//    the cached source through compose's own painting path (imageTileFromLock); no match =
+//    real content → untouched. Per-cell verdicts print.
+// 3. write the patched level set exactly as compose does (writeLevelPngs), re-encode with
+//    the encode step's own toktx invocation (encode() — the §3.7 ladder + digest/lock
+//    re-pin), re-pin the manifest's atlas row (asset:manifest's row shape), and nothing
+//    else. ATTRIBUTIONS.md is never touched (the sources are already lock entries).
+// A run that finds no placeholder cell is a byte-level no-op: the committed artifact and
+// its pins stay exactly as they are.
+// ---------------------------------------------------------------------------
+
+/** The mip-0 decode instrument beside mg-lm-plate.mjs (3072², texel-exact, stored codes). */
+const MIP0_DECODE_HELPER = join(ROOT, 'tools', 'probes', 'mg-ktx2-mip0.mjs');
+const MIP0_DECODE_PNG = join(OUT_DIR, 'delta-mip0-decode.png');
+/** The documented decode/encode round-trip tolerance: ≤ MATCH_TOL codes per channel on the
+ * cell means. Calibrated on the committed artifact's guaranteed-neutral cells (worst 3.06 —
+ * the clevel-1 encode's block quantisation) and its weakest real portrait (14.28); see the
+ * stage comment above. */
+const MATCH_TOL = 8;
+/** toktx's local install beside the repo (the DEC-016 pin 4.4.2) — a PATH fallback. */
+const TOKTX_FALLBACK_BIN = join(ROOT, '..', 'ktx-4.4.2', 'bin');
+
+/** Atlas cell rect for one slot (atlas-law cellRect at edge 1 — the grid law's constants). */
+function cellRectOf(slot) {
+  return {
+    x: (slot % ATLAS_COLUMNS) * SLOT_W_PX,
+    y: Math.floor(slot / ATLAS_COLUMNS) * SLOT_H_PX,
+    w: SLOT_W_PX,
+    h: SLOT_H_PX,
+  };
+}
+
+/** Max |mean(per-channel)| difference between two atlas buffers' cells (the MATCH_TOL rule). */
+function cellMeanDiff(a, b, rect) {
+  const sums = [0, 0, 0];
+  let n = 0;
+  for (let ly = 0; ly < rect.h; ly += 1) {
+    for (let lx = 0; lx < rect.w; lx += 1) {
+      const o = ((rect.y + ly) * ATLAS_SIZE_PX + rect.x + lx) * 4;
+      sums[0] += a[o] - b[o];
+      sums[1] += a[o + 1] - b[o + 1];
+      sums[2] += a[o + 2] - b[o + 2];
+      n += 1;
+    }
+  }
+  return Math.max(Math.abs(sums[0] / n), Math.abs(sums[1] / n), Math.abs(sums[2] / n));
+}
+
+/** The per-channel mean of one cell rect in an RGBA atlas buffer (the verdict prints). */
+function cellMeans(buf, rect) {
+  const sums = [0, 0, 0];
+  let n = 0;
+  for (let ly = 0; ly < rect.h; ly += 1) {
+    for (let lx = 0; lx < rect.w; lx += 1) {
+      const o = ((rect.y + ly) * ATLAS_SIZE_PX + rect.x + lx) * 4;
+      sums[0] += buf[o];
+      sums[1] += buf[o + 1];
+      sums[2] += buf[o + 2];
+      n += 1;
+    }
+  }
+  return [sums[0] / n, sums[1] / n, sums[2] / n];
+}
+
+/** Copy one cell rect (the band law's full 144×180 footprint) from src into dst. */
+function copyCellRect(dst, src, rect) {
+  for (let ly = 0; ly < rect.h; ly += 1) {
+    const o = ((rect.y + ly) * ATLAS_SIZE_PX + rect.x) * 4;
+    dst.set(src.subarray(o, o + rect.w * 4), o);
+  }
+}
+
+function runMip0Decode() {
+  const run = spawnSync(
+    process.execPath,
+    [MIP0_DECODE_HELPER, KTX2_PATH, MIP0_DECODE_PNG, String(ATLAS_SIZE_PX)],
+    {
+      cwd: ROOT,
+      stdio: 'inherit',
+    },
+  );
+  if (run.status !== 0) {
+    throw new Error('import: the mip-0 decode failed — see the helper output above');
+  }
+  const decoded = decodePng(readFileSync(MIP0_DECODE_PNG));
+  if (decoded.width !== ATLAS_SIZE_PX || decoded.height !== ATLAS_SIZE_PX) {
+    throw new Error(
+      `import: the mip-0 decode is ${decoded.width}×${decoded.height}, want ${ATLAS_SIZE_PX}²`,
+    );
+  }
+  return decoded.data;
+}
+
+/** The local toktx fallback (the brief's known install) — probe, then prepend to PATH. */
+function ensureToktxOnPath() {
+  const probe = spawnSync('toktx', ['--version'], { encoding: 'utf8' });
+  if (probe.error === undefined) return;
+  const dir = process.env.H3D_TOKTX_BIN ?? TOKTX_FALLBACK_BIN;
+  if (!existsSync(join(dir, 'toktx.exe'))) {
+    throw new Error(
+      `import: toktx not found — install KTX-Software ${TOKTX_VERSION} or set H3D_TOKTX_BIN`,
+    );
+  }
+  process.env.PATH = `${dir}${delimiter}${process.env.PATH ?? ''}`;
+  process.env.Path = process.env.PATH;
+}
+
+/** The atlas row in the room manifest (asset:manifest's row shape) — bytes + sha256 re-pin. */
+function rePinManifestRow(artifact) {
+  const manifest = readJson(MANIFEST_PATH);
+  const row = manifest.files.find((f) => f.path === 'tex/military-gallery-portraits.ktx2');
+  if (row === undefined) {
+    throw new Error('import: the room manifest has no atlas row — run pnpm asset:manifest');
+  }
+  const before = { bytes: row.bytes, sha256: row.sha256 };
+  row.bytes = artifact.bytes;
+  row.sha256 = artifact.sha256;
+  writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  return before;
+}
+
+async function paintMissing() {
+  if (!existsSync(LOCK_PATH)) {
+    throw new Error('import: paint-missing needs atlas.lock.json — run gallery:lock first');
+  }
+  if (!existsSync(KTX2_PATH)) {
+    throw new Error('import: paint-missing needs the committed ktx2 — nothing to paint from');
+  }
+  // Lineage guard: the on-disk artifact must be exactly the pinned committed bytes, or the
+  // delta's input is not the artifact the pins describe.
+  const committedSha = sha256(readFileSync(KTX2_PATH));
+  const digest = existsSync(DIGEST_PATH) ? readJson(DIGEST_PATH) : {};
+  const lock = readJson(LOCK_PATH);
+  if (digest.artifact?.sha256 !== committedSha || lock.artifact?.sha256 !== committedSha) {
+    throw new Error(
+      'import: the on-disk ktx2 does not match the digest/lock artifact pins — the lineage ' +
+        'is broken; re-run the canonical compose+encode from the full cache instead',
+    );
+  }
+  const roster = readJson(ROSTER_PATH);
+
+  // 1. the committed atlas's mip 0, texel-exact.
+  const decoded = runMip0Decode();
+  // 2. the law's missing-source umber pattern for every cell (paintAtlas' null-tile path —
+  //    the same neutralShade(standInParams(slot)) the placeholder cells were painted with).
+  const neutralAtlas = paintAtlas({ tiles: () => null });
+  // Calibration gate: the guaranteed-neutral cells (spares + the missing slot) must sit
+  // within MATCH_TOL of the law's pattern in the decode, or no verdict can be trusted.
+  const roles = slotRoles();
+  for (const [slot, role] of roles.entries()) {
+    if (role !== 'spare' && slot !== MISSING_SLOT) continue;
+    const diff = cellMeanDiff(decoded, neutralAtlas, cellRectOf(slot));
+    if (diff > MATCH_TOL) {
+      throw new Error(
+        `import: paint-missing calibration failed at ${role} cell ${slot} — the decode sits ` +
+          `${diff.toFixed(2)} codes from the law's neutral pattern (> ${MATCH_TOL}); the ` +
+          'round-trip tolerance does not hold for this artifact',
+      );
+    }
+  }
+
+  // The candidates and their verdicts. Silk keys never carry lock entries (the lock law
+  // skips silk), so silk frames self-exclude — the list-free gate is the lock + the cache.
+  const matched = [];
+  let untouched = 0;
+  for (const frame of roster.frames) {
+    if (frame.kind === 'monarch') continue;
+    const entry = lock.entries[frame.key];
+    if (entry === undefined || !existsSync(cacheImagePath(entry))) continue;
+    const slot = smallRankToSlot(frame.rank);
+    const diff = cellMeanDiff(decoded, neutralAtlas, cellRectOf(slot));
+    if (diff <= MATCH_TOL) {
+      matched.push({ diff: +diff.toFixed(3), entry, frame, slot });
+    } else {
+      untouched += 1;
+      console.log(
+        `paint-missing: real content → untouched  slot ${slot}  ${frame.key}  (${diff.toFixed(2)} codes)`,
+      );
+    }
+  }
+  if (matched.length === 0) {
+    console.log(
+      `paint-missing: no placeholder cells found (${untouched} candidate cell(s) all carry ` +
+        'real content) — the committed atlas is fully painted; nothing re-encoded, the pins ' +
+        'stay as they are',
+    );
+    return;
+  }
+  for (const m of matched) {
+    console.log(
+      `paint-missing: PLACEHOLDER → repaint  slot ${m.slot}  ${m.frame.key}  (${m.diff} codes)`,
+    );
+  }
+
+  // 3. repaint through compose's own painting path: paintAtlas with the matched slots'
+  //    image tiles, the null-tile law everywhere else; then the matched cell rects move
+  //    into the decoded buffer (everything else keeps its committed pixels).
+  const matchedBySlot = new Map(matched.map((m) => [m.slot, m]));
+  const bytesBySlot = new Map();
+  const patched = paintAtlas({
+    tiles: (slot, rect) => {
+      const m = matchedBySlot.get(slot);
+      if (m === undefined) return null;
+      let bytes = bytesBySlot.get(m.frame.key);
+      if (bytes === undefined) {
+        bytes = readFileSync(cacheImagePath(m.entry));
+        bytesBySlot.set(m.frame.key, bytes);
+      }
+      return imageTileFromLock(m.frame.key, m.entry, rect, bytes);
+    },
+  });
+  for (const m of matched) copyCellRect(decoded, patched, cellRectOf(m.slot));
+
+  // 4. the compose output convention + the canonical encode step (the ladder, the digest
+  //    and lock artifact re-pins ride encode() verbatim).
+  writeLevelPngs(decoded);
+  ensureToktxOnPath();
+  encode();
+  // 5. the manifest's atlas row (the asset:manifest shape); nothing else, never ATTRIBUTIONS.
+  const ktx2 = readFileSync(KTX2_PATH);
+  const before = rePinManifestRow({ bytes: ktx2.length, sha256: sha256(ktx2) });
+  // 6. the summary.
+  console.log(
+    `paint-missing: repainted ${matched.length} cell(s), ${untouched} real cell(s) untouched; ` +
+      `ktx2 ${ktx2.length} B of ${ATLAS_BYTES_MAX} fence`,
+  );
+  console.log(
+    `paint-missing: digest.artifact → ${digest.artifact.sha256.slice(0, 8)}…→` +
+      `${sha256(ktx2).slice(0, 8)}…; manifest row ${before.bytes} → ${ktx2.length} B`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// paint-silk — the silk-portraits delta mode (the owner's 2026-11-30 ruling, two beats:
+// the «чёрные» silk frames remedy — the brightness dial — then «can't we just put random
+// pictures of generals there»: the silk panels carry the OMITTED SITTERS' PD portraits
+// (roster.json's omitted 12 + one approved repeat — Багратион's Dawe on two frames)). The
+// stage repaints every roster silk cell FROM ITS LOCKED SOURCE through compose's own
+// painting path (imageTileFromLock); the silk-*/procedural tile leaves the painted cells
+// entirely (it stays as the ge-less fallback and the CI's mock look). The mechanism is
+// paint-missing's with the target set being the roster's 13 silk slots (silkSlotsOfRoster
+// — a law-fact, not a list).
+//
+// 1-2. the same texel-exact mip-0 decode; the per-cell verdict prints the decoded (old)
+//      means and the new painter's means; a slot with no locked source stays silk and
+//      reports (the honest-hunt remainder).
+// 3-5. writeLevelPngs + encode() (the §3.7 ladder + the digest/lock artifact re-pins) +
+//      rePinManifestRow, exactly as paint-missing does; the digest's mock row is re-pinned
+//      too (the silk keys' change moves the mock's noise seeds), and nothing else is
+//      touched. ATTRIBUTIONS.md regenerates via gallery:attrib (the lock entries).
+// A second run is a byte-level no-op by construction (the painter is deterministic): the
+// ktx2's sha256 prints on every run for the ×2 check.
+// ---------------------------------------------------------------------------
+async function paintSilk() {
+  if (!existsSync(KTX2_PATH)) {
+    throw new Error('import: paint-silk needs the committed ktx2 — nothing to paint from');
+  }
+  // Lineage guard: the on-disk artifact must be exactly the pinned committed bytes.
+  const committedSha = sha256(readFileSync(KTX2_PATH));
+  const digest = existsSync(DIGEST_PATH) ? readJson(DIGEST_PATH) : {};
+  const lock = readJson(LOCK_PATH);
+  if (digest.artifact?.sha256 !== committedSha || lock.artifact?.sha256 !== committedSha) {
+    throw new Error(
+      'import: the on-disk ktx2 does not match the digest/lock artifact pins — the lineage ' +
+        'is broken; re-run the canonical compose+encode from the full cache instead',
+    );
+  }
+  const roster = readJson(ROSTER_PATH);
+  const silkBySlot = silkSlotsOfRoster(roster);
+  if (silkBySlot.size !== SILK_COUNT) {
+    throw new Error(
+      `import: paint-silk expects ${SILK_COUNT} silk frames, the roster gives ${silkBySlot.size}`,
+    );
+  }
+
+  // 1. the committed atlas's mip 0, texel-exact.
+  const decoded = runMip0Decode();
+
+  // 2. the new painter: the roster's silk slots paint FROM THEIR SOURCES through compose's
+  //    own painting path (the owner's 2026-11-30 ruling: the omitted sitters' portraits on
+  //    the silk panels — the procedural tile leaves the cells entirely); the tone/crop
+  //    compute on the fly from the cache metas (deterministic). A silk slot with no cached
+  //    source keeps the procedural tile (the step-6 fallback: an unhunted source stays
+  //    silk, reported).
+  const hangTitleOf = new Map();
+  for (const f of normalizedHangRows(readJson(HANG_PATH))) {
+    if (f.commonsTitle) hangTitleOf.set(f.key, f.commonsTitle);
+  }
+  const cacheMetas = readJson(join(CACHE_DIR, 'meta.json'));
+  const cache = new Map();
+  const imageSlots = new Set();
+  const patched = paintAtlas({
+    tiles: (slot, rect) => {
+      const silkKey = silkBySlot.get(slot);
+      if (silkKey === undefined) return null;
+      const meta = hangTitleOf.get(silkKey) !== undefined ? cacheMetas[silkKey] : undefined;
+      if (meta === undefined) {
+        return { kind: 'silk', key: silkKey };
+      }
+      let bytes = cache.get(silkKey);
+      if (bytes === undefined) {
+        bytes = readFileSync(cacheImagePath(meta));
+        cache.set(silkKey, bytes);
+      }
+      imageSlots.add(slot);
+      const { crop, tone } = computeToneCrop(bytes, CONTENT_W, CONTENT_H);
+      return imageTileFromLock(silkKey, { ...meta, crop, tone }, rect, bytes);
+    },
+  });
+
+  // The mock digest re-pin (both paths): the mock compose is a pure function of the law +
+  // the roster — when the silk frames' key identity changes (the roster's history), the
+  // CI's recompute must find the current mock pinned here.
+  const rePinMock = () => {
+    const mockAtlas = paintAtlas({
+      tiles: (slot) => {
+        const silkKey = silkBySlot.get(slot);
+        return silkKey === undefined ? mockTiles() : { kind: 'silk', key: silkKey };
+      },
+    });
+    updateDigest('mock', {
+      pngBytes: encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX).length,
+      pngSha256: sha256(encodePng(mockAtlas, ATLAS_SIZE_PX, ATLAS_SIZE_PX)),
+      rgbaSha256: sha256(mockAtlas),
+    });
+  };
+
+  // The no-op gate (the mode's own convention): when every IMAGE-painted silk cell's
+  // decoded means sit within MATCH_TOL of the painter's (the ETC1S round-trip's own
+  // tolerance), the artifact is already painted — nothing re-encodes, the pins and the
+  // bytes stay as they are. Without it a second run would re-encode the first run's decode
+  // (a second ETC1S round-trip over the whole atlas) and drift off the lineage.
+  let painted = true;
+  for (const slot of imageSlots) {
+    if (cellMeanDiff(decoded, patched, cellRectOf(slot)) > MATCH_TOL) {
+      painted = false;
+      break;
+    }
+  }
+  if (painted) {
+    console.log(
+      `paint-silk: all ${imageSlots.size} image-painted silk cell(s) already carry the ` +
+        `painter's output (within the ${MATCH_TOL}-code round-trip tolerance) — nothing ` +
+        're-encoded, the artifact and its pins stay as they are',
+    );
+    rePinMock();
+    console.log(`paint-silk: ktx2 ${committedSha}`);
+    return;
+  }
+
+  // the per-cell verdicts; the silk slots that keep the procedural tile (no locked source
+  // — the honest-hunt remainder) print as left-as-is.
+  for (const [slot, silkKey] of [...silkBySlot.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!imageSlots.has(slot)) {
+      console.log(`paint-silk: slot ${slot}  ${silkKey}  NO LOCKED SOURCE — left as-is (silk)`);
+      continue;
+    }
+    const rect = cellRectOf(slot);
+    const oldMeans = cellMeans(decoded, rect);
+    const newMeans = cellMeans(patched, rect);
+    if (!(oldMeans[1] > oldMeans[0] && oldMeans[1] > oldMeans[2])) {
+      throw new Error(
+        `import: paint-silk cell ${slot} (${silkKey}) does not read as the committed green ` +
+          `silk in the decode (means ${oldMeans.map((v) => v.toFixed(1)).join('/')}) — wrong ` +
+          'slot or artifact',
+      );
+    }
+    console.log(
+      `paint-silk: slot ${slot}  ${silkKey}  decoded ${oldMeans.map((v) => v.toFixed(1)).join('/')} → painted ${newMeans.map((v) => v.toFixed(1)).join('/')}`,
+    );
+    copyCellRect(decoded, patched, rect);
+  }
+
+  // 3-5. the compose output convention + the canonical encode step + the manifest row.
+  writeLevelPngs(decoded);
+  ensureToktxOnPath();
+  encode();
+  const ktx2 = readFileSync(KTX2_PATH);
+  rePinManifestRow({ bytes: ktx2.length, sha256: sha256(ktx2) });
+  rePinMock();
+  console.log(
+    `paint-silk: repainted ${silkBySlot.size} silk cell(s); ktx2 ${ktx2.length} B of ` +
+      `${ATLAS_BYTES_MAX} fence; sha256 ${sha256(ktx2)}`,
   );
 }
 
@@ -952,7 +1517,10 @@ const STAGES = {
   compose: () => compose(process.argv.includes('--mock')),
   encode,
   fetch: fetchAll,
+  'fetch-silk': fetchSilk,
   lock: lockAll,
+  'paint-missing': paintMissing,
+  'paint-silk': paintSilk,
   report,
   transcribe,
   verify,
