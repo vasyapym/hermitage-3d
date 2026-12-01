@@ -16,7 +16,7 @@ Owed:
 - The silk dial's dead code — SILK_BRIGHTNESS + the procedural tile leave no roster cell; the review-pass candidate → docs/archive/2026-11-30-mgblacktail.md
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
 - The sq-night-tune sitting — closes when: the owner judges the M3 1.62 contrast, the I4 pair and the B5 evening pair (the vault round-1 PNGs); the night scene goldens' re-baseline rides the same sitting
-- The sq-facade-art sitting — closes when: the owner judges the S0b golden pair (the HQ look); the F6 slit + the F7 comment ride it → docs/archive/2026-12-01-sqfacadeart.md
+- The sq-facade-art sitting — closes when: the owner judges the S0b golden pair (the HQ look) — the pair FLIPPED at the union gate run (the declared class; golden-dec-night/oct-night held); the re-baseline + the F6 slit + the F7 comment ride it → docs/archive/2026-12-01-sqfacadeart.md
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md

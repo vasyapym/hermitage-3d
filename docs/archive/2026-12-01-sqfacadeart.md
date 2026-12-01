@@ -55,6 +55,20 @@ FINDINGS.md).
   sitting — the declared flips; golden-dec-night/golden-oct-night at risk (the dark roof
   wedge in the S0 sliver; DEC-049's night pair measured 2 % when the wall landed); the
   baselines are darwin-only.
+
+## The FULL gate verdict (the union tree, the owner's signal 2026-12-01)
+- The quiet conditions held (the pre-run check: the OpenCode GPU/renderer processes at
+  0.01/0 cores; mains, the battery 98 %).
+- The chromium battery: **87 passed / 0 failed (39.3m)** — the box clean including the
+  touch-rail R16 line (`ok 77`) — cleaner than the recorded Mac class.
+- The goldens: **15 passed / 2 failed / 22 skipped (3.1m)** — the 2 failed = exactly the
+  declared class (`golden-s0b-dec-noon`, `golden-s0b-dec-night` — the HQ look in frame;
+  the received/expected/diff triplets under test-results/); golden-dec-night and
+  golden-oct-night HELD (the at-risk rows did not trip); the 22 skipped = the fixtures
+  guard bug (the tracked Owed).
+- Verdict: the gate PASS with the declared flips — the re-baseline decision rides the
+  sitting (or the owner's mechanical word); the logs: gate-battery.log, gate-goldens.log
+  in the merge working tree.
 - The sitting composes with the sq-night-tune one: the M3 contrast, the I4/B5 pairs, the
   device pass — and the F6 slit and the F7 comment ruled on the owner's word.
 - The FULL gate (the chromium battery + the goldens) on the final merged tree, on the
