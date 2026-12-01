@@ -23,8 +23,8 @@ function bounds(min: Vec3, max: Vec3): Bounds {
 function hqNode(): SquareKitNode {
   return {
     name: 'el:hq-east',
-    tris: 800,
-    aabb: bounds([108.95, 0, 100], [134, 20.5, 240]),
+    tris: 1496,
+    aabb: bounds([108.95, 0, 100], [134, 24.4, 300]),
     materials: ['hq-massing', 'dressing', 'dark-pane', 'dim-pane', 'bright-pane'],
   } satisfies SquareKitNode;
 }
@@ -42,6 +42,7 @@ function manifest(nodes: readonly SquareKitNode[] = []): SquareManifest {
 }
 
 describe('1 · DEC-045 constants and bind names', () => {
+  // sq-hq-look §2.2: retain the machinery laws and pin the distance-read additions.
   it('pins the parked allowances separately from whole-frame caps', () => {
     expect(kit.SQUARE_KIT_ALLOW).toEqual({
       meshes: 6,
@@ -59,7 +60,6 @@ describe('1 · DEC-045 constants and bind names', () => {
       payloadBytesMax: 1_500_000,
     });
   });
-
   it('pins the one fetch root, identity frame and mount vocabulary', () => {
     expect(kit.SQUARE_KIT_URL).toBe('/assets/square/manifest.json');
     expect(kit.SQUARE_KIT_GLB).toBe('kit.glb');
@@ -70,7 +70,6 @@ describe('1 · DEC-045 constants and bind names', () => {
     expect(kit.KIT_MOUNT_ATTR).toBe('data-square-kit');
     expect(kit.KIT_MOUNT_STATES).toEqual(['loading', 'ready', 'failed']);
   });
-
   it('has exactly six unique, case-sensitive shared-material bind keys', () => {
     expect(kit.KIT_BIND_KEYS).toEqual([
       'massing',
@@ -86,7 +85,6 @@ describe('1 · DEC-045 constants and bind names', () => {
       expect(kit.isKitBindKey(key)).toBe(false);
     }
   });
-
   it('pins the HQ pane re-slot law: the generated lit map over the palace hash space', () => {
     expect(kit.HQ_PANE_ROWS).toBe(4);
     expect(kit.HQ_PANE_COUNT).toBe(124);
@@ -98,40 +96,39 @@ describe('1 · DEC-045 constants and bind names', () => {
     for (const ch of table) counts[ch] = (counts[ch] ?? 0) + 1;
     const split = `dark ${counts.d ?? 0} · dim ${counts.i ?? 0} · bright ${counts.b ?? 0} of 124`;
     for (const code of ['d', 'i', 'b'] as const) {
-      // every level present — the re-slot never degenerates to one stock material
       expect(counts[code] ?? 0, split).toBeGreaterThanOrEqual(1);
     }
-    // one law, one place: the SAME levelOf decides, so the table matches the hash space
     expect(kit.hqPaneKey(0, 0)).toBe('el:hq-east/pane/b0/r0');
     expect(kit.hqPaneKey(30, 3)).toBe('el:hq-east/pane/b30/r3');
     expect(table[0]).toBe(kit.HQ_PANE_LEVEL_CODES[levelOf(kit.hqPaneKey(0, 0))]);
     expect(table[table.length - 1]).toBe(kit.HQ_PANE_LEVEL_CODES[levelOf(kit.hqPaneKey(30, 3))]);
   });
-
-  it('pins the round-2 day-read laws: the surround, the PROUD pair, the lip, the tone, the rider', () => {
+  it('pins the surround, depth stack, lip, tone and junction laws', () => {
     expect(kit.HQ_TONE_HEX).toBe(0xc0bc6d);
     expect(kit.HQ_WINDOW_WIDTH_M).toBe(2.2);
     expect(kit.HQ_SURROUND).toEqual({ sideM: 0.3, headM: 0.3, sillM: 0.3 });
     expect(kit.HQ_SURROUND_WIDTH_M).toBeCloseTo(2.8, 12);
-    expect(kit.HQ_PANE_PROUD_M).toBe(0.04);
     expect(kit.HQ_SURROUND_PROUD_M).toBe(0.02);
-    // the derived rows: HQ_WINDOW_ROWS_Y widened by the margins…
+    expect(kit.HQ_REVEAL_PROUD_M).toBe(0.04);
+    expect(kit.HQ_PANE_PROUD_M).toBe(0.06);
+    expect(kit.HQ_REVEAL_PROUD_M - kit.HQ_SURROUND_PROUD_M).toBeCloseTo(0.02, 12);
+    expect(kit.HQ_PANE_PROUD_M - kit.HQ_REVEAL_PROUD_M).toBeCloseTo(0.02, 12);
+    expect(kit.HQ_SURROUND_PROUD_M).toBeLessThan(kit.HQ_REVEAL_PROUD_M);
+    expect(kit.HQ_REVEAL_PROUD_M).toBeLessThan(kit.HQ_PANE_PROUD_M);
+    expect(kit.HQ_PANE_PROUD_M).toBeLessThanOrEqual(0.15);
     expect(kit.hqSurroundRows()).toEqual([
       [1.2, 4.3],
       [4.7, 8.3],
       [10.2, 14.3],
       [14.7, 17.8],
     ]);
-    // …clear of the plinth top 0.6 and of the тяга 8.85–9.15 (the py's own course).
-    const plinthTop = 0.6;
-    const stringCourse = { min: 8.85, max: 9.15 };
-    for (const [z0, z1] of kit.hqSurroundRows()) {
-      expect(z0).toBeGreaterThan(plinthTop);
-      expect(z1 <= stringCourse.min || z0 >= stringCourse.max).toBe(true);
+    for (const [low, high] of kit.hqSurroundRows()) {
+      expect(low).toBeGreaterThan(0.6);
+      expect(high <= 8.85 || low >= 9.15).toBe(true);
     }
     expect(kit.HQ_SURROUND_TRIS).toBe(248);
-    expect(kit.HQ_NODE_TRIS).toBe(1_192);
-    expect(kit.HQ_NODE_TRIS).toBeLessThanOrEqual(kit.HQ_NODE_TRI_CAP);
+    expect(kit.HQ_NODE_TRIS).toBe(1_496);
+    expect(kit.HQ_NODE_TRI_CAP - kit.HQ_NODE_TRIS).toBe(4);
     expect(kit.HQ_SNOW_LIP).toEqual({ min: [109.55, 20.5, 100], max: [110.3, 20.7, 240] });
     expect(kit.GS_JUNCTION).toEqual({
       xWest: 110,
@@ -142,7 +139,80 @@ describe('1 · DEC-045 constants and bind names', () => {
       plinthTopM: 0.6,
     });
   });
-
+  it('pins the roof, tiled shade bands, reveal and accepted riders', () => {
+    expect(kit.HQ_ROOF).toEqual({
+      eaveY: 20.7,
+      eaveX: [110.3, 133.7],
+      ridgeX: 122,
+      ridgeY: 24.4,
+      hipRunM: 11.7,
+      zEave: [100, 300],
+    });
+    expect(kit.HQ_ROOF_TONE).toEqual([0.055, 0.065, 0.062]);
+    expect(kit.HQ_ROOF.eaveX[0]).toBe(kit.HQ_SNOW_LIP.max[0]);
+    expect(kit.HQ_ROOF.eaveY).toBe(kit.HQ_SNOW_LIP.max[1]);
+    expect(kit.HQ_ROOF.ridgeY).toBeGreaterThan(kit.HQ_ROOF.eaveY);
+    expect(kit.HQ_SHADE).toEqual({ base: 0.82, recess: 0.55 });
+    const bands = kit.HQ_SHADE_BANDS_Y;
+    expect(bands).toEqual({
+      base: [0, 8.6],
+      stringShadow: [8.6, 8.85],
+      upper: [8.85, 18.8],
+      soffit: [18.8, 20.5],
+    });
+    expect(bands.base[0]).toBe(0);
+    expect(bands.base[1]).toBe(bands.stringShadow[0]);
+    expect(bands.stringShadow[1]).toBe(bands.upper[0]);
+    expect(bands.upper[1]).toBe(bands.soffit[0]);
+    expect(bands.soffit[1]).toBe(kit.HQ_CORNICE_M);
+    expect(kit.HQ_LOGGIA_Z[0]).toBeCloseTo(146.2, 12);
+    expect(kit.HQ_LOGGIA_Z[1]).toBeCloseTo(193.8, 12);
+    expect(kit.HQ_LOGGIA_Z[0]).toBeGreaterThan(kit.HQ_Z.north);
+    expect(kit.HQ_LOGGIA_Z[1]).toBeLessThan(kit.HQ_Z.south);
+    expect(kit.HQ_REVEAL).toEqual({ headM: 0.25, sideM: 0.18 });
+    expect(kit.HQ_REVEAL.headM).toBeLessThan(kit.HQ_SURROUND.headM);
+    expect(kit.HQ_REVEAL.sideM).toBeLessThan(kit.HQ_SURROUND.sideM);
+    expect(kit.HQ_REVEAL_TONE).toEqual([0.04, 0.036, 0.03]);
+    expect(kit.HQ_ENTRANCE).toEqual({
+      centresZ: [167.7419, 172.2581],
+      widthM: 1.6,
+      y: [0.6, 4],
+      slot: 4,
+    });
+    expect(kit.HQ_ATTIC).toEqual({
+      min: [109.85, 20.5, 146.2],
+      max: [110.15, 21.8, 193.8],
+    });
+    expect(kit.HQ_ATTIC_COPING).toEqual({
+      min: [109.8, 21.8, 146.2],
+      max: [110.2, 22, 193.8],
+    });
+    expect(kit.HQ_REVEAL_TRIS).toBe(248);
+    expect(kit.HQ_ROOF_TRIS).toBe(6);
+    expect(kit.HQ_BODY_GRID_TRIS).toBe(22);
+    expect(kit.HQ_ENTRANCE_TRIS).toBe(4);
+    expect(kit.HQ_ATTIC_TRIS).toBe(24);
+    expect(
+      1_192 +
+        kit.HQ_REVEAL_TRIS +
+        kit.HQ_ROOF_TRIS +
+        kit.HQ_BODY_GRID_TRIS +
+        kit.HQ_ENTRANCE_TRIS +
+        kit.HQ_ATTIC_TRIS,
+    ).toBe(kit.HQ_NODE_TRIS);
+    expect(kit.GS_JUNCTION_TRIS).toBe(54);
+    expect(kit.HQ_NODE_TRIS + kit.GS_JUNCTION_TRIS).toBe(1_550);
+  });
+  it('clears every committed rail stop grazing the cornice edge', () => {
+    for (const stop of SQUARE_RAIL.stops) {
+      const [x, y] = stop.position;
+      const edgeX = kit.HQ_FACE_X - 0.3;
+      expect(x).toBeLessThan(edgeX);
+      const atEave = y + (kit.HQ_CORNICE_M - y) * ((kit.HQ_ROOF.eaveX[0] - x) / (edgeX - x));
+      expect(atEave).toBeLessThanOrEqual(20.61);
+      expect(atEave).toBeLessThan(kit.HQ_ROOF.eaveY);
+    }
+  });
   it('accepts only the adopted node-name grammar', () => {
     for (const name of ['el:hq-east', 'el:a', 'el:lamp-01']) {
       expect(kit.isKitNodeName(name)).toBe(true);
@@ -151,7 +221,6 @@ describe('1 · DEC-045 constants and bind names', () => {
       expect(kit.isKitNodeName(name)).toBe(false);
     }
   });
-
   it('pins the corrected HQ declarations without requiring HQ in an empty kit', () => {
     expect(kit.HQ_FACE_X).toBe(110);
     expect(kit.HQ_DEPTH_M).toBe(24);
@@ -350,8 +419,6 @@ describe('2 · manifest fixtures and allowances', () => {
 
 describe('3 · rail band, portal exclusion and HQ fixture envelope', () => {
   it('derives the portal dimensions and pins the committed rail segment', () => {
-    // sq-arch-day B5: the box is explicit now — it clears the concentric arch family out to
-    // the kit ring's outer edge (the void radius 2.45 + 0.30 margin) and 0.3 above the crown.
     expect(kit.KIT_PORTAL_BOX).toEqual({ xHalf: 2.75, yTop: 10.0, zSouth: 93.5 });
     expect(kit.KIT_RAIL_CLEARANCE_M).toBe(3);
     expect(kit.KIT_RAIL_SEGMENT).toEqual({
@@ -359,7 +426,6 @@ describe('3 · rail band, portal exclusion and HQ fixture envelope', () => {
       end: [0, 0, 124],
     });
   });
-
   it('checks segment crossings, endpoint distance and exact three-metre clearance', () => {
     expect(kit.squareKitClearsRail(bounds([-13, 0, 176], [-11, 2, 178]))).toBe(false);
     expect(kit.squareKitClearsRail(bounds([3, 0, 123], [4, 3, 124]))).toBe(true);
@@ -369,31 +435,27 @@ describe('3 · rail band, portal exclusion and HQ fixture envelope', () => {
     expect(kit.squareKitClearsRail(bounds([-13, -2, 176], [-11, -0.001, 178]))).toBe(true);
     expect(kit.squareKitClearsRail(bounds([-8.3, 0, 181.7], [-8.2, 3, 181.8]))).toBe(true);
   });
-
   it('protects the mouth and northward passage, including boundary contact', () => {
     expect(kit.squareKitClearsPortal(bounds([-1, 0, 93], [1, 2, 94]))).toBe(false);
     expect(kit.squareKitClearsPortal(bounds([-1, 0, 60], [1, 2, 61]))).toBe(false);
-    // sq-arch-day B5: the box is ±2.75 × 10.0 — the boundary rows move with it.
     expect(kit.squareKitClearsPortal(bounds([2.75, 0, 93], [3, 2, 94]))).toBe(false);
     expect(kit.squareKitClearsPortal(bounds([2.751, 0, 93], [3, 2, 94]))).toBe(true);
     expect(kit.squareKitClearsPortal(bounds([-1, 0, 93.501], [1, 2, 94]))).toBe(true);
     expect(kit.squareKitClearsPortal(bounds([-1, 10.001, 90], [1, 10.5, 94]))).toBe(true);
   });
-
   it('rejects either geometry-law violation at the manifest boundary', () => {
     for (const aabb of [bounds([-13, 0, 176], [-11, 2, 178]), bounds([-1, 0, 93], [1, 2, 94])]) {
       expect(kit.validateSquareManifest(manifest([{ ...hqNode(), aabb }]))).toBe(false);
     }
   });
-
   it('pins the declared HQ envelope on a fixture, not a nonexistent committed asset', () => {
     const box = hqNode().aabb;
     expect(box.min[0]).toBeCloseTo(108.95, 6);
     expect(box.max[0]).toBe(kit.HQ_FACE_X + kit.HQ_DEPTH_M);
     expect(box.min[1]).toBe(0);
-    expect(box.max[1]).toBe(kit.HQ_CORNICE_M);
+    expect(box.max[1]).toBe(kit.HQ_ROOF.ridgeY);
     expect(box.min[2]).toBe(kit.HQ_Z.north);
-    expect(box.max[2]).toBe(kit.HQ_Z.south);
+    expect(box.max[2]).toBe(kit.GS_JUNCTION.zSouth);
     expect(kit.squareKitClearsRail(box)).toBe(true);
     expect(kit.squareKitClearsPortal(box)).toBe(true);
   });
@@ -489,36 +551,34 @@ describe('5 · the law stays pure', () => {
 });
 
 describe('6 · the committed kit (G2/G3/G7 — batch M2)', () => {
+  // sq-hq-look §§2.4–2.5: full primitive-union bounds and final rider-inclusive census.
   const dir = join('public', 'assets', 'square');
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as unknown;
   const glb = readFileSync(join(dir, 'kit.glb'));
-
   it('passes the law validator', () => {
     if (!kit.validateSquareManifest(manifest)) {
       throw new Error('the committed manifest fails validateSquareManifest');
     }
   });
-
   it('the manifest digest names the committed glb (G7: the manifest law unit-pinned)', () => {
     if (!kit.validateSquareManifest(manifest)) throw new Error('invalid committed manifest');
     expect(createHash('sha256').update(glb).digest('hex')).toBe(manifest.glbSha256);
     expect(manifest.files[0]?.sha256).toBe(manifest.glbSha256);
   });
-
-  it('carries the two committed nodes per the round-2 pins (the wall + the junction rider)', () => {
+  it('carries the two committed nodes with the final roof and rider pins', () => {
     if (!kit.validateSquareManifest(manifest)) throw new Error('invalid committed manifest');
     expect(manifest.nodes).toHaveLength(2);
-    const wall = manifest.nodes[0];
-    const junction = manifest.nodes[1];
+    const wall = manifest.nodes.find((node) => node.name === 'el:hq-east');
+    const junction = manifest.nodes.find((node) => node.name === 'el:gs-junction');
     if (!wall || !junction) throw new Error('a committed node is missing');
-    expect(wall.name).toBe('el:hq-east');
-    expect(wall.tris).toBe(kit.HQ_NODE_TRIS); // 944 + 248 surrounds = 1,192 ≤ 1,500
-    expect(wall.aabb.min[0]).toBeCloseTo(109.3, 4); // the portico's r-0.7 columns protrude
+    expect(wall.tris).toBe(kit.HQ_NODE_TRIS);
+    // The bases/capitals extend to 109.15; the old first-primitive census missed them.
+    expect(wall.aabb.min[0]).toBeCloseTo(109.15, 4);
     expect(wall.aabb.max[0]).toBe(kit.HQ_FACE_X + kit.HQ_DEPTH_M);
     expect(wall.aabb.min[1]).toBe(0);
-    expect(wall.aabb.max[1]).toBe(kit.HQ_CORNICE_M);
+    expect(wall.aabb.max[1]).toBeCloseTo(kit.HQ_ROOF.ridgeY, 4);
     expect(wall.aabb.min[2]).toBe(kit.HQ_Z.north);
-    expect(wall.aabb.max[2]).toBe(kit.HQ_Z.south);
+    expect(wall.aabb.max[2]).toBe(kit.GS_JUNCTION.zSouth);
     expect(wall.materials).toEqual([
       'hq-massing',
       'dressing',
@@ -526,56 +586,112 @@ describe('6 · the committed kit (G2/G3/G7 — batch M2)', () => {
       'dim-pane',
       'bright-pane',
     ]);
-    expect(junction.name).toBe('el:gs-junction');
-    expect(junction.tris).toBe(36); // body 12 + plinth course 12 + cornice course 12
+    expect(junction.tris).toBe(kit.GS_JUNCTION_TRIS);
     expect(junction.aabb.min[2]).toBe(kit.GS_JUNCTION.zNorth);
     expect(junction.aabb.max[2]).toBe(kit.GS_JUNCTION.zSouth);
-    expect(junction.materials).toEqual(['hq-massing']); // the reserved 6th draw slot
-    const draws = manifest.nodes.reduce((sum, node) => sum + node.materials.length, 0);
-    expect(draws).toBe(6); // 5 + 1 — EXACTLY the drawsMax; no drawsMax DEC was needed
+    expect(junction.materials).toEqual(['hq-massing']);
+    expect(manifest.nodes.reduce((sum, node) => sum + node.materials.length, 0)).toBe(6);
+    expect(manifest.nodes.reduce((sum, node) => sum + node.tris, 0)).toBe(1_550);
   });
-
   it('the committed payload sits inside the KIT allowance', () => {
     expect(glb.length).toBeGreaterThan(0);
     expect(glb.length).toBeLessThanOrEqual(kit.SQUARE_KIT_ALLOW.payloadB);
   });
-
   it('the manifest budget row equals the kit law', () => {
     expect(manifest).toHaveProperty('budget', { ...kit.SQUARE_KIT_BUDGET });
   });
 });
 
 describe('7 · the generated lit map (the law-twin pin — Python holds data, never a law)', () => {
+  // sq-hq-look §2.3: numeric Python data twins and the prescribed colour/winding paths.
   const py = readFileSync(join('tools', 'square-kit', 'build_square_kit.py'), 'utf8');
-
+  const scalar = (name: string): number => {
+    const match = new RegExp(`^    ${name} = ([0-9.]+)`, 'm').exec(py);
+    if (!match?.[1]) throw new Error(`missing Python scalar ${name}`);
+    return Number(match[1]);
+  };
+  const tuple = (name: string): number[] => {
+    const match = new RegExp(`^    ${name} = \\(([^)]+)\\)`, 'm').exec(py);
+    if (!match?.[1]) throw new Error(`missing Python tuple ${name}`);
+    return match[1].split(',').map((value) => Number(value.trim()));
+  };
+  const closeTuple = (actual: number[], expected: readonly number[]): void => {
+    expect(actual).toHaveLength(expected.length);
+    expected.forEach((value, index) => {
+      expect(actual[index]).toBeCloseTo(value, 12);
+    });
+  };
   it('the bpy HQ_LEVELS table is the law table, bit-exact', () => {
     const expected = kit.hqPaneLevelTable();
     const match = /HQ_LEVELS = '([dib]+)'/.exec(py);
-    if (!match) {
-      throw new Error(
-        `build_square_kit.py carries no HQ_LEVELS table; paste the generated one:\n${expected}`,
-      );
-    }
+    if (!match) throw new Error(`missing HQ_LEVELS; paste the generated table:\n${expected}`);
     expect(match[1]).toBe(expected);
   });
-
   it('the bpy LEVEL_SLOT equals the law slot map (dark 2 · dim 3 · bright 4)', () => {
     expect(/LEVEL_SLOT = \{'d': 2, 'i': 3, 'b': 4\}/.test(py)).toBe(true);
     expect(kit.HQ_PANE_SLOT).toEqual({ dark: 2, dim: 3, bright: 4 });
   });
-
-  it('the bpy day-read constants are the law twins (WINDOW_W · PROUD pair · SIDE)', () => {
+  it('the bpy day-read constants are the law twins', () => {
     expect(/WINDOW_W = 2\.2\s*# HQ_WINDOW_WIDTH_M/.test(py)).toBe(true);
-    expect(/PANE_PROUD = 0\.04\s*# HQ_PANE_PROUD_M/.test(py)).toBe(true);
+    expect(/PANE_PROUD = 0\.06\s*# HQ_PANE_PROUD_M/.test(py)).toBe(true);
     expect(/SURROUND_PROUD = 0\.02\s*# HQ_SURROUND_PROUD_M/.test(py)).toBe(true);
     expect(/SIDE = 0\.3\s*# HQ_SURROUND\.sideM/.test(py)).toBe(true);
+    expect(scalar('FACE_X')).toBe(kit.HQ_FACE_X);
+    expect(scalar('TOP')).toBe(kit.HQ_CORNICE_M);
+    expect(scalar('BASE')).toBe(kit.HQ_SHADE.base);
+    expect(scalar('RECESS')).toBe(kit.HQ_SHADE.recess);
+    const bands = kit.HQ_SHADE_BANDS_Y;
+    closeTuple(tuple('BANDS_Y'), [
+      bands.base[0],
+      bands.base[1],
+      bands.stringShadow[1],
+      bands.upper[1],
+      bands.soffit[1],
+    ]);
+    expect(py).toContain('ROWS = ((1.5, 4.0), (5.0, 8.0), (10.5, 14.0), (15.0, 17.5))');
   });
-
-  it('the bpy flip law is keyed on the authored open-quad list (dressing carries open quads)', () => {
+  it('the bpy roof, reveal and rider dimensions are the law twins', () => {
+    closeTuple(tuple('LOGGIA_Z'), kit.HQ_LOGGIA_Z);
+    closeTuple(tuple('ROOF_EAVE_X'), kit.HQ_ROOF.eaveX);
+    expect(scalar('ROOF_EAVE_Y')).toBe(kit.HQ_ROOF.eaveY);
+    expect(scalar('ROOF_RIDGE_X')).toBe(kit.HQ_ROOF.ridgeX);
+    expect(scalar('ROOF_RIDGE_Y')).toBe(kit.HQ_ROOF.ridgeY);
+    expect(scalar('ROOF_HIP_RUN')).toBe(kit.HQ_ROOF.hipRunM);
+    closeTuple(tuple('ROOF_Z'), kit.HQ_ROOF.zEave);
+    closeTuple(tuple('ROOF_TONE'), [...kit.HQ_ROOF_TONE, 1]);
+    expect(scalar('REVEAL_HEAD')).toBe(kit.HQ_REVEAL.headM);
+    expect(scalar('REVEAL_SIDE')).toBe(kit.HQ_REVEAL.sideM);
+    expect(scalar('REVEAL_PROUD')).toBe(kit.HQ_REVEAL_PROUD_M);
+    closeTuple(tuple('REVEAL_TONE'), [...kit.HQ_REVEAL_TONE, 1]);
+    closeTuple(tuple('DOOR_CENTRES_Z'), kit.HQ_ENTRANCE.centresZ);
+    expect(scalar('DOOR_WIDTH')).toBe(kit.HQ_ENTRANCE.widthM);
+    closeTuple(tuple('DOOR_Y'), kit.HQ_ENTRANCE.y);
+    closeTuple(tuple('ATTIC_MIN'), kit.HQ_ATTIC.min);
+    closeTuple(tuple('ATTIC_MAX'), kit.HQ_ATTIC.max);
+    closeTuple(tuple('COPING_MIN'), kit.HQ_ATTIC_COPING.min);
+    closeTuple(tuple('COPING_MAX'), kit.HQ_ATTIC_COPING.max);
+  });
+  it('the bpy colour layer is the byte layer, srgb-authored to the linear laws, active-selected', () => {
+    expect(py.match(/loops\.layers\.color\.new\('COL'\)/g)).toHaveLength(2);
+    expect(py).toContain("me.color_attributes.active_color = me.color_attributes['COL']");
+    expect(py).not.toContain('loops.layers.float_color.new');
+    expect(py).not.toContain('export_vertex_color');
+    expect(py).toContain('def srgb(c):');
+    expect(py).toContain("attr.layer_name = 'COL'");
+    expect(py).toContain('ShaderNodeVertexColor');
+    expect(py).toContain('colours[reveal] = REVEAL_TONE_C');
+    expect(py).toContain('colours[f] = ROOF_TONE_C');
+    expect(py).toContain('(srgb(factor), srgb(factor), srgb(factor), 1.0)');
+  });
+  it('the bpy flip law is keyed on authored faces and uses the junction bmesh', () => {
     expect(py).toContain('for f in open_quads:');
+    expect(py).toContain('for f in junction_open:');
     expect(py).not.toContain('material_index >= 2');
+    expect(py).toContain('bmesh.ops.recalc_face_normals(jbm, faces=list(jbm.faces))');
+    expect(py).toContain('(roof_north, 1, 1)');
+    expect(py).toContain('(roof_south, 1, -1)');
+    expect(py).toContain('(west, north, eave), (east, north, eave)');
   });
-
   it('the bpy window loop indexes bay-major: LEVEL_SLOT[HQ_LEVELS[bay * 4 + row]]', () => {
     expect(py).toContain('HQ_LEVELS[bay * 4 + row]');
   });

@@ -51,9 +51,10 @@ that decides whether a next round's declared allowance fits. The project-course 
 
 | branch / candidate | what it reserves | status |
 |---|---|---|
-| **mg-block-turn** (PARALLEL, own worktree; branch off main 1bf659c) | military-gallery textures: +50…210 KB against the 2,650,000 cap — the relief to 2,800,000 is the owner's gate G1, asked only with measured bytes; JS +0 (≤ +0.2 K: the HUD transcode line) | opened 2026-11-29; G1 granted 2026-11-29 (2,650,000 → 2,800,000; measured 2,719,072, the fence P ≤ 4/255 PASS); released at the merge (60fefb7) |
-| **mg-approach-split** (PARALLEL, own worktree; branch off main e4add7d) | shared JS: the settle engine touch + the M3b stop — declared +100–250 gz, measured **+415** (297,688/350,000: the tail state, turnFrame's wg, the arrival branch, the press fold; the overage is the honest engine price, the owner pre-approved the move) · payloads/draws +0 | opened 2026-11-29; released at the merge (c835c10; the merged tree re-measured 300,480 — the branch's +415 less the overlap dust on the sq-night-law base) |
-| **sq-night-tune** (PARALLEL, own worktree; branch off main 146baa8) | shared JS: the moon/night lighting re-tune — declared +0–500 gz (a constants flip expected ±0; any small code allowance ≤ +500 rides the owner's plate), release at merge · payloads/textures/draws +0 | opened 2026-11-30; released at the merge (ea1e7d0; the merged tree re-measured 300,506 — the branch's +26 rides main's 300,480, no overlap dust) |
+| **mg-block-turn** (PARALLEL, off main 1bf659c) | military-gallery textures +50–210 KB (G1 granted, measured 2,719,072); JS ≤ +0.2 K | opened 2026-11-29; released at the merge (60fefb7) |
+| **mg-approach-split** (PARALLEL, off main e4add7d) | shared JS: the settle engine touch + the M3b stop — measured +415; payloads/draws +0 | opened 2026-11-29; released at the merge (c835c10) |
+| **sq-night-tune** (PARALLEL, off main 146baa8) | shared JS: the moon/night re-tune — measured +26; payloads/textures/draws +0 | opened 2026-11-30; released at the merge (ea1e7d0) |
+| **sq-facade-art** (PARALLEL, off main bbbd71f) | shared JS: the HQ distance-read look — the one material flag (vertexColors on hq-massing) — measured **+140** gz (300,646/350,000; the delta is the sq-hq-look laws block in square-kit.ts + the flag line; the declared +0–100 covered the flag alone, the rest rides the owner's plate; a WebGL program variant is runtime GPU, not the gz bundle), release at merge · kit payload measured 123,919 of 1,500,000 (kit.glb 122,656 — the sha re-stamps at the review-fix chain), draws 6/6 EXACT unchanged, tris +322 (+644 with the shadow pass; the earlier +294 omitted the riders) | opened 2026-12-01 |
 
 
 
