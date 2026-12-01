@@ -10,7 +10,7 @@
  * middle arch's concentric family out to the kit ring's outer edge.
  */
 
-import { levelOf, type PaneLevel } from './night-facade';
+import { type LinearRgb, levelOf, type PaneLevel } from './night-facade';
 import type { Bounds, RoomBudget, RoomManifest, Vec3 } from './registry';
 
 export type KitAllow = Readonly<{
@@ -190,7 +190,7 @@ export const HQ_WINDOW_WIDTH_M = 2.2;
 export const HQ_SURROUND_WIDTH_M = HQ_WINDOW_WIDTH_M + 2 * HQ_SURROUND.sideM;
 /** The pane/surround stand-offs from the face: the pane sits 4 cm proud, the surround 2 cm —
  * the proven 2 cm separation class, now between the pane and its own surround. */
-export const HQ_PANE_PROUD_M = 0.04;
+export const HQ_PANE_PROUD_M = 0.06;
 export const HQ_SURROUND_PROUD_M = 0.02;
 /** The derived surround opening rows: HQ_WINDOW_ROWS_Y widened by headM/sillM. A test derives
  * these and asserts the clearances: above the plinth top 0.6, clear of the тяга 8.85–9.15. */
@@ -199,7 +199,7 @@ export function hqSurroundRows(): ReadonlyArray<readonly [number, number]> {
 }
 /** The surround census: one quad (2 tris) per window; the node's record pin 944 + 248 = 1,192. */
 export const HQ_SURROUND_TRIS = 2 * HQ_PANE_COUNT;
-export const HQ_NODE_TRIS = 1_192;
+export const HQ_NODE_TRIS = 1_496;
 
 /** The HQ cornice's snow lip (the square-next-2 round): the uppermost-cornice-only precedent of
  * the palace lip — ONE box strip on the cornice top, wSnow-gated by the cap's own group and
@@ -239,6 +239,79 @@ export const GS_JUNCTION = {
   corniceM: number;
   plinthTopM: number;
 }>;
+
+/** sq-hq-look §§2.2–2.5 and riders 1–2: roof, shade, reveal, depth and final census. */
+
+export const HQ_ROOF = {
+  eaveY: 20.7,
+  eaveX: [HQ_FACE_X + 0.3, HQ_FACE_X + HQ_DEPTH_M - 0.3],
+  ridgeX: HQ_FACE_X + HQ_DEPTH_M / 2,
+  ridgeY: 24.4,
+  hipRunM: 11.7,
+  zEave: [HQ_Z.north, GS_JUNCTION.zSouth],
+} as const satisfies Readonly<{
+  eaveY: number;
+  eaveX: readonly [number, number];
+  ridgeX: number;
+  ridgeY: number;
+  hipRunM: number;
+  zEave: readonly [number, number];
+}>;
+export const HQ_ROOF_TONE: LinearRgb = [0.055, 0.065, 0.062];
+export const HQ_SHADE = { base: 0.82, recess: 0.55 } as const satisfies Readonly<{
+  base: number;
+  recess: number;
+}>;
+export const HQ_SHADE_BANDS_Y = {
+  base: [0, 8.6],
+  stringShadow: [8.6, 8.85],
+  upper: [8.85, 18.8],
+  soffit: [18.8, 20.5],
+} as const satisfies Readonly<
+  Record<'base' | 'stringShadow' | 'upper' | 'soffit', readonly [number, number]>
+>;
+const LOGGIA_HALF_M = 5.5 * HQ_PORTICO.pitchM + HQ_PORTICO.radiusM;
+export const HQ_LOGGIA_Z = [
+  HQ_PORTICO.centreZ - LOGGIA_HALF_M,
+  HQ_PORTICO.centreZ + LOGGIA_HALF_M,
+] as const satisfies readonly [number, number];
+export const HQ_REVEAL = { headM: 0.25, sideM: 0.18 } as const satisfies Readonly<{
+  headM: number;
+  sideM: number;
+}>;
+export const HQ_REVEAL_TONE: LinearRgb = [0.04, 0.036, 0.03];
+export const HQ_REVEAL_PROUD_M = 0.04;
+export const HQ_REVEAL_TRIS = 2 * HQ_PANE_COUNT;
+export const HQ_ROOF_TRIS = 6;
+export const HQ_BODY_GRID_TRIS = 22;
+export const GS_JUNCTION_TRIS = 54;
+/** R4 (the review-fixed centres): the doors share the frontmost pane depth and the existing
+ * bright-pane slot. The centres are the PIER midpoints between bays 14/15 and 15/16 — the bay
+ * centres (165.484 / 170 / 174.516) own the ground-row panes, coplanar at the same depth (the
+ * review finding 1); 1.6 m clears the neighbouring 2.8 m surrounds by 0.058 each side. */
+export const HQ_ENTRANCE = {
+  centresZ: [167.7419, 172.2581],
+  widthM: 1.6,
+  y: [0.6, 4.0],
+  slot: 4,
+} as const satisfies Readonly<{
+  centresZ: readonly [number, number];
+  widthM: number;
+  y: readonly [number, number];
+  slot: number;
+}>;
+export const HQ_ENTRANCE_TRIS = 4;
+/** R4 (the review fix): the parapet stops at the coping's underside y 21.8 — no coplanar
+ * top with the white coping (21.8…22.0). Roof interpenetration is accepted; no roof split. */
+export const HQ_ATTIC = {
+  min: [109.85, 20.5, 146.2],
+  max: [110.15, 21.8, 193.8],
+} as const satisfies Bounds;
+export const HQ_ATTIC_COPING = {
+  min: [109.8, 21.8, 146.2],
+  max: [110.2, 22.0, 193.8],
+} as const satisfies Bounds;
+export const HQ_ATTIC_TRIS = 24;
 
 export type SquareKitNode = Readonly<{
   name: string;

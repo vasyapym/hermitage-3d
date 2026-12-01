@@ -660,8 +660,10 @@ const massingMaterial = new THREE.MeshLambertMaterial({
 // sibling of the massing material with the same fade write in applyPresentation. The law
 // twin lives in src/world/square-kit.ts (HQ_TONE_HEX); the real colour is unsourced — the
 // artistic-license row.
+// sq-hq-look:2.1 the linear COLOR_0 shade bands multiply the ochre per-vertex; white elsewhere preserves the tone.
 const hqMassingMaterial = new THREE.MeshLambertMaterial({
   color: HQ_TONE_HEX, // the law's own constant — one value, one place (the round-2 review fix)
+  vertexColors: true,
   transparent: true,
   opacity: 0,
 });

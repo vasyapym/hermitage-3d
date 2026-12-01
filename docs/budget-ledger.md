@@ -54,7 +54,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 | **mg-block-turn** (PARALLEL, off main 1bf659c) | military-gallery textures +50–210 KB (G1 granted, measured 2,719,072); JS ≤ +0.2 K | opened 2026-11-29; released at the merge (60fefb7) |
 | **mg-approach-split** (PARALLEL, off main e4add7d) | shared JS: the settle engine touch + the M3b stop — measured +415; payloads/draws +0 | opened 2026-11-29; released at the merge (c835c10) |
 | **sq-night-tune** (PARALLEL, off main 146baa8) | shared JS: the moon/night re-tune — measured +26; payloads/textures/draws +0 | opened 2026-11-30; released at the merge (ea1e7d0) |
-| **sq-facade-art** (PARALLEL, off main bbbd71f) | shared JS: the HQ distance-read look — the one material flag (vertexColors on hq-massing) + its program variants — declared +0–100 gz (the ruling's ≤ 80), release at merge · kit payload rides the room row (kit.glb ≤ 232,000 of 1,500,000), draws 6/6 EXACT unchanged, tris +294 | opened 2026-12-01 |
+| **sq-facade-art** (PARALLEL, off main bbbd71f) | shared JS: the HQ distance-read look — the one material flag (vertexColors on hq-massing) — measured **+140** gz (300,646/350,000; the delta is the sq-hq-look laws block in square-kit.ts + the flag line; the declared +0–100 covered the flag alone, the rest rides the owner's plate; a WebGL program variant is runtime GPU, not the gz bundle), release at merge · kit payload measured 123,919 of 1,500,000 (kit.glb 122,656 — the sha re-stamps at the review-fix chain), draws 6/6 EXACT unchanged, tris +322 (+644 with the shadow pass; the earlier +294 omitted the riders) | opened 2026-12-01 |
 
 
 
