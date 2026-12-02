@@ -18,18 +18,66 @@ export const DRESSING_HEX = 0xf2f0e8;
 export const RECESS_HEX = 0x23262b;
 export const GOLD_HEX = 0xc9a227;
 export const PALE_STONE_HEX = 0xded9cc;
+export const PATINA_HEX = 0x4b5753;
+export const WALL_TONE_HEX = 0x6a917d; // the owner's green, value ×0.85 — the probe-gated WP-3 knob applied at landing (dressing − field 27.57 < 40 at S0b dec-noon; the unknobbed 0x7dab93 displaced to the round archive)
 
 export const FACADE_COLORS = Object.freeze({
   dressings: DRESSING_HEX,
   recess: RECESS_HEX,
   gold: GOLD_HEX,
   paleStone: PALE_STONE_HEX,
+  patina: PATINA_HEX,
 });
 
 const WHITE = new THREE.Color(DRESSING_HEX);
 const DARK = new THREE.Color(RECESS_HEX);
 const GOLD = new THREE.Color(GOLD_HEX);
-const STONE = new THREE.Color(PALE_STONE_HEX);
+const PATINA = new THREE.Color(PATINA_HEX);
+
+/** WP-1 / OPT-1: closed eight-triangle solids, merged without splitting intersections. */
+export function buildPalaceRoofGeometry(
+  roof: Readonly<{ riseM: number; halfSpanM: number; xHalfM: number }>,
+  eaveY: number,
+  mainZ: number,
+  protrusionZ: number,
+  protrusionHalfDepth: number,
+  protrusionXs: readonly number[],
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const prism = (
+    halfLength: number,
+    halfWidth: number,
+    hipRun: number,
+    x: number,
+    z: number,
+    alongZ: boolean,
+  ): void => {
+    // Local u follows the ridge; v is transverse. (u,v) -> (-v,u) preserves winding.
+    const vertices: Array<[number, number, number]> = [
+      [-halfLength, 0, -halfWidth],
+      [halfLength, 0, -halfWidth],
+      [halfLength, 0, halfWidth],
+      [-halfLength, 0, halfWidth],
+      [-halfLength + hipRun, roof.riseM, 0],
+      [halfLength - hipRun, roof.riseM, 0],
+    ];
+    for (const i of [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2]) {
+      const vertex = vertices[i];
+      if (!vertex) throw new Error('facade-builder: roof vertex table broken');
+      const [u, y, v] = vertex;
+      positions.push(x + (alongZ ? -v : u), eaveY + y, z + (alongZ ? u : v));
+    }
+  };
+  prism(roof.xHalfM, roof.halfSpanM, 0, 0, mainZ, false);
+  for (const [i, x] of protrusionXs.entries()) {
+    const halfWidth = i === 1 ? 13.6 : 11.85;
+    prism(protrusionHalfDepth, halfWidth, halfWidth, x, protrusionZ, true);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 /* ------------------------------------------------------------------ primitives */
 
@@ -519,12 +567,12 @@ const VASE_PROFILE: readonly Pt[] = [
 function vase(id: PartId): THREE.BufferGeometry {
   const { sx, sy, sz } = envelope(id);
   return merge([
-    box(0.6 * sx, 0.23 * sy, 0.6 * sz, 0, 0, 0.2 * sz, STONE),
+    box(0.6 * sx, 0.23 * sy, 0.6 * sz, 0, 0, 0.2 * sz, PATINA),
     lathe(
       VASE_PROFILE.map(([r, v]): Pt => [r * sx, v * sy]),
       0,
       sz / 2,
-      STONE,
+      PATINA,
     ),
   ]);
 }
@@ -543,16 +591,16 @@ const FIGURE_PROFILE: readonly Pt[] = [
 function statue(id: PartId): THREE.BufferGeometry {
   const { sx, sy, sz } = envelope(id);
   return merge([
-    box(0.83 * sx, 0.27 * sy, 0.83 * sz, 0, 0, 0.085 * sz, STONE),
-    box(sx, 0.025 * sy, sz, 0, 0.27 * sy, 0, STONE),
+    box(0.83 * sx, 0.27 * sy, 0.83 * sz, 0, 0, 0.085 * sz, PATINA),
+    box(sx, 0.025 * sy, sz, 0, 0.27 * sy, 0, PATINA),
     lathe(
       FIGURE_PROFILE.map(([r, v]): Pt => [r * sx, v * sy]),
       0,
       sz / 2,
-      STONE,
+      PATINA,
     ),
-    box(0.15 * sx, 0.2 * sy, 0.17 * sz, -0.33 * sx, 0.52 * sy, 0.415 * sz, STONE),
-    box(0.15 * sx, 0.2 * sy, 0.17 * sz, 0.33 * sx, 0.52 * sy, 0.415 * sz, STONE),
+    box(0.15 * sx, 0.2 * sy, 0.17 * sz, -0.33 * sx, 0.52 * sy, 0.415 * sz, PATINA),
+    box(0.15 * sx, 0.2 * sy, 0.17 * sz, 0.33 * sx, 0.52 * sy, 0.415 * sz, PATINA),
   ]);
 }
 

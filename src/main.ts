@@ -116,8 +116,13 @@ import {
 import { noteTransitFrame, openTransitLog, type TransitLog } from './perf/transit-log';
 import { buildColumn, setColumnOpacity } from './procedural/column';
 import { buildColumnFence, setColumnFenceOpacity } from './procedural/column-fence';
-import { buildFacade, FACADE_SURFACE_UNIFORMS } from './procedural/facade-builder';
-import { solveSouthFacade } from './procedural/facade-solver';
+import {
+  buildFacade,
+  buildPalaceRoofGeometry,
+  FACADE_SURFACE_UNIFORMS,
+  WALL_TONE_HEX,
+} from './procedural/facade-builder';
+import { PARAPET_BASE_Y, solveSouthFacade } from './procedural/facade-solver';
 import { GROUND_SNOW_UNIFORMS, patchGroundSnowSlot } from './procedural/ground-snow';
 import { buildNightLattice } from './procedural/night-lattice';
 import { buildSnowCap } from './procedural/snow-cap';
@@ -237,7 +242,7 @@ import {
 } from './world/registry';
 import { SUN_DEPTH_MATERIAL } from './world/shadow-depth';
 import { snowSkyGain, snowWeight } from './world/snow-season';
-import { HQ_TONE_HEX } from './world/square-kit';
+import { HQ_ROOF_TONE, HQ_TONE_HEX } from './world/square-kit';
 import { applySolarLight, createSquareNight, solarLightValues } from './world/square-night';
 import { parseStopParam } from './world/stop-param';
 import { applySunReceiver, type SunReceiverMode, setSunReceiverCap } from './world/sun-receiver';
@@ -611,7 +616,7 @@ camera.lookAt(0, 11, 0);
 
 // Card-model massing at true scale — the Phase 0 "architect's card model" (ships-list).
 // Sources (ATTRIBUTIONS.md): quadrangle ~210 × 175 m, ~22 m to the cornice, roofline with
-// statuary to ~30 m (modelled as a 2 m band to ~24 m); SE/SW risalits and the central gate
+// statuary to ~30 m; the south roof replaces the original 2 m band. SE/SW risalits and the central gate
 // pavilion protrude beyond the south facade line. Courtyard proportions are a declared
 // approximation (docs/artistic-license.md). +X east, +Z south (toward Palace Square).
 const PALACE = {
@@ -622,6 +627,18 @@ const PALACE = {
   roof: 24,
   protrude: 6,
 } as const;
+
+export const WP_ROOF = {
+  setbackM: 1,
+  riseM: 5.5,
+  halfSpanM: 11,
+  xHalfM: 104,
+} as const satisfies Readonly<{
+  setbackM: number;
+  riseM: number;
+  halfSpanM: number;
+  xHalfM: number;
+}>;
 
 // Phase 1 facade: solve the frozen spec, then build the instanced relief kit.
 // The solved sections also own the south massing front below — the kit mounts
@@ -651,7 +668,7 @@ const columnFence = buildColumnFence();
 const palace = new THREE.Group();
 palace.name = 'PalaceMassing';
 const massingMaterial = new THREE.MeshLambertMaterial({
-  color: 0x7dab93, // Phase 1 palette: pale green walls (owner decision); dressings white via the kit
+  color: WALL_TONE_HEX, // Owner's green, unchanged; dressings white via the kit.
   transparent: true,
   opacity: 0,
 });
@@ -664,6 +681,12 @@ const massingMaterial = new THREE.MeshLambertMaterial({
 const hqMassingMaterial = new THREE.MeshLambertMaterial({
   color: HQ_TONE_HEX, // the law's own constant — one value, one place (the round-2 review fix)
   vertexColors: true,
+  transparent: true,
+  opacity: 0,
+});
+
+const wpRoofMaterial = new THREE.MeshLambertMaterial({
+  color: new THREE.Color().setRGB(...HQ_ROOF_TONE),
   transparent: true,
   opacity: 0,
 });
@@ -692,12 +715,14 @@ const protrusionZ = PALACE.halfDepth + PALACE.protrude - southFrontDepth / 2; //
 // (outer face at halfDepth + protrude). The old card-model x-positions were
 // approximate and did not match the spec's axis layout.
 let sectionPrefixAxes = 0;
+const roofProtrusionXs: number[] = [];
 const southWings = SOUTH_FACADE.sections.flatMap((section) => {
   const deep = section.declaredProtrusionM > 0;
   const width = section.declaredAxes * solvedFacade.value.pitchM;
   const centreX =
     -PALACE.halfWidth + (sectionPrefixAxes + section.declaredAxes / 2) * solvedFacade.value.pitchM;
   sectionPrefixAxes += section.declaredAxes;
+  if (deep) roofProtrusionXs.push(centreX);
   const depth = deep ? PALACE.wingDepth + PALACE.protrude : PALACE.wingDepth;
   const z = deep ? protrusionZ : innerZ;
   if (section.kind !== 'centralPortal') return [block(width, depth, centreX, z)];
@@ -735,10 +760,22 @@ const sideWings = [
   block(PALACE.wingDepth, wingLength, innerX, 0),
   block(PALACE.wingDepth, wingLength, -innerX, 0),
 ];
-// Cornice/balustrade band: one slab per wing, set back 1 m, cornice → roof height.
+// One closed south prism plus three interpenetrating hipped protrusion roofs, one draw.
+const wpRoof = new THREE.Mesh(
+  buildPalaceRoofGeometry(
+    WP_ROOF,
+    PARAPET_BASE_Y,
+    innerZ,
+    protrusionZ,
+    southFrontDepth / 2 - WP_ROOF.setbackM,
+    roofProtrusionXs,
+  ),
+  wpRoofMaterial,
+);
+wpRoof.name = 'PalaceSouthRoof';
+// The north/east/west card-model bands remain unchanged.
 const band = { height: PALACE.roof - PALACE.cornice, y: (PALACE.roof + PALACE.cornice) / 2 };
 const bands = [
-  block(PALACE.halfWidth * 2 - 2, PALACE.wingDepth - 2, 0, innerZ, band.height, band.y),
   block(PALACE.halfWidth * 2 - 2, PALACE.wingDepth - 2, 0, -innerZ, band.height, band.y),
   block(PALACE.wingDepth - 2, wingLength - 2, innerX, 0, band.height, band.y),
   block(PALACE.wingDepth - 2, wingLength - 2, -innerX, 0, band.height, band.y),
@@ -769,6 +806,7 @@ palace.add(
   ...southWings,
   ...northWings,
   ...sideWings,
+  wpRoof,
   ...bands,
   facadeBuild.group,
   nightLattice.group,
@@ -3066,6 +3104,8 @@ const applyPresentation = (): void => {
   roomsRoot.visible = indoor; // the exact complement: one world renderable at any instant
   if (visible) {
     massingMaterial.opacity = presentation.massingOpacity;
+    wpRoofMaterial.opacity = presentation.massingOpacity;
+    wpRoofMaterial.transparent = presentation.massingOpacity < 1; // the kit's own flip: the roof joins the opaque pass once settled (review F1 — the interpenetrating prisms double-blend at partial opacity)
     hqMassingMaterial.opacity = presentation.massingOpacity; // the HQ tone rides the same fade
     nightLattice.setFade(presentation.massingOpacity); // the pane stocks ride the same fade
     groundMaterial.opacity = presentation.massingOpacity;

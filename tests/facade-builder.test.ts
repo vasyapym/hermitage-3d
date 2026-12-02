@@ -1,18 +1,22 @@
 // Facade builder gates — relay round 7 (tests written by the orchestrator).
 // The chain is real: the frozen spec is solved, then built.
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SOUTH_FACADE, WINDOW_ROWS } from '../src/content/facade-spec';
 import {
   buildFacade,
+  buildPalaceRoofGeometry,
   countTriangles,
   FACADE_COLORS,
   type FacadeBuild,
   getPartGeometry,
+  PATINA_HEX,
   surroundOpening,
+  WALL_TONE_HEX,
 } from '../src/procedural/facade-builder';
 import type { PartId } from '../src/procedural/facade-solver';
-import { KIT, PART_IDS, solveSouthFacade } from '../src/procedural/facade-solver';
+import { KIT, PARAPET_BASE_Y, PART_IDS, solveSouthFacade } from '../src/procedural/facade-solver';
 
 function solveOk() {
   const result = solveSouthFacade(SOUTH_FACADE, WINDOW_ROWS);
@@ -27,6 +31,107 @@ function buildOk(): FacadeBuild {
 const build = buildOk();
 
 describe('facade builder', () => {
+  it('pins the roof anchors and unchanged wall export without booting main', () => {
+    expect(PARAPET_BASE_Y).toBe(22);
+    expect(PATINA_HEX).toBe(0x4b5753);
+    expect(WALL_TONE_HEX).toBe(0x6a917d);
+    const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+    const declaration = source.match(/export const WP_ROOF = \{([^}]+)\}/)?.[1];
+    expect(declaration).toBeDefined();
+    const constants = Object.fromEntries(
+      [...(declaration ?? '').matchAll(/(\w+): ([\d.]+)/g)].map((m) => [m[1], Number(m[2])]),
+    );
+    expect(constants).toEqual({ setbackM: 1, riseM: 5.5, halfSpanM: 11, xHalfM: 104 });
+    expect(source).toContain('color: WALL_TONE_HEX');
+    expect(source).toContain('new THREE.Color().setRGB(...HQ_ROOF_TONE)');
+    expect(source).toContain('wpRoofMaterial.opacity = presentation.massingOpacity;');
+  });
+
+  it('builds the eight-triangle main prism and three eight-triangle hipped roofs', () => {
+    const roof = { riseM: 5.5, halfSpanM: 11, xHalfM: 104 };
+    const main = buildPalaceRoofGeometry(roof, PARAPET_BASE_Y, 75.5, 78.5, 14, []);
+    const centres = [-93.15, 0, 93.15];
+    const merged = buildPalaceRoofGeometry(roof, PARAPET_BASE_Y, 75.5, 78.5, 14, centres);
+    expect(countTriangles(main)).toBe(8);
+    expect(countTriangles(merged)).toBe(32);
+    main.computeBoundingBox();
+    expect(main.boundingBox?.min.toArray()).toEqual([-104, 22, 64.5]);
+    expect(main.boundingBox?.max.toArray()).toEqual([104, 27.5, 86.5]);
+    const position = merged.getAttribute('position');
+    const normal = merged.getAttribute('normal');
+    for (let solid = 0; solid < 4; solid++) {
+      const points = Array.from({ length: 24 }, (_, i) =>
+        new THREE.Vector3().fromBufferAttribute(position, solid * 24 + i),
+      );
+      const bounds = new THREE.Box3().setFromPoints(points);
+      expect(bounds.min.y).toBe(22);
+      expect(bounds.max.y).toBe(27.5);
+      if (solid > 0) {
+        expect(bounds.min.z).toBe(64.5);
+        expect(bounds.max.z).toBe(92.5);
+        expect(bounds.max.x - bounds.min.x).toBeCloseTo(solid === 2 ? 27.2 : 23.7, 4);
+        const ridge = points.filter((p) => p.y === 27.5);
+        expect(new Set(ridge.map((p) => p.x)).size).toBe(1);
+        expect(new Set(ridge.map((p) => p.z)).size).toBe(2);
+        // The ridge sits over its own protrusion, not wherever the geometry was told (review F5a).
+        const centreX = centres[solid - 1];
+        if (centreX === undefined) throw new Error('roof solid centre missing');
+        for (const p of ridge) expect(p.x).toBeCloseTo(centreX, 5); // float32 positions quantize (~1.5e-6 at x 93)
+      }
+      let volume = 0;
+      for (let i = 0; i < 24; i += 3) {
+        const a = points[i];
+        const b = points[i + 1];
+        const c = points[i + 2];
+        if (!a || !b || !c) throw new Error('roof triangle vertices missing');
+        const cross = b.clone().sub(a).cross(c.clone().sub(a));
+        expect(cross.length()).toBeGreaterThan(0);
+        expect(
+          cross.normalize().dot(new THREE.Vector3().fromBufferAttribute(normal, solid * 24 + i)),
+        ).toBeCloseTo(1, 5);
+        // Each face normal points OUT of its convex solid (review F5b): the bounding-box
+        // centre is inside, so it must look against the normal.
+        const faceCentre = a
+          .clone()
+          .add(b)
+          .add(c)
+          .multiplyScalar(1 / 3);
+        const solidCentre = bounds.getCenter(new THREE.Vector3());
+        expect(
+          faceCentre
+            .sub(solidCentre)
+            .dot(new THREE.Vector3().fromBufferAttribute(normal, solid * 24 + i)),
+        ).toBeGreaterThan(0);
+        volume += a.dot(b.clone().cross(c)) / 6;
+      }
+      expect(volume).toBeGreaterThan(0);
+    }
+    main.dispose();
+    merged.dispose();
+  });
+
+  it('colours every statue and vase vertex with patina and leaves the balustrade white', () => {
+    const ornaments = PART_IDS.filter((id) => /statue|vase/i.test(id));
+    expect(ornaments.length).toBeGreaterThan(0);
+    // The patina law is per-archetype: statue/vase PATINA, the balustrade part dressing-white.
+    // (The placement-position identification is wrong: the parapet base also hosts the
+    // order-junctions, whose capitals carry GOLD vertices — they are not the balustrade.)
+    for (const [ids, hex] of [
+      [ornaments, PATINA_HEX],
+      [['balustrade'], FACADE_COLORS.dressings],
+    ] as const) {
+      const expected = new THREE.Color(hex);
+      for (const id of ids) {
+        const colour = getPartGeometry(id).getAttribute('color');
+        for (let i = 0; i < colour.count; i++) {
+          expect(colour.getX(i)).toBeCloseTo(expected.r, 6);
+          expect(colour.getY(i)).toBeCloseTo(expected.g, 6);
+          expect(colour.getZ(i)).toBeCloseTo(expected.b, 6);
+        }
+      }
+    }
+  });
+
   it('creates one InstancedMesh per populated part, in catalogue order', () => {
     expect(build.meshes).toHaveLength(21);
     const populated = PART_IDS.filter((partId) => build.meshes.some((m) => m.name === partId));
@@ -227,6 +332,7 @@ describe('facade builder', () => {
     expect(FACADE_COLORS.recess).toBe(0x23262b);
     expect(FACADE_COLORS.gold).toBe(0xc9a227);
     expect(FACADE_COLORS.paleStone).toBe(0xded9cc);
+    expect(FACADE_COLORS.patina).toBe(0x4b5753);
   });
 
   it('counts a box as 12 triangles', () => {
