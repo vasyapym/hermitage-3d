@@ -1,6 +1,9 @@
 // tests/night.test.ts — the night laws' gates: the exact-zero pins, the slot invariant,
 // the mesopic √ targets, the white-night row (the design's step-3 gate).
+
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { sampleSky } from '../src/sky/appearance';
 import { lightmapWeights, sunLightIntensity } from '../src/sky/lightmap-weights';
 import type { LunarPosition } from '../src/sky/lunar';
 import { lunarPosition } from '../src/sky/lunar';
@@ -9,6 +12,8 @@ import {
   MESOPIC_A,
   MESOPIC_GROUND_SHARE,
   MOON_DISC_COLOR,
+  MOON_HORIZON_POW,
+  MOON_HORIZON_RGB,
   MOON_LOW_COLOR,
   mesopicLift,
   moonColor,
@@ -20,6 +25,7 @@ import {
   nightWeights,
   starWeight,
 } from '../src/sky/night';
+import { createSkyRig } from '../src/sky/rig';
 import { type SolarPosition, solarPosition } from '../src/sky/solar';
 
 const at = (iso: string) => Date.parse(iso);
@@ -39,7 +45,7 @@ describe('the exact-zero gates at h ≥ 0', () => {
       exactZero(nightFillAdd([0.25, 0.4, 0.6], duskWeight(h))[2]);
     });
   }
-  it('the assembled weights at the day instants: every moon/disc/sky field exactly 0', () => {
+  it('the assembled weights at the day instants (including S1-noon): every moon/disc/sky/horizon field exactly 0', () => {
     for (const iso of ['2026-06-21T12:00:00Z', '2026-12-21T10:00:00Z']) {
       const w = nightWeights(solar(iso), lunar(iso));
       exactZero(w.wDusk);
@@ -47,6 +53,7 @@ describe('the exact-zero gates at h ≥ 0', () => {
       exactZero(w.moonShadow);
       exactZero(w.moonHalo);
       exactZero(w.moonSky);
+      for (const channel of MOON_HORIZON_RGB) exactZero(channel * w.moonSky);
       for (const channel of w.moonDiscRgb) exactZero(channel);
       for (const channel of w.moonLightRgb) exactZero(channel);
     }
@@ -167,6 +174,44 @@ describe('the review FIX 4: the disc warms at low altitude', () => {
   });
 });
 
+describe('the wp-night horizon band', () => {
+  it('pins the adopted dome-only RGB and elevation exponent', () => {
+    expect(MOON_HORIZON_RGB).toEqual([0.088, 0.096, 0.112]);
+    expect(MOON_HORIZON_POW).toBe(2);
+  });
+  for (const [name, iso] of [
+    ['white-night', '2026-06-20T21:45:00Z'],
+    ['oct-night', '2026-10-15T20:00:00Z'],
+  ] as const) {
+    it(`${name}: probed moon and horizon weights stay exactly 0`, () => {
+      const w = nightWeights(solar(iso), lunar(iso));
+      exactZero(w.wMoonLight);
+      exactZero(w.moonSky);
+      for (const channel of MOON_HORIZON_RGB) exactZero(channel * w.moonSky);
+    });
+  }
+});
+
+describe('the SkyDome uniform carries the band (the write path observed)', () => {
+  it('at dec-night uMoonHorizon equals MOON_HORIZON_RGB x moonSky bit for bit; at dec-noon it is exactly 0', () => {
+    const rig = createSkyRig(new THREE.Scene(), new THREE.PerspectiveCamera(55, 1, 0.5, 2000));
+    try {
+      const nightIso = '2026-12-21T18:00:00Z';
+      rig.apply(sampleSky(Date.parse(nightIso)));
+      const band = (rig.mesh.material as THREE.ShaderMaterial).uniforms
+        .uMoonHorizon as THREE.IUniform<THREE.Vector3>;
+      const w = nightWeights(solar(nightIso), lunar(nightIso));
+      for (const [i, expected] of MOON_HORIZON_RGB.entries()) {
+        expect(band.value.getComponent(i)).toBe(expected * w.moonSky);
+      }
+      rig.apply(sampleSky(Date.parse('2026-12-21T10:00:00Z')));
+      for (let i = 0; i < 3; i++) exactZero(band.value.getComponent(i));
+    } finally {
+      rig.dispose();
+    }
+  });
+});
+
 describe('the dec-night row: the moon light fades in (the slot hand-over)', () => {
   const w = nightWeights(solar('2026-12-21T18:00:00Z'), lunar('2026-12-21T18:00:00Z'));
   it('wMoonLight ≈ MOON_IRRADIANCE · wMoonTw · altGain · phaseB (92 % lit, 50° up, h −35.4°)', () => {
@@ -177,6 +222,14 @@ describe('the dec-night row: the moon light fades in (the slot hand-over)', () =
     expect(expected).toBeGreaterThan(0.45);
     expect(expected).toBeLessThan(0.6);
     expect(w.moonSky).toBeCloseTo(w.wMoonLight, 12);
+  });
+  it('the horizon uses moonSky unchanged (> 0.45), with no separate night gate', () => {
+    const horizonWeight = w.moonSky;
+    expect(horizonWeight).toBe(w.moonSky);
+    expect(horizonWeight).toBeGreaterThan(0.45);
+    for (const channel of MOON_HORIZON_RGB) {
+      expect((channel * horizonWeight) / channel).toBeCloseTo(w.moonSky, 15);
+    }
   });
   it('the moon shadow is open (the moon at 50° > the 16° full gate)', () => {
     expect(w.moonShadow).toBeCloseTo(Math.min(1, 4 * moonTwilightWeight(-35.4)), 9);

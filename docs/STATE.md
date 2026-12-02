@@ -6,9 +6,9 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ wp-crisp-merge · 2026-12-02
-Wave: the wave's three + mg-approach-split · sq-night-tune · mg-black-tail (its FULL gate ran at its own state) · sq-facade-art (the HQ's distance-read look; the union's gate ran 2026-12-01, PASS with the declared S0b flips) · wp-crisp ON TOP (the WP's crisp skyline: the roof prism + OPT-1, the patina, the field knob 0x6a917d; validate green) — the new union's gate ran 2026-12-02 on the owner's signal: PASS with the declared flips (the S0b pair + S1 noon; the touch-rail flake green on rerun)
-Lanes: none open — the wp-crisp lane merged
+Tree: main @ wp-night-merge · 2026-12-02
+Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
+Lanes: none open — the wp-night lane merged
 
 Owed:
 - 1812 last-click slide residue — CLOSED 2026-11-30: the owner played it (the slice law brief 49, then the live verdicts: the settle retired from M4, the door-look) → docs/archive/2026-11-30-mgblacktail.md
@@ -17,6 +17,7 @@ Owed:
 - Fixtures suite guard bug — fixtures.spec.ts:14-23 reads golden.spec.ts-snapshots/ for a fixtures.spec.ts-snapshots/ baseline; the 22 pins blind locally; closes when: the guard fixed, the pins run
 - The sq-night-tune sitting — closes when: the owner judges the M3 1.62 contrast, the I4 pair and the B5 evening pair (the vault round-1 PNGs); the night scene goldens' re-baseline rides the same sitting
 - The sq-facade-art sitting — closes when: the owner judges the S0b golden pair (the HQ look) — the pair FLIPPED at the union gate run (the declared class; golden-dec-night/oct-night held); the re-baseline + the F6 slit + the F7 comment ride it → docs/archive/2026-12-01-sqfacadeart.md
+- The wp-night sitting — closes when: the owner judges the dec-night frames (the band's read at S0/S0b; the ladder 0.07/0.10/0.14) on the live app; the re-baseline DEC + the census N-rows + the F6 records note ride it → docs/archive/2026-12-02-wpnight.md
 - The wp-crisp sitting — the S0b pair (the WP look on top of the HQ one), the night frames (the device), the WP-5 shimmer (the iPhone glide; OPT-2) → docs/archive/2026-12-02-wpcrisp.md
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
@@ -35,7 +36,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-12-02 → docs/archive/2026-12-02-wpcrisp.md (row: wp-crisp, the merge — the WP's crisp skyline: the roof prism + OPT-1, the patina, the field knob; the FULL gate verdict rides this commit) · 2026-12-01 → docs/archive/2026-12-01-sqfacadeart.md (row: sq-facade-art, the merge — the HQ's distance-read look; the goldens' re-baseline + the FULL gate ride the owner's signal) · 2026-11-30 → docs/archive/2026-11-30-sqnighttune.md (row: sq-night-tune, the merge ea1e7d0 — the night look re-tune; the sitting + the FULL gate ride the owner's signal)
+Recent: 2026-12-02 → docs/archive/2026-12-02-wpnight.md (row: wp-night, the merge — the WP roofline figures' night read: the moonlit horizon band, dome lookup only) · 2026-12-02 → docs/archive/2026-12-02-wpcrisp.md (row: wp-crisp, the merge — the WP's crisp skyline: the roof prism + OPT-1, the patina, the field knob) · 2026-12-01 → docs/archive/2026-12-01-sqfacadeart.md (row: sq-facade-art, the merge — the HQ's distance-read look; the goldens' re-baseline rides the sitting)
 
 ## Standing protocol
 

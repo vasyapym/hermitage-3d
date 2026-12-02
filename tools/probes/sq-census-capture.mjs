@@ -37,7 +37,36 @@ const ROUND = (process.env.SQ_ROUND ?? 'after').trim();
 if (!/^[a-z0-9-]+$/.test(ROUND)) {
   fail(`bad SQ_ROUND name ${JSON.stringify(process.env.SQ_ROUND)} (regex ^[a-z0-9-]+$)`);
 }
-const OUT = join(ROOT, 'probes', `sq-census-${ROUND}`);
+// SQ_AT overrides capture time only; plate names and SQ_ONLY selection stay unchanged.
+const overrideAt = process.env.SQ_AT;
+if (
+  overrideAt !== undefined &&
+  (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(overrideAt) ||
+    !Number.isFinite(Date.parse(overrideAt)))
+) {
+  fail('SQ_AT must be a valid ISO timestamp with timezone');
+}
+// The format regex passes impossible calendar days and Date.parse rolls them over
+// (2026-02-29 -> March 1): validate the day against its month before the UTC conversion.
+const calendar = overrideAt === undefined ? null : /^(\d{4})-(\d{2})-(\d{2})T/.exec(overrideAt);
+if (
+  calendar !== null &&
+  new Date(
+    Date.UTC(Number(calendar[1]), Number(calendar[2]) - 1, Number(calendar[3])),
+  ).getUTCDate() !== Number(calendar[3])
+) {
+  fail(`SQ_AT names an impossible calendar day: ${overrideAt}`);
+}
+const captureAt = overrideAt === undefined ? null : new Date(overrideAt).toISOString();
+// The output round folder carries the instant when SQ_AT is set — an October override
+// and a genuine noon run can no longer share one sq-census-<round> folder.
+const OUT = join(
+  ROOT,
+  'probes',
+  overrideAt === undefined
+    ? `sq-census-${ROUND}`
+    : `sq-census-${ROUND}-at-${captureAt.replace(/[:.]/g, '-')}`,
+);
 const DIST = process.env.SQ_DIST ? resolve(process.env.SQ_DIST) : join(ROOT, 'dist');
 const BASE = process.env.SHOT_BASE ?? '';
 const VIEWPORT = { width: 1280, height: 720 };
@@ -47,18 +76,20 @@ const ROOM = 'square';
 const DET_AT = {
   decNoon: '2026-12-21T10:00:00Z',
   juneNoon: '2026-06-21T12:00:00Z',
+  decNight: '2026-12-21T18:00:00Z',
 };
 const STOPS = ['S0', 'S0b', 'Sh', 'Shb', 'S1'];
 // 437 px ≈ 20.05° at 720 px (the look law's 33°/viewport sensitivity, mouse pointer).
 const DRAG_PX = 437;
 const shot = (name, at, stop, drag = null) => ({
   name,
-  path: `#/?at=${at}&det=1&stop=${stop}&hud=1`,
+  path: `#/?at=${captureAt ?? at}&det=1&stop=${stop}&hud=1`,
   drag,
 });
 const BATTERY = [
   ...STOPS.map((stop) => shot(`dec-noon-${stop}`, DET_AT.decNoon, stop)),
   ...STOPS.map((stop) => shot(`june-noon-${stop}`, DET_AT.juneNoon, stop)),
+  ...STOPS.map((stop) => shot(`dec-night-${stop}`, DET_AT.decNight, stop)),
   shot('june-noon-drag-s0-left', DET_AT.juneNoon, 'S0', { dx: -DRAG_PX }),
   shot('june-noon-drag-s0-right', DET_AT.juneNoon, 'S0', { dx: DRAG_PX }),
   shot('june-noon-drag-s0b-right', DET_AT.juneNoon, 'S0b', { dx: DRAG_PX }),
