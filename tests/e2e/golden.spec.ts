@@ -148,7 +148,7 @@ test('golden: S1 noon (the gate approach)', async ({ page }) => {
 });
 
 // Phase 2b exit gate (DEC-019): 21 Dec 21:00 local (18:00Z) — deep winter night, the sun far
-// below the horizon, the sky near-dark. The facade must read from the pane lattice alone; the
+// below the horizon, the moonlit horizon band behind the roofline. The facade must read from the pane lattice alone; the
 // hemisphere's ground warm-up is the only secondary. wNight === 1 at this instant.
 test('golden: dec night (lattice)', async ({ page }) => {
   await settledPage(page, 'at=2026-12-21T18:00:00Z&det=1');

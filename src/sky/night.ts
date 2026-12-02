@@ -36,6 +36,10 @@ export const MOON_HALO_GAIN = 0.03;
 export const MOON_HALO_POW = 2000;
 /** The moonlit dome lift at full moon (zenith 0.010 → 0.030: blue-grey, not navy). */
 export const MOON_SKY_RGB: Rgb3 = [0.006, 0.01, 0.02];
+/** wp-night: moonlit horizon band, dome lookup only, never the fill.
+ * Scene-linear luma ladder 0.07 / 0.10 / 0.14; adopted RGB has Y ≈ 0.095. */
+export const MOON_HORIZON_RGB: Rgb3 = [0.088, 0.096, 0.112];
+export const MOON_HORIZON_POW = 2;
 export const MOON_EARTHSHINE = 0.015;
 /** The lift's authored chroma (the sq-night-tune v2 ruling R1): luma-normalised to a hair
  * (Y ≈ 0.996), b/r 1.06 — the ONE sanctioned blue stays the moon's. The B2 ladder:

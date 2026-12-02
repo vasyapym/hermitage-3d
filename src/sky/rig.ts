@@ -14,7 +14,14 @@
 import * as THREE from 'three';
 import { PALETTE } from '../content/sky-time';
 import type { SkySample } from './appearance';
-import { MOON_EARTHSHINE, MOON_HALO_POW, MOON_SKY_RGB, STAR_SIGMA_PX } from './night';
+import {
+  MOON_EARTHSHINE,
+  MOON_HALO_POW,
+  MOON_HORIZON_POW,
+  MOON_HORIZON_RGB,
+  MOON_SKY_RGB,
+  STAR_SIGMA_PX,
+} from './night';
 import { createStarCache, STAR_COUNT, starCacheRefresh } from './stars';
 
 export type SkyRig = Readonly<{
@@ -135,6 +142,7 @@ uniform vec3 uMoonDisc;
 uniform float uMoonCosR;
 uniform float uMoonHalo;
 uniform float uMoonSky;
+uniform vec3 uMoonHorizon;
 uniform float uPixelAngle;
 ${GLSL_STARS}
 varying vec2 vNdc;
@@ -171,6 +179,9 @@ void main() {
   // sq-night-law: the Moon — the disc (flat-lit, the terminator from the sun's own uniform),
   // the ≈1.5° phase-scaled halo, and the moonlit-sky lift. At wDusk = 0 every term's uniform
   // is exactly 0, so each product is 0·finite = 0 and the day dome stays bit-identical.
+  sky += MOON_SKY_RGB * uMoonSky;
+  // wp-night: the horizon band stays inside the K'd dome lookup, never the fill.
+  sky += uMoonHorizon * pow( 1.0 - clamp( d.y, 0.0, 1.0 ), ${MOON_HORIZON_POW.toFixed(1)} );
   float mc = dot(d, uMoonDir);
   float sinR = sqrt(max(1.0 - uMoonCosR * uMoonCosR, 0.0));
   float aa = sinR * uPixelAngle;
@@ -178,7 +189,7 @@ void main() {
   vec3 mp = (d - uMoonDir * mc) / max(sinR, 1e-5);
   vec3 mn = mp - uMoonDir * sqrt(max(1.0 - dot(mp, mp), 0.0)); // the sphere normal at the disc point
   float lit = mix(MOON_EARTHSHINE, 1.0, smoothstep(-0.03, 0.03, dot(mn, uSunDir)));
-  sky += uMoonDisc * (lit * cover + uMoonHalo * pow(max(mc, 0.0), MOON_HALO_POW)) + MOON_SKY_RGB * uMoonSky;
+  sky += uMoonDisc * (lit * cover + uMoonHalo * pow(max(mc, 0.0), MOON_HALO_POW));
 ${
   GLSL_STARS
     ? `
@@ -229,6 +240,7 @@ export function createSkyRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     uMoonCosR: { value: Math.cos(0.27 * (Math.PI / 180)) },
     uMoonHalo: { value: 0 },
     uMoonSky: { value: 0 },
+    uMoonHorizon: { value: new THREE.Vector3(0, 0, 0) },
     uPixelAngle: { value: 0 },
     uStarDir: { value: new Float32Array(STAR_COUNT * 3) },
     uStarLum: { value: new Float32Array(STAR_COUNT) },
@@ -280,6 +292,11 @@ export function createSkyRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     uniforms.uMoonCosR.value = night.moonCosR;
     uniforms.uMoonHalo.value = night.moonHalo;
     uniforms.uMoonSky.value = night.moonSky;
+    uniforms.uMoonHorizon.value.set(
+      MOON_HORIZON_RGB[0] * night.moonSky,
+      MOON_HORIZON_RGB[1] * night.moonSky,
+      MOON_HORIZON_RGB[2] * night.moonSky,
+    );
     // sq-night-law: the star cache — the directions from the CANONICAL minute start (the first
     // visitor's exact epoch must not set the sky), the luminances from the CURRENT solar
     // sample every apply; uStarsOn = 0 while every luminance is 0 (the loop's branch skips).
