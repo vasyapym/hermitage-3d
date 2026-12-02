@@ -8,7 +8,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ sq-facade-art-tail-merge · 2026-12-01
 Wave: the wave's three + mg-approach-split merged (the verdicts on the archives) · sq-night-tune merged (the re-tune; the re-baseline deferred) · mg-black-tail merged (the settle retired by the live verdict + the door-look + the portraits; the FULL gate ran at that state — the box: the battery 87/0/39, 33.7m; the win32 goldens 17 generated) · sq-facade-art merged ON TOP (the union: the HQ's distance-read look; validate green at the union) — the UNION's gate re-runs on the owner's signal
-Lanes: none open — both parallel lanes merged (mg-black-tail, sq-facade-art)
+Lanes: wp-crisp — branch wp-crisp, the WP facade crisp-read round (PARALLEL; merge + the FULL gate ride the owner's signal), ledger key wp-crisp
 
 Owed:
 - 1812 last-click slide residue — CLOSED 2026-11-30: the owner played it (the slice law brief 49, then the live verdicts: the settle retired from M4, the door-look) → docs/archive/2026-11-30-mgblacktail.md

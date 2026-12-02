@@ -49,8 +49,11 @@ that decides whether a next round's declared allowance fits. The project-course 
 
 ## Open reservations
 
-| (none - the released rows histories live in the round archives: mg-block-turn, mg-approach-split, mg-black-tail-lane, sq-night-tune, tear-tbdr-lane, sq-facade-art)
+| reservation | the reserved lines (declared / measured) | opened / release |
 |---|---|---|
+| **wp-crisp** (PARALLEL, branch wp-crisp off main 80ace62) | shared JS +≤500 gz declared, measured +321 at the lane's validate (301,026/350,000) — claimed against the OWNER PLATE line (the operating ceiling 285,707 stays exceeded as recorded); payload/RU/kit +0 | opened 2026-12-02 (round 2026-12-02); released at merge — the integrating session re-measures the shared line at the merge |
+
+The released rows' histories live in the round archives: mg-block-turn, mg-approach-split, mg-black-tail-lane, sq-night-tune, tear-tbdr-lane, sq-facade-art.
 
 
 

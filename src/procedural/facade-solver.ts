@@ -393,6 +393,9 @@ export const WINDOW_ROW_SILL_Y: Readonly<Record<WindowRowId, number>> = {
 /** The tier bases the order stands on; the socle course's top is the lower one. */
 export const ORDER_TIER_BASE_Y = RULES.tierBaseY;
 
+/** The balustrade base, also the south roof's single-source eave height. */
+export const PARAPET_BASE_Y = RULES.parapet.baseY;
+
 const EXPECTED_SECTION_KINDS: readonly SectionKind[] = [
   'cornerRisalit',
   'stretch',
