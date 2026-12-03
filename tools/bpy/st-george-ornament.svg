@@ -1,49 +1,45 @@
-<!-- hermitage-3d / St George's Hall (Large Throne Room) - the shared ornament plate, pp4b re-draw. ONE drawing, two palettes (gilt = ceiling plate seen from below, parquet = floor plate), rasterised into the shared 1024x1024 ETC1S plate. Canvas = one quadrant of the 45.04 x 10.20 m field (22.52 x 5.10 m; 1 unit = 1 cm). The runtime mirrors it 2x2: left/bottom edges are the field's outer border, right/top edges are the field's centre lines (the medallion is a quarter at the top-right corner). Vocabulary: one mark at two scales - an eight-point star in a ring per coffer, a sixteen-point star in the central disc; structure lines 20, mouldings 16, p5 at the hearts only. Law: no state symbols in this drawing - the parquet repeats the plafond's ornament "за исключением государственных символов". Paint is class-only (p1..p6, fills only; no colours in this file) - the hexes live in tools/bpy/plate-raster.mjs PALETTES. -->
+<!-- hermitage-3d / St George's Hall (Large Throne Room) - the shared ornament plate, sg-greatness refined re-draw. ONE drawing, two palettes (gilt = ceiling plate seen from below, parquet = floor plate), rasterised into the shared 2048x2048 ETC1S plate. Canvas = one quadrant of the 45.04 x 10.20 m field (22.52 x 5.10 m; 1 unit = 1 cm). The runtime mirrors it 2x2: left/bottom edges are the field's outer border, right/top edges are the field's centre lines (the medallion is a quarter at the top-right corner). Vocabulary, by the construction law (one element, placed many times by use+transform): the shared frame order of the three plates at the outer border (fillet 12, one bead r6 at pitch 18, fillet 10, corner rosette r14 in a dark ring); a guilloche of two interlaced ribbons (ONE half-arch r18/8 placed up and down in two tones, p6 eyes) in the 40 band inside the frame, up the short side and along the long side; the coffer field on its 20 structure lines (pitch 350 kept); per coffer a stepped moulding (p2 20, bevel 10 split lit/shade at the mitres, p6 panel) holding a chased acanthus rosette: ONE serrated lobe (p2 contour, lit half p6 and shade half p3 folded on the midrib) placed x8 by rotation and mirrored on the four lobes where plain rotation would turn the lit half from the light, about a beaded p2 torus and a p5 heart; the medallion quarter (geometry kept: square 360x372, rim r320/300, heart r40/22) with a sunburst of ONE tapered ray (p4 flank over p3 flank) x32 at 11.25 degrees, long and short alternating, on the p6 disc inside a beaded p2 rim, a beaded boss at the heart. Light radiates from the field centre (the chandelier line): in this canvas lit faces point right/top and shade faces point left/bottom; the medallion is the light itself, so all its inner faces are lit. Tones: p1 ground, p6 lit face, p4 mid face, p3 shade face, p2 structure and shade edge, p5 hearts only (by the pinned PALETTES p6 > p4 > p3 > p2 in L* on both palettes, so the mid/shade pair is p4/p3). Fill floor 10 cm-units; only the ray tips taper below it, by the sunburst ruling. Law: no state symbols in this drawing - the parquet repeats the plafond's ornament "за исключением государственных символов". Paint is class-only (p1..p6, fills only; no colours in this file) - the hexes live in tools/bpy/plate-raster.mjs PALETTES. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2250 512">
-<title>St George's Hall ornament — one quadrant of the shared ceiling/floor plate (an original composition for this project)</title>
+<title>St George's Hall ornament — one quadrant of the shared ceiling/floor plate: beaded frame, guilloche band, five coffers with chased acanthus rosettes, the sunburst medallion (an original composition for this project)</title>
 <defs>
-<!-- seven dentils, 35 x 24 at pitch 75, origin = the first block's corner -->
-<path id="dentil7" class="p4" d="M0 0h35v24h-35zm75 0h35v24h-35zm75 0h35v24h-35zm75 0h35v24h-35zm75 0h35v24h-35zm75 0h35v24h-35zm75 0h35v24h-35z"/>
-<!-- the coffer mark, origin = the coffer centre: rebate 282 x 338, panel 250 x 306, ring r112/92, diagonal star (p4) under cardinal star (p3, tips fused into the ring), heart r24/12 -->
-<g id="coffer">
-<rect class="p2" x="-141" y="-169" width="282" height="338"/>
-<rect class="p6" x="-125" y="-153" width="250" height="306"/>
-<circle class="p3" r="112"/>
-<circle class="p6" r="92"/>
-<path class="p4" d="M60 -60L30 0L60 60L0 30L-60 60L-30 0L-60 -60L0 -30Z"/>
-<path class="p3" d="M0 -96L22 -22L96 0L22 22L0 96L-22 22L-96 0L-22 -22Z"/>
-<circle class="p2" r="24"/>
-<circle class="p5" r="12"/>
-</g>
+<!-- one bead, the frame's and every ring's; b10 = ten at pitch 18 -->
+<circle id="bd" class="p4" r="6"/>
+<g id="b10"><use href="#bd"/><use href="#bd" x="18"/><use href="#bd" x="36"/><use href="#bd" x="54"/><use href="#bd" x="72"/><use href="#bd" x="90"/><use href="#bd" x="108"/><use href="#bd" x="126"/><use href="#bd" x="144"/><use href="#bd" x="162"/></g>
+<!-- guilloche: one upper half-arch r18/8 in each ribbon tone; gp = one period (two rings at pitch 34, the tones swapping); g8 = four periods; gra/grb = one whole ring with ribbon a or b above, for the short run's compressed centres -->
+<path id="ga" class="p4" d="M-18 0A18 18 0 0 1 18 0H8A8 8 0 0 0 -8 0Z"/>
+<path id="gb" class="p2" d="M-18 0A18 18 0 0 1 18 0H8A8 8 0 0 0 -8 0Z"/>
+<g id="gp"><use href="#ga"/><use href="#gb" transform="rotate(180)"/><circle class="p6" r="8"/><use href="#gb" x="34"/><use href="#ga" transform="translate(34 0) rotate(180)"/><circle class="p6" cx="34" r="8"/></g>
+<g id="g8"><use href="#gp"/><use href="#gp" x="68"/><use href="#gp" x="136"/><use href="#gp" x="204"/></g>
+<g id="gra"><use href="#ga"/><use href="#gb" transform="rotate(180)"/><circle class="p6" r="8"/></g><g id="grb"><use href="#gb"/><use href="#ga" transform="rotate(180)"/><circle class="p6" r="8"/></g>
+<!-- one acanthus lobe pointing up, root under the torus: p2 serrated contour (half-width 20-26 wherever an inlay shows), lit half p6 (local right), shade half p3, each inlay the contour offset 10 inward with a 10-wide blunt cap under the solid p2 point (fill floor: no inlay narrower than 10); placed by rotate, by scale(-1 ...) where the lit half must face the field centre, lengths scaled to the tall panel -->
+<g id="lb"><path class="p2" d="M0 -100C-12 -98 -23 -90 -21 -80L-26 -78C-28 -68 -26 -60 -20 -52L-24 -50C-26 -40 -24 -30 -12 -22L-12 -18H12L12 -22C24 -30 26 -40 24 -50L20 -52C26 -60 28 -68 26 -78L21 -80C23 -90 12 -98 0 -100Z"/><path class="p6" d="M0 -85H10L11 -80L16 -78C18 -68 16 -60 10 -52L14 -50C16 -40 14 -30 2 -22L0 -22Z"/><path class="p3" d="M0 -85H-10L-11 -80L-16 -78C-18 -68 -16 -60 -10 -52L-14 -50C-16 -40 -14 -30 -2 -22L0 -22Z"/></g>
+<!-- the rosette: eight lobes, beaded torus r36 with twelve beads at r29, p6 boss r22, p5 heart r12 -->
+<g id="ros"><use href="#lb" transform="scale(1 1.18)"/><use href="#lb" transform="rotate(45) scale(1 1.05)"/><use href="#lb" transform="scale(-1 1) rotate(-90) scale(1 0.95)"/><use href="#lb" transform="scale(-1 1) rotate(-135) scale(1 1.05)"/><use href="#lb" transform="scale(-1 1) rotate(180) scale(1 1.18)"/><use href="#lb" transform="rotate(225) scale(-1 1.05)"/><use href="#lb" transform="rotate(270) scale(1 0.95)"/><use href="#lb" transform="rotate(315) scale(1 1.05)"/><circle class="p2" r="36"/><use href="#bd" transform="translate(0 -29)"/><use href="#bd" transform="rotate(30) translate(0 -29)"/><use href="#bd" transform="rotate(60) translate(0 -29)"/><use href="#bd" transform="rotate(90) translate(0 -29)"/><use href="#bd" transform="rotate(120) translate(0 -29)"/><use href="#bd" transform="rotate(150) translate(0 -29)"/><use href="#bd" transform="rotate(180) translate(0 -29)"/><use href="#bd" transform="rotate(210) translate(0 -29)"/><use href="#bd" transform="rotate(240) translate(0 -29)"/><use href="#bd" transform="rotate(270) translate(0 -29)"/><use href="#bd" transform="rotate(300) translate(0 -29)"/><use href="#bd" transform="rotate(330) translate(0 -29)"/><circle class="p6" r="22"/><circle class="p5" r="12"/></g>
+<!-- the coffer, origin = its centre: p2 moulding 282 x 338, bevel 10 (left and bottom jambs lit p4, top and right jambs shade p3, mitred), p6 panel 222 x 278, the rosette -->
+<g id="cof"><rect class="p2" x="-141" y="-169" width="282" height="338"/><path class="p4" d="M-121 -149L-111 -139V139H111L121 149H-121Z"/><path class="p3" d="M-121 -149H121V149L111 139V-139H-111Z"/><rect class="p6" x="-111" y="-139" width="222" height="278"/><use href="#ros"/></g>
+<!-- one sunburst ray, base at the origin (hidden under the boss), tip at -222: p3 shade flank under a p4 lit flank; rb5 = five rim beads at 4.5 degrees -->
+<g id="ray"><path class="p3" d="M-18 0L-3 -222L3 -222L18 0Z"/><path class="p4" d="M0 0V-222L3 -222L18 0Z"/></g>
+<g id="rb5"><use href="#bd" transform="translate(0 -308) scale(1.333)"/><use href="#bd" transform="rotate(4.5) translate(0 -308) scale(1.333)"/><use href="#bd" transform="rotate(9) translate(0 -308) scale(1.333)"/><use href="#bd" transform="rotate(13.5) translate(0 -308) scale(1.333)"/><use href="#bd" transform="rotate(18) translate(0 -308) scale(1.333)"/></g>
 </defs>
 <!-- ground -->
 <rect class="p1" x="0" y="0" width="2250" height="512"/>
-<!-- border, measured from the left/bottom edges: fillet 0-20, dentil strip 40-76, fillet 96-116 -->
-<path class="p2" d="M0 0h20v512h-20zM0 492h2250v20h-2250z"/>
-<path class="p2" d="M40 0h36v472h-36zM40 436h2210v36h-2210z"/>
-<path class="p2" d="M96 0h20v416h-20zM96 396h2154v20h-2154z"/>
-<rect class="p4" x="48" y="444" width="20" height="20"/>
-<use href="#dentil7" x="95" y="442"/>
-<use href="#dentil7" x="620" y="442"/>
-<use href="#dentil7" x="1145" y="442"/>
-<use href="#dentil7" x="1670" y="442"/>
-<rect class="p4" x="2195" y="442" width="35" height="24"/>
-<path class="p4" d="M46 20h24v35h-24zm0 75h24v35h-24zm0 75h24v35h-24zm0 75h24v35h-24zm0 75h24v35h-24zm0 75h24v35h-24z"/>
-<!-- coffer grid: five 330 x 386 coffers in the quadrant (pitch 350), 20 cm frame lines, 10 cm half-line on the centre axis -->
-<path class="p2" d="M446 0h20v396h-20zm350 0h20v396h-20zm350 0h20v396h-20zm350 0h20v396h-20zm350 0h20v396h-20zM116 0h1750v10h-1750z"/>
-<use href="#coffer" x="281" y="203"/>
-<use href="#coffer" x="631" y="203"/>
-<use href="#coffer" x="981" y="203"/>
-<use href="#coffer" x="1331" y="203"/>
-<use href="#coffer" x="1681" y="203"/>
-<!-- central panel (quarter, centre = the top-right corner): moulding on the two outer sides, solid p3 square, rim r320/300, p6 disc, sixteen-point star as quarter/half shapes bounded by the axes: minor rays p2 r184, diagonal ray p4 r236, cardinal rays p3 r300 touching the rim, heart r40/22 -->
-<rect class="p2" x="1890" y="0" width="360" height="372"/>
-<rect class="p3" x="1906" y="0" width="344" height="356"/>
-<path class="p2" d="M2250 0H1930A320 320 0 0 0 2250 320Z"/>
-<path class="p6" d="M2250 0H1950A300 300 0 0 0 2250 300Z"/>
-<path class="p2" d="M2250 0H2180L2080 70L2200 50L2180 170L2250 70Z"/>
-<path class="p4" d="M2250 0H2186L2083 167L2250 64Z"/>
-<path class="p3" d="M2250 0H1950L2202 48L2250 300Z"/>
-<path class="p2" d="M2250 0H2210A40 40 0 0 0 2250 40Z"/>
-<path class="p5" d="M2250 0H2228A22 22 0 0 0 2250 22Z"/>
+<!-- the shared frame order, measured from the left/bottom edges: fillet 0-12, beads r6 at 28 (pitch 18, a bead on each centre line so the mirror keeps the pitch), fillet 44-54, corner rosette at (28 484) -->
+<path class="p2" d="M0 0h12v512H0zM0 500h2250v12H0z"/>
+<path class="p2" d="M44 0h10v468H44zM44 458h2206v10H44z"/>
+<use href="#b10" x="72" y="484"/><use href="#b10" x="252" y="484"/><use href="#b10" x="432" y="484"/><use href="#b10" x="612" y="484"/><use href="#b10" x="792" y="484"/><use href="#b10" x="972" y="484"/><use href="#b10" x="1152" y="484"/><use href="#b10" x="1332" y="484"/><use href="#b10" x="1512" y="484"/><use href="#b10" x="1692" y="484"/><use href="#b10" x="1872" y="484"/><use href="#b10" x="2052" y="484"/><use href="#bd" x="2232" y="484"/><use href="#bd" x="2250" y="484"/>
+<use href="#b10" transform="translate(28 0) rotate(90)"/><use href="#b10" transform="translate(28 180) rotate(90)"/><use href="#bd" x="28" y="360"/><use href="#bd" x="28" y="378"/><use href="#bd" x="28" y="396"/><use href="#bd" x="28" y="414"/><use href="#bd" x="28" y="432"/>
+<circle class="p2" cx="28" cy="484" r="24"/><circle class="p3" cx="28" cy="484" r="14"/>
+<!-- guilloche band 54-94 / 418-458: 65 rings along the long side at pitch 34 from the corner ring (74 438) to a ring on the centre line, 13 up the short side at pitch 33.692 (the ring centres compressed, not the rings, so the last ring sits on the centre line with its 10-wide arch ends intact; the halves alternate ring by ring through the seam) -->
+<use href="#g8" x="74" y="438"/><use href="#g8" x="346" y="438"/><use href="#g8" x="618" y="438"/><use href="#g8" x="890" y="438"/><use href="#g8" x="1162" y="438"/><use href="#g8" x="1434" y="438"/><use href="#g8" x="1706" y="438"/><use href="#g8" x="1978" y="438"/><use href="#ga" x="2250" y="438"/><use href="#gb" transform="translate(2250 438) rotate(180)"/><circle class="p6" cx="2250" cy="438" r="8"/>
+<g transform="translate(74 438) rotate(-90)"><use href="#gra" x="33.692"/><use href="#grb" x="67.385"/><use href="#gra" x="101.077"/><use href="#grb" x="134.769"/><use href="#gra" x="168.462"/><use href="#grb" x="202.154"/><use href="#gra" x="235.846"/><use href="#grb" x="269.538"/><use href="#gra" x="303.231"/><use href="#grb" x="336.923"/><use href="#gra" x="370.615"/><use href="#grb" x="404.308"/><use href="#gra" x="438"/></g>
+<!-- coffer field: frame 94-114 / 398-418, five 350-pitch bays on 20 structure lines, 10 half-line on the centre axis -->
+<path class="p2" d="M94 0h20v418H94zM94 398h2156v20H94zM446 0h20v398h-20zm350 0h20v398h-20zm350 0h20v398h-20zm350 0h20v398h-20zm350 0h20v398h-20zM114 0h1776v10H114z"/>
+<use href="#cof" x="281" y="203"/><use href="#cof" x="631" y="203"/><use href="#cof" x="981" y="203"/><use href="#cof" x="1331" y="203"/><use href="#cof" x="1681" y="203"/>
+<!-- the medallion quarter, centre = the top-right corner: stepped moulding (p2 20, lit p6 bevel 10 on both visible jambs, p3 spandrel), beaded rim r320/300 (eighty beads r8 at 4.5 degrees), p6 disc, the sunburst (long rays to r282 at 22.5 degrees, short to r198 between), beaded boss r70 (24 beads), p6 r52, heart r40/22 -->
+<rect class="p2" x="1890" y="0" width="360" height="372"/><path class="p6" d="M1910 0h10v342h330v10H1910z"/><rect class="p3" x="1920" y="0" width="330" height="342"/>
+<g transform="translate(2250 0)">
+<circle class="p2" r="320"/><use href="#rb5" transform="rotate(180)"/><use href="#rb5" transform="rotate(202.5)"/><use href="#rb5" transform="rotate(225)"/><use href="#rb5" transform="rotate(247.5)"/><use href="#bd" transform="rotate(270) translate(0 -308) scale(1.333)"/><circle class="p6" r="300"/>
+<use href="#ray" transform="rotate(180) translate(0 -60)"/><use href="#ray" transform="scale(-1 1) rotate(90) translate(0 -60)"/><use href="#ray" transform="rotate(202.5) translate(0 -60)"/><use href="#ray" transform="rotate(225) translate(0 -60)"/><use href="#ray" transform="rotate(247.5) translate(0 -60)"/><use href="#ray" transform="rotate(191.25) translate(0 -60) scale(1 0.62)"/><use href="#ray" transform="rotate(213.75) translate(0 -60) scale(1 0.62)"/><use href="#ray" transform="rotate(236.25) translate(0 -60) scale(1 0.62)"/><use href="#ray" transform="rotate(258.75) translate(0 -60) scale(1 0.62)"/>
+<circle class="p2" r="70"/><use href="#bd" transform="rotate(180) translate(0 -61)"/><use href="#bd" transform="rotate(195) translate(0 -61)"/><use href="#bd" transform="rotate(210) translate(0 -61)"/><use href="#bd" transform="rotate(225) translate(0 -61)"/><use href="#bd" transform="rotate(240) translate(0 -61)"/><use href="#bd" transform="rotate(255) translate(0 -61)"/><use href="#bd" transform="rotate(270) translate(0 -61)"/><circle class="p6" r="52"/><circle class="p2" r="40"/><circle class="p5" r="22"/>
+</g>
 </svg>

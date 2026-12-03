@@ -1,44 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2040 1000">
-<title>St George's Hall relief plate: Saint George and the dragon, white marble low relief in three tones, no face; two constructed layers (the dragon low, the horse and rider high) under one lance at 45 degrees (face 3.4 x 1.6667 m; x = +z viewer-right, y down)</title>
+<title>St George's Hall relief plate: Saint George and the dragon, white marble low relief in three tones, no face - three carved planes (the dragon low, the rearing horse middle, the rider high) seated by shadow offsets 8, 14 and 22, each upper plane undercut from the one beneath by a groove in the ground tone (its silhouette dilated by 7 under its own shadow, so the groove keeps to the lit upper-left edge); constructed volumes: the horse's arched neck in one outline with ear and head, a mane of six locks (one lock x6), chest and barrel as two ovals, haunch, four legs tapered at the joints, a streaming tail; the rider's cloak in four fold-grooves, cuirass with belt and lappets, nimbus ring, the lance arm foreshortened over the shaft; the dragon's bat wing (one membrane finger x4 fanned about the wrist (1600 600)), eight spine ridges (one x8), coiled tail with its barb, open jaws hinged on the lance line at (1430 770) with the mouth opening cut from the neck before either stamp; the lance at exactly 45 degrees from (820 160) to its tip (1392 732), the shaft stopped inside the blade; the shared beaded frame of the three plates in the three whites (face 3.4 x 1.6667 m; x = +z viewer-right, y down)</title>
 <defs>
-<!-- the low layer: the dragon - one serpentine body (a 72-wide stroke), a tail barb, three spines on the neck, the head with the jaws open about (1350 760) -->
-<g id="drg" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-<path d="M372 742C352 662 430 640 452 722C482 824 572 882 702 862C826 844 886 782 986 802C1104 826 1186 862 1270 826" fill="none" stroke-width="72"/>
-<path d="M378 724L326 672L412 684Z" stroke="none"/>
-<path d="M1020 784L1040 736L1062 790ZM1082 798L1102 750L1124 804ZM1144 800L1164 752L1186 806Z" stroke="none"/>
-<path d="M1250 790L1300 712L1430 680L1350 760L1480 826L1420 868L1250 862Z" stroke="none"/>
+<!-- the undercut: a plane's silhouette dilated by 7 in the ground tone, laid under the plane's own shadow so only its lit upper-left edge keeps the groove -->
+<filter id="gr" filterUnits="userSpaceOnUse" x="0" y="0" width="2040" height="1000"><feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#D9D4C9" result="f"/><feComposite in="f" in2="d" operator="in"/></filter>
+<pattern id="bd" x="40" y="40" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="6" fill="#ADA79A"/></pattern>
+<g id="fr" fill="none" stroke="currentColor"><rect x="26" y="26" width="1988" height="948" stroke-width="12"/><rect x="66" y="66" width="1908" height="868" stroke-width="5"/></g>
+<!-- the mouth opening, cut from the neck and body before either dragon stamp: the wedge between the jaws' inner edges, closed up-left clear of the neck's top line -->
+<clipPath id="mo"><path clip-rule="evenodd" d="M0 0H2040V1000H0ZM1292 746Q1360 762 1430 770Q1420 690 1404 622L1330 560L1250 662L1284 730Z"/></clipPath>
+<!-- one of each, placed by use: spine ridge; wing finger with the membrane to the next finger (30 degrees clockwise, 0.87 of its length); the finger's ridge groove; claw; mane lock outlined by its own groove; hoof -->
+<path id="sp" d="M-16 0L-2 -42L16 0Z"/>
+<path id="wf" d="M-10 0L-4 -300L4 -300Q62 -232 130 -226Z"/>
+<path id="wg" d="M12 -24L6 -290" fill="none" stroke="#D9D4C9" stroke-width="7" stroke-linecap="round"/>
+<path id="cw" d="M0 0C10 -10 28 -8 36 0C30 2 20 8 14 16C10 10 4 4 0 0Z"/>
+<path id="lk" d="M0 0C-14 -16 -22 -40 -10 -70C-4 -80 6 -76 8 -64C6 -44 14 -20 0 0Z" stroke="#D9D4C9" stroke-width="5" stroke-linejoin="round"/>
+<path id="hf" d="M-28 -10H28L34 14H-34Z"/>
+<!-- the low plane: the dragon - wing fanned about the wrist (1600 600), its humerus running inside the neck and rising from behind the skull, body, coiled tail with its barb, foreleg and claws, eight spine ridges, the head with jaws open 70 degrees about the hinge (1430 770) on the lance line, teeth; neck and body clipped by the mouth opening -->
+<g id="dr" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<use href="#wf" transform="translate(1600 600) rotate(-20) scale(1.13)"/><use href="#wf" transform="translate(1600 600) rotate(10) scale(0.98)"/><use href="#wf" transform="translate(1600 600) rotate(40) scale(0.86)"/><use href="#wf" transform="translate(1600 600) rotate(70) scale(0.75)"/>
+<path d="M1600 600L1793 634C1740 700 1640 760 1500 790Z"/><circle cx="1600" cy="600" r="26"/>
+<g clip-path="url(#mo)"><path d="M1300 782C1380 800 1450 790 1496 716C1526 668 1560 626 1600 600" fill="none" stroke-width="40"/><path d="M560 836C700 884 870 878 1010 820C1110 778 1190 756 1280 770C1330 778 1390 776 1430 764" fill="none" stroke-width="84"/></g>
+<path d="M560 836C500 838 440 852 400 826" fill="none" stroke-width="56"/><path d="M400 826C340 786 356 712 420 716" fill="none" stroke-width="38"/><path d="M420 716C466 720 492 694 476 664" fill="none" stroke-width="24"/><path d="M453 622L494 655L458 673Z"/>
+<path d="M1150 790L1106 852L1168 884" fill="none" stroke-width="36"/><use href="#cw" transform="translate(1168 884) rotate(-25)"/><use href="#cw" transform="translate(1168 884) rotate(15)"/><use href="#cw" transform="translate(1168 884) rotate(55)"/>
+<use href="#sp" transform="translate(470 818) rotate(4) scale(0.7)"/><use href="#sp" transform="translate(690 818) rotate(6)"/><use href="#sp" transform="translate(784 824)"/><use href="#sp" transform="translate(896 808) rotate(-14)"/><use href="#sp" transform="translate(1000 780) rotate(-22)"/><use href="#sp" transform="translate(1098 746) rotate(-18)"/><use href="#sp" transform="translate(1189 726) rotate(-6)"/><use href="#sp" transform="translate(1266 728)"/>
+<path d="M1404 622C1440 660 1470 700 1476 740C1480 780 1460 800 1440 804C1400 820 1340 790 1292 746Q1360 762 1430 770Q1420 690 1404 622Z"/>
+<path d="M1417 684L1421 704L1398 700ZM1422 718L1427 740L1404 736ZM1318 752L1342 756L1334 732ZM1362 760L1384 764L1376 740Z"/>
 </g>
-<!-- the high layer: the rearing horse (body an ellipse rising 25 degrees, the far foreleg behind the neck, the near one before it), the rider (cloak, torso, head, nimbus, lance arm), the lance at exactly 45 degrees from (820 160) into the dragon's mouth -->
-<g id="fig" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-<path d="M716 560C610 556 540 630 526 730C586 650 640 616 736 612Z" stroke="none"/>
-<polyline points="722,600 656,728 690,838" fill="none" stroke-width="48"/>
-<polyline points="802,616 756,742 806,826" fill="none" stroke-width="48"/>
-<polyline points="1120,480 1258,422 1332,478" fill="none" stroke-width="44"/>
-<path d="M940 300C850 300 790 356 772 436C830 410 890 404 960 418Z" stroke="none"/>
-<ellipse cx="900" cy="520" rx="250" ry="120" transform="rotate(-25 900 520)" stroke="none"/>
-<path d="M1070 426L1104 352L1130 382L1160 318L1184 348L1214 288L1238 318L1266 270L1306 262L1312 346L1200 460L1110 494Z" stroke="none"/>
-<path d="M1250 300L1300 248L1352 254L1440 330L1428 374L1340 350L1286 358Z" stroke="none"/>
-<path d="M1292 254L1306 206L1326 250ZM1322 252L1346 212L1356 258Z" stroke="none"/>
-<polyline points="1108,526 1222,508 1290,580" fill="none" stroke-width="44"/>
-<path d="M916 446L1006 420L1030 300L920 296Z" stroke="none"/>
-<circle cx="1036" cy="250" r="40" stroke="none"/>
-<circle cx="1036" cy="250" r="64" fill="none" stroke-width="7"/>
-<polyline points="1010,320 1046,384" fill="none" stroke-width="32"/>
-<circle cx="1044" cy="384" r="16" stroke="none"/>
-<line x1="820" y1="160" x2="1392" y2="732" stroke-width="22"/>
-<path d="M1436 776L1426 738L1388 728L1398 766Z" stroke="none"/>
+<!-- the middle plane: the rearing horse - far legs and tail behind, haunch, barrel and chest as overlapping ovals, one outline round neck, ear and head, the near legs, six locks hung from the crest; each leg a tapered outline, wide at the body, rounded at knee or hock, narrow at the fetlock, its end buried in the hoof -->
+<g id="hs" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<path d="M996 512L1094 602Q1102 609 1100 619L1080 717L1048 711L1062 623L964 548Z"/><use href="#hf" transform="translate(1064 716) rotate(10)"/>
+<path d="M596 650L539 739Q532 749 537 759L584 838L612 822L576 751L636 678Z"/><use href="#hf" transform="translate(592 826)"/>
+<path d="M612 588C530 530 450 500 384 520" fill="none" stroke-width="54"/><path d="M384 520C334 540 304 600 324 660" fill="none" stroke-width="34"/><path d="M324 660C334 684 356 690 384 666" fill="none" stroke-width="18"/>
+<ellipse cx="668" cy="630" rx="104" ry="84" transform="rotate(-20 668 630)"/>
+<path d="M640 634L589 730Q583 740 589 750L643 838L673 822L629 740L684 662Z"/><use href="#hf" transform="translate(654 826)"/>
+<ellipse cx="800" cy="560" rx="185" ry="122" transform="rotate(-28 800 560)"/>
+<ellipse cx="990" cy="445" rx="112" ry="96" transform="rotate(-30 990 445)"/>
+<path d="M960 352C1030 250 1130 200 1210 210C1216 192 1222 180 1232 170C1238 190 1240 206 1238 216C1290 230 1330 290 1340 340C1344 366 1330 386 1308 386C1280 394 1248 384 1234 356C1190 340 1110 390 1050 460Z"/>
+<path d="M1046 480L1152 571Q1161 578 1159 590L1139 687L1105 681L1119 594L1014 520Z"/><use href="#hf" transform="translate(1122 686) rotate(12)"/>
+<use href="#lk" transform="translate(1012 298) rotate(212)"/><use href="#lk" transform="translate(1050 270) rotate(208) scale(1.05)"/><use href="#lk" transform="translate(1090 246) rotate(204) scale(1.1)"/><use href="#lk" transform="translate(1130 228) rotate(200) scale(1.05)"/><use href="#lk" transform="translate(1168 218) rotate(196)"/><use href="#lk" transform="translate(1204 216) rotate(192) scale(0.9)"/>
+</g>
+<!-- the high plane: the rider - flying cloak, leaning cuirass, neck, near leg and boot, the head disc inside the nimbus ring (5.1 clear of the shaft), the lance at exactly 45 degrees with its shaft stopped inside the leaf head, the foreshortened right arm lying over the shaft down to the fist -->
+<g id="rd" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<path d="M920 306C860 250 780 230 716 248C758 268 772 300 750 334C712 376 752 414 804 404L846 426Z"/>
+<path d="M916 304C938 294 962 290 984 296C982 340 964 384 924 424C898 430 866 430 842 424C864 384 892 340 916 304Z"/>
+<path d="M984 254L952 298" fill="none" stroke-width="30"/>
+<path d="M896 418L948 506L936 600" fill="none" stroke-width="36"/><path d="M922 592L966 604L958 630L914 618Z"/>
+<circle cx="992" cy="218" r="38"/><circle cx="992" cy="218" r="64" fill="none" stroke-width="7"/>
+<line x1="820" y1="160" x2="1362" y2="702" stroke-width="16"/><path d="M0 0L-30 -16L-78 0L-30 16Z" transform="translate(1392 732) rotate(45)"/>
+<path d="M978 304L1036 366" fill="none" stroke-width="40"/><path d="M1036 366L1090 430" fill="none" stroke-width="34"/><circle cx="1090" cy="430" r="22"/>
 </g>
 </defs>
-<!-- ground and frame -->
+<!-- ground and the shared frame order: fillet 12, beads r6 at pitch 18 in the shadow tone, fillet 5, corner rosettes r14 light in a shadow-tone ring; the fillets seated by a 5-unit shadow -->
 <rect width="2040" height="1000" fill="#D9D4C9"/>
-<rect x="36" y="36" width="1968" height="928" fill="none" stroke="#ADA79A" stroke-width="18"/>
-<rect x="72" y="72" width="1896" height="856" fill="none" stroke="#F9F7F1" stroke-width="6"/>
-<!-- each layer: its shadow, then its light; the high layer throws the longer shadow and it falls on the dragon -->
-<use href="#drg" color="#ADA79A" transform="translate(8 10)"/>
-<use href="#drg" color="#F9F7F1"/>
-<use href="#fig" color="#ADA79A" transform="translate(18 24)"/>
-<use href="#fig" color="#F9F7F1"/>
-<!-- the rider's near leg lies on the horse: a carved groove in the ground tone separates it, then the leg -->
-<polyline points="952,444 1000,560 1012,690" fill="none" stroke="#D9D4C9" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="952,444 1000,560 1012,690" fill="none" stroke="#F9F7F1" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="url(#bd)" d="M40 40h1960v18h-1960zM40 942h1960v18h-1960zM40 40h18v920h-18zM1982 40h18v920h-18z"/>
+<use href="#fr" color="#ADA79A" transform="translate(5 5)"/><use href="#fr" color="#F9F7F1"/>
+<g fill="#F9F7F1" stroke="#ADA79A" stroke-width="5"><circle cx="49" cy="49" r="14"/><circle cx="1991" cy="49" r="14"/><circle cx="49" cy="951" r="14"/><circle cx="1991" cy="951" r="14"/></g>
+<!-- each plane: its undercut halo (not the lowest), its shadow, its light, then its own carved grooves in the ground tone -->
+<use href="#dr" color="#ADA79A" transform="translate(8 8)"/><use href="#dr" color="#F9F7F1"/>
+<path d="M600 876C720 908 870 902 1010 848C1100 814 1180 792 1260 800" fill="none" stroke="#D9D4C9" stroke-width="6" stroke-linecap="round"/><circle cx="1446" cy="704" r="8" fill="#D9D4C9"/>
+<use href="#wg" transform="translate(1600 600) rotate(-20) scale(1.13)"/><use href="#wg" transform="translate(1600 600) rotate(10) scale(0.98)"/><use href="#wg" transform="translate(1600 600) rotate(40) scale(0.86)"/><use href="#wg" transform="translate(1600 600) rotate(70) scale(0.75)"/>
+<use href="#hs" color="#D9D4C9" filter="url(#gr)"/><use href="#hs" color="#ADA79A" transform="translate(14 14)"/><use href="#hs" color="#F9F7F1"/>
+<g fill="none" stroke="#D9D4C9" stroke-width="7" stroke-linecap="round"><path d="M690 548C770 552 796 636 724 696"/><path d="M888 428C874 470 894 520 950 544"/><path d="M1013 521A27 27 0 0 1 1047 479L1077 503"/><path d="M602 574C524 518 452 490 392 508"/><path d="M392 530C346 548 316 602 334 652"/><path d="M1250 276C1276 300 1272 336 1240 352"/></g><circle cx="1246" cy="254" r="8" fill="#D9D4C9"/>
+<use href="#rd" color="#D9D4C9" filter="url(#gr)"/><use href="#rd" color="#ADA79A" transform="translate(22 22)"/><use href="#rd" color="#F9F7F1"/>
+<g fill="none" stroke="#D9D4C9" stroke-width="6" stroke-linecap="round"><path d="M906 312C856 300 806 290 760 272"/><path d="M900 324C860 334 820 336 778 330"/><path d="M892 336C866 362 840 382 816 398"/><path d="M880 346C852 372 838 394 836 412"/><path d="M836 424C858 384 886 340 910 304"/><path d="M884 364Q924 354 964 360"/><path d="M850 416a12 12 0 0 0 24 0a12 12 0 0 0 24 0a12 12 0 0 0 24 0"/><path d="M1066 422A25 25 0 0 1 1102 408"/><path d="M949 277L939 291"/><path d="M1112 441A25 25 0 0 1 1101 452"/></g>
 </svg>
