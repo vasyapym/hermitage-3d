@@ -303,6 +303,8 @@ export function createLoaders(
         }
         for (const material of materialsOf(obj)) {
           for (const texture of texturesOf(material)) {
+            if (roomId === 'st-george')
+              texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
             renderer.initTexture(texture);
             ledger.register(roomId, 'texture', vramBytes(texture), `tex/${texture.uuid}`);
           }

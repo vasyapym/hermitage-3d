@@ -6,7 +6,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-redraw · 2026-12-03
+Tree: main @ eagle-crisp · 2026-12-04 (the round landed; the battery PASS with the declared flips; the sitting rides)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the wp-night lane merged
 
@@ -20,6 +20,7 @@ Owed:
 - The wp-night sitting — closes when: the owner judges the dec-night frames (the band's read at S0/S0b; the ladder 0.07/0.10/0.14) on the live app; the re-baseline DEC + the census N-rows + the F6 records note ride it → docs/archive/2026-12-02-wpnight.md
 - The wp-crisp sitting — the S0b pair (the WP look on top of the HQ one), the night frames (the device), the WP-5 shimmer (the iPhone glide; OPT-2) → docs/archive/2026-12-02-wpcrisp.md
 - The sg-redraw sitting — closes when: the owner judges the three redrawn plates' in-room read (the eagle, the ornament, the relief); the license :83's pending relief state rides it → docs/archive/2026-12-03-sgredraw.md
+- The eagle-crisp sitting — closes when: the owner judges the eagle's in-room read (the crisp plate, the redrawn heads) from H4; the sg-redraw sitting's eagle item folds into it; the license's pending eagle-crisp state rides it → docs/archive/2026-12-04-eaglecrisp.md
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md
@@ -37,7 +38,7 @@ Owed:
 - Office speckle gate — CLOSED 2026-11-26 (the two-build gate on the reference Mac; the eye's display verdict stands) → docs/archive/2026-11-26-sqshadowdirt.md
 - Office square-kit e2e — CLOSED 2026-11-26 (8/8 on the reference Mac; the box's fails were the machine-stall class) → docs/archive/2026-11-26-sqshadowdirt.md
 
-Recent: 2026-12-03 → docs/archive/2026-12-03-sgredraw.md (row: sg-redraw — the three st-george plates re-drawn; the gates ride the session) · 2026-12-02 → docs/archive/2026-12-02-wpnight.md (row: wp-night, the merge — the WP roofline figures' night read: the moonlit horizon band, dome lookup only) · 2026-12-02 → docs/archive/2026-12-02-wpcrisp.md (row: wp-crisp, the merge — the WP's crisp skyline: the roof prism + OPT-1, the patina, the field knob)
+Recent: 2026-12-04 → docs/archive/2026-12-04-eaglecrisp.md (row: eagle-crisp — the eagle plate: the heads, the line hierarchy, the crisp encode; the level hall walk) · 2026-12-03 → docs/archive/2026-12-03-sgredraw.md (row: sg-redraw — the three st-george plates re-drawn; the gates ride the session) · 2026-12-02 → docs/archive/2026-12-02-wpnight.md (row: wp-night, the merge — the WP roofline figures' night read: the moonlit horizon band, dome lookup only) · 2026-12-02 → docs/archive/2026-12-02-wpcrisp.md (row: wp-crisp, the merge — the WP's crisp skyline: the roof prism + OPT-1, the patina, the field knob)
 
 ## Standing protocol
 

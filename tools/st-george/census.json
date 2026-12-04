@@ -15,7 +15,7 @@
   "drawRule": "merge exported patches by material slot; no per-instance draws",
   "lightmap": {
     "canvasM": 122.9342390332921,
-    "exportedArea": 4612.720247849282,
+    "exportedArea": 4614.173359081801,
     "finalAtlasSize": 2048,
     "patchCount": 1043,
     "shellAtlasSize": 1024,
@@ -251,9 +251,9 @@
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 2329,
+      "bakeOnlyFaces": 2279,
       "count": 5,
-      "exportedFaces": 941,
+      "exportedFaces": 991,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -284,10 +284,10 @@
       ],
       "placedCount": 5,
       "triangles": {
-        "bakeOnly": 3744,
+        "bakeOnly": 3656,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 1676,
-        "unique": 1676
+        "drawn": 1764,
+        "unique": 1764
       },
       "visibility": "mixed"
     },
@@ -634,11 +634,11 @@
     "probe": 6800
   },
   "totals": {
-    "bakeOnlyTriangles": 53136,
+    "bakeOnlyTriangles": 53048,
     "draws": 17,
-    "payloadBytes": 2505072,
+    "payloadBytes": 2507184,
     "textureBytes": 1716800,
-    "triangles": 30114,
-    "uniqueTriangles": 30114
+    "triangles": 30202,
+    "uniqueTriangles": 30202
   }
 }

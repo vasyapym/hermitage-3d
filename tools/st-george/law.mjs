@@ -156,40 +156,46 @@ export const TANGENTS = {
   40: 0.8390996311772799, // tan(40 degrees).
 };
 
+/** Recorded architectural subjects; not rail steering targets. */
+export const THRONE = [X0 + 45, FLOOR_Y + 2.9, AXIS_Z];
+export const THRONE_RISE = [X0 + 45, FLOOR_Y + 5.2, AXIS_Z];
+export const PLAFOND = [X0 + 39, CEILING_Y - 0.1, AXIS_Z];
+export const RELIEF = [X0 + 46.6, FLOOR_Y + 6.6, AXIS_Z];
+
 export const RAIL = [
   {
     id: 'H0',
     position: [X0 + 2.5, FLOOR_Y + 1.65, AXIS_Z],
-    subject: [X0 + 45, FLOOR_Y + 2.9, AXIS_Z],
-    look: { yaw: 35, pitchUp: 40, pitchDown: 15 },
+    subject: [X0 + 45, FLOOR_Y + 1.65, AXIS_Z],
+    look: { yaw: 35, pitchUp: 41.68, pitchDown: 13.32 },
     source: 'RAIL',
   },
   {
     id: 'H1',
     position: [X0 + 12, FLOOR_Y + 1.65, AXIS_Z],
-    subject: [X0 + 45, FLOOR_Y + 5.2, AXIS_Z],
-    look: { yaw: 35, pitchUp: 40, pitchDown: 20 },
+    subject: [X0 + 45, FLOOR_Y + 1.65, AXIS_Z],
+    look: { yaw: 35, pitchUp: 46.14, pitchDown: 13.86 },
     source: 'RAIL',
   },
   {
     id: 'H2',
     position: [X0 + 23.5, FLOOR_Y + 1.65, AXIS_Z],
-    subject: [X0 + 39, CEILING_Y - 0.1, AXIS_Z],
-    look: { yaw: 35, pitchUp: 25, pitchDown: 40 },
+    subject: [X0 + 39, FLOOR_Y + 1.65, AXIS_Z],
+    look: { yaw: 35, pitchUp: 53.02, pitchDown: 11.98 },
     source: 'RAIL',
   },
   {
     id: 'H3',
     position: [X0 + 33, FLOOR_Y + 1.65, AXIS_Z],
-    subject: [X0 + 45, FLOOR_Y + 2.9, AXIS_Z],
-    look: { yaw: 35, pitchUp: 35, pitchDown: 25 },
+    subject: [X0 + 45, FLOOR_Y + 1.65, AXIS_Z],
+    look: { yaw: 35, pitchUp: 40.95, pitchDown: 19.05 },
     source: 'RAIL',
   },
   {
     id: 'H4',
     position: [X0 + 39.5, FLOOR_Y + 1.65, AXIS_Z],
-    subject: [X0 + 46.6, FLOOR_Y + 6.6, AXIS_Z],
-    look: { yaw: 35, pitchUp: 25, pitchDown: 35 },
+    subject: [X0 + 46.6, FLOOR_Y + 1.65, AXIS_Z],
+    look: { yaw: 35, pitchUp: 59.88, pitchDown: 0.12 },
     source: 'RAIL',
   },
 ];
@@ -1326,7 +1332,7 @@ export function buildLaw() {
   const RELIEF_Y = FLOOR_Y + 6.6;
   const canopyX = throneX + L / 47;
   const canopyHalf = W / 7;
-  const crownY = RAIL[1].subject[1];
+  const crownY = THRONE_RISE[1];
   const reliefSlope = (RELIEF_Y - RAIL[4].position[1]) / (RELIEF_X - RAIL[4].position[0]);
   const canopyFrontX = RAIL[4].position[0] + (crownY + 0.1 - RAIL[4].position[1]) / reliefSlope;
   const roofBottom = crownY - height / 50;

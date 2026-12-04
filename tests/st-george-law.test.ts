@@ -26,11 +26,36 @@ const censusPath = new URL('../tools/st-george/census.json', import.meta.url);
  * limits interpolated between stops — the same sweep the law certifies with.
  */
 const STOPS = [
-  { id: 'H0', x: 93.5, up: 0.8390996311772799, down: 0.2679491924311227 },
-  { id: 'H1', x: 103, up: 0.8390996311772799, down: 0.36397023426620234 },
-  { id: 'H2', x: 114.5, up: 0.4663076581549986, down: 0.8390996311772799 },
-  { id: 'H3', x: 124, up: 0.7002075382097097, down: 0.4663076581549986 },
-  { id: 'H4', x: 130.5, up: 0.4663076581549986, down: 0.7002075382097097 },
+  {
+    id: 'H0',
+    x: 93.5,
+    up: Math.tan((41.68 * Math.PI) / 180),
+    down: Math.tan((13.32 * Math.PI) / 180),
+  },
+  {
+    id: 'H1',
+    x: 103,
+    up: Math.tan((46.14 * Math.PI) / 180),
+    down: Math.tan((13.86 * Math.PI) / 180),
+  },
+  {
+    id: 'H2',
+    x: 114.5,
+    up: Math.tan((53.02 * Math.PI) / 180),
+    down: Math.tan((11.98 * Math.PI) / 180),
+  },
+  {
+    id: 'H3',
+    x: 124,
+    up: Math.tan((40.95 * Math.PI) / 180),
+    down: Math.tan((19.05 * Math.PI) / 180),
+  },
+  {
+    id: 'H4',
+    x: 130.5,
+    up: Math.tan((59.88 * Math.PI) / 180),
+    down: Math.tan((0.12 * Math.PI) / 180),
+  },
 ];
 const SWEEP_STEP_M = 0.25;
 const eyes = STOPS.slice(0, -1).flatMap((stop, index) => {
@@ -43,8 +68,8 @@ const eyes = STOPS.slice(0, -1).flatMap((stop, index) => {
     rows.push({
       id: `${stop.id}-${next.id}#${i}`,
       x: stop.x + (next.x - stop.x) * t,
-      up: stop.up + (next.up - stop.up) * t,
-      down: stop.down + (next.down - stop.down) * t,
+      up: Math.tan(Math.atan(stop.up) + (Math.atan(next.up) - Math.atan(stop.up)) * t),
+      down: Math.tan(Math.atan(stop.down) + (Math.atan(next.down) - Math.atan(stop.down)) * t),
     });
   }
   return rows;
@@ -297,13 +322,30 @@ describe('st-george review fixes (pass 1)', () => {
     }
   });
 
+  it('keeps all hall rest aims level (the aims never rise; a held look travels by the B9 turn)', () => {
+    const { rail } = buildLaw();
+    expect(rail.map((stop) => stop.id)).toEqual(['H0', 'H1', 'H2', 'H3', 'H4']);
+    let previousPitch: number | undefined;
+    for (const { position, subject } of rail) {
+      const pitch = Math.atan2(
+        subject[1] - position[1],
+        Math.hypot(subject[0] - position[0], subject[2] - position[2]),
+      );
+      expect(Math.abs(pitch)).toBeLessThanOrEqual(1e-6);
+      if (previousPitch !== undefined) {
+        expect(pitch - previousPitch).toBeLessThanOrEqual(0);
+      }
+      previousPitch = pitch;
+    }
+  });
+
   it('keeps the H4→relief sightline clear of the reshaped canopy (R3)', () => {
     const law = buildLaw();
     const canopy = law.classes.find((group) => group.id === 'canopy');
     const roof = canopy?.instances.find((instance) => instance.id === 'canopy-roof');
-    expect(roof?.max?.[1]).toBe(law.rail[1]?.subject[1]);
+    expect(roof?.max?.[1]).toBe(15.2); // Recorded THRONE_RISE height, not the steering aim.
     const h4 = law.rail[4];
-    const relief = law.rail[4]?.subject;
+    const relief = [137.6, 16.6]; // Recorded RELIEF x/y, not the steering aim.
     const slope = ((relief?.[1] ?? 0) - 11.65) / ((relief?.[0] ?? 0) - (h4?.position[0] ?? 0));
     const clearX = (h4?.position[0] ?? 0) + ((roof?.max?.[1] ?? 0) + 0.1 - 11.65) / slope;
     expect(roof?.min?.[0]).toBeCloseTo(clearX, 9);

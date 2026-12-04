@@ -27,14 +27,14 @@
     },
     {
       "path": "st-george.glb",
-      "bytes": 198460,
-      "sha256": "30d0631d8ceb967d64d985828c53c16dc2903fef75eb61ebba48ddbd930e1d40",
+      "bytes": 199900,
+      "sha256": "aa40ff6db0644e8ad1aa4943c826986b649b8b8ff8d4ac671bb75f5c27d0e276",
       "kind": "glb"
     },
     {
       "path": "tex/eagle-plate.ktx2",
-      "bytes": 308773,
-      "sha256": "2b9df4b05261c93e4528f1ad174a29cd3f75dc70072c11a0b9bb4c937723d103",
+      "bytes": 1138456,
+      "sha256": "65519474b6f053029104a548e6e10eeb73c7d83bd0399d29eaaacd0b4856041e",
       "kind": "ktx2"
     },
     {
@@ -152,17 +152,17 @@
         "name": "chandelier-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 820
+        "triangles": 874
       },
       {
         "name": "chandelier-flame",
         "instances": 1,
         "primitives": 1,
-        "triangles": 856
+        "triangles": 890
       }
     ],
-    "trianglesUnique": 30114,
-    "trianglesDrawn": 30114,
+    "trianglesUnique": 30202,
+    "trianglesDrawn": 30202,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",

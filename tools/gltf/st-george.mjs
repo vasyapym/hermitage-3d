@@ -66,6 +66,23 @@ const TOKTX_ARGS = [
   'bt709',
 ];
 
+const TOKTX_ARGS_BY_SLOT = {
+  'eagle-plate': [
+    '--t2',
+    '--genmipmap',
+    '--assign_oetf',
+    'srgb',
+    '--assign_primaries',
+    'bt709',
+    '--threads',
+    '1',
+    '--encode',
+    'uastc',
+    '--zcmp',
+    '3',
+  ],
+};
+
 function fail(message) {
   throw new ChainError(`st-george-gltf: ${message}`);
 }
@@ -95,7 +112,11 @@ function encodeTextures(stage, texOut, textures) {
     const png = join(stage, 'tex', `${name}.png`);
     const ktx = join(texOut, `${name}.ktx2`);
     if (!existsSync(png)) fail(`missing bpy texture ${png}`);
-    run('toktx', [...TOKTX_ARGS, ktx, png]);
+    run('toktx', [
+      ...(Object.hasOwn(TOKTX_ARGS_BY_SLOT, name) ? TOKTX_ARGS_BY_SLOT[name] : TOKTX_ARGS),
+      ktx,
+      png,
+    ]);
     bytes[name] = statSync(ktx).size;
     total += bytes[name];
   }

@@ -16,13 +16,19 @@
 import type { RoomContract, Vec3 } from '../../src/world/registry';
 
 /** The seat under the canopy. */
-const THRONE: Vec3 = [136.0, 12.9, 14.5];
+export const THRONE: Vec3 = [136.0, 12.9, 14.5];
 /** The pre-turn: the canopy crown, the first lift toward the ceiling. */
-const THRONE_RISE: Vec3 = [136.0, 15.2, 14.5];
+export const THRONE_RISE: Vec3 = [136.0, 15.2, 14.5];
 /** The gilt ceiling ahead; the parquet repeats it one drag down. */
-const PLAFOND: Vec3 = [130.0, 19.9, 14.5];
+export const PLAFOND: Vec3 = [130.0, 19.9, 14.5];
 /** The St George plate above the throne place. */
-const RELIEF: Vec3 = [137.6, 16.6, 14.5];
+export const RELIEF: Vec3 = [137.6, 16.6, 14.5];
+
+/** Level steering targets; the original subjects above remain recorded, not steering. */
+const THRONE_LEVEL: Vec3 = [136.0, 11.65, 14.5];
+const THRONE_RISE_LEVEL: Vec3 = [136.0, 11.65, 14.5];
+const PLAFOND_LEVEL: Vec3 = [130.0, 11.65, 14.5];
+const RELIEF_LEVEL: Vec3 = [137.6, 11.65, 14.5];
 
 export const contract: RoomContract = {
   id: 'st-george',
@@ -34,40 +40,40 @@ export const contract: RoomContract = {
         // The threshold: the whole axis after the narrow gallery.
         id: 'H0',
         position: [93.5, 11.65, 14.5],
-        subject: THRONE,
-        look: { yaw: 35, pitchUp: 40, pitchDown: 15 },
+        subject: THRONE_LEVEL,
+        look: { yaw: 35, pitchUp: 41.68, pitchDown: 13.32 },
         caption: 'caption.h0',
       },
       {
         // The colonnade and the balcony tier; the gaze starts to lift.
         id: 'H1',
         position: [103.0, 11.65, 14.5],
-        subject: THRONE_RISE,
-        look: { yaw: 35, pitchUp: 40, pitchDown: 20 },
+        subject: THRONE_RISE_LEVEL,
+        look: { yaw: 35, pitchUp: 46.14, pitchDown: 13.86 },
         caption: 'caption.h1',
       },
       {
         // The centre: the ceiling and its twin in the floor.
         id: 'H2',
         position: [114.5, 11.65, 14.5],
-        subject: PLAFOND,
-        look: { yaw: 35, pitchUp: 25, pitchDown: 40 },
+        subject: PLAFOND_LEVEL,
+        look: { yaw: 35, pitchUp: 53.02, pitchDown: 11.98 },
         caption: 'caption.h2',
       },
       {
         // The throne place.
         id: 'H3',
         position: [124.0, 11.65, 14.5],
-        subject: THRONE,
-        look: { yaw: 35, pitchUp: 35, pitchDown: 25 },
+        subject: THRONE_LEVEL,
+        look: { yaw: 35, pitchUp: 40.95, pitchDown: 19.05 },
         caption: 'caption.h3',
       },
       {
         // The foot of the dais; the route's end.
         id: 'H4',
         position: [130.5, 11.65, 14.5],
-        subject: RELIEF,
-        look: { yaw: 35, pitchUp: 25, pitchDown: 35 },
+        subject: RELIEF_LEVEL,
+        look: { yaw: 35, pitchUp: 59.88, pitchDown: 0.12 },
         caption: 'caption.h4',
       },
     ],

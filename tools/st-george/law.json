@@ -82264,8 +82264,12 @@
                   14.642416
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.004375000000000479,
@@ -82583,8 +82587,12 @@
                   14.880566
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -82663,8 +82671,12 @@
                   14.880566
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.004374999999999609,
@@ -82733,8 +82745,12 @@
                   14.905566
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.004374999999999609,
@@ -82883,8 +82899,12 @@
                   14.924264
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.0693615062665,
@@ -83048,8 +83068,12 @@
                   15.081973
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.010999999999999496,
@@ -83128,8 +83152,12 @@
                   15.081973
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.004374999999999609,
@@ -83348,8 +83376,12 @@
                   15.054328
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.06936137880599781,
@@ -83429,8 +83461,12 @@
                   15.054328
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -83769,8 +83805,12 @@
                   15.285298
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.9455198918746909
+              }
             },
             {
               "area": 0.037457323747305205,
@@ -83890,8 +83930,12 @@
                   15.1
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -86996,8 +87040,12 @@
                   13.65
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.037457323747305205,
@@ -87117,8 +87165,12 @@
                   13.945672
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.9455198918746909
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -87497,8 +87549,12 @@
                   13.9
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.029859939281426804
+              }
             },
             {
               "area": 0.06936137880599781,
@@ -87578,8 +87634,12 @@
                   13.9
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -87958,8 +88018,12 @@
                   13.945672
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.06936150626650002,
@@ -88043,7 +88107,7 @@
               "witness": {
                 "edge": 0,
                 "stop": "H0-H1#0",
-                "t": 0.43989527175643195
+                "t": 0
               }
             },
             {
@@ -88123,8 +88187,12 @@
                   13.868027
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.010999999999999496,
@@ -88163,8 +88231,12 @@
                   13.918027
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.010999999999999496,
@@ -88427,7 +88499,7 @@
               "witness": {
                 "edge": 0,
                 "stop": "H0-H1#0",
-                "t": 0.3550709102588768
+                "t": 0
               }
             },
             {
@@ -88592,8 +88664,12 @@
                   14.069434
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -88632,8 +88708,12 @@
                   14.119434
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -88742,8 +88822,12 @@
                   14.094434
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.004374999999999609,
@@ -89219,8 +89303,12 @@
                   14.357584
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.0043750000000004965,
@@ -89333,7 +89421,7 @@
               "witness": {
                 "edge": 0,
                 "stop": "H0-H1#0",
-                "t": 0.7707707739251487
+                "t": 0
               }
             },
             {
@@ -92379,8 +92467,12 @@
                   15.4
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#2",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450237,
@@ -92702,8 +92794,12 @@
                   15.521188
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.0043749999999994895,
@@ -92816,7 +92912,7 @@
               "witness": {
                 "edge": 0,
                 "stop": "H0-H1#0",
-                "t": 0.5006963436111935
+                "t": 0
               }
             },
             {
@@ -93021,8 +93117,12 @@
                   15.426596
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -93101,8 +93201,12 @@
                   15.426596
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.0043749999999994895,
@@ -93281,8 +93385,12 @@
                   15.313173
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.028898817892188206
+              }
             },
             {
               "area": 0.03759155361982292,
@@ -93402,8 +93510,12 @@
                   15.279423
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -93562,8 +93674,12 @@
                   15.292154
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 2,
+                "stop": "H0-H1#0",
+                "t": 0.9196366216536574
+              }
             },
             {
               "area": 0.0043749999999994895,
@@ -93863,8 +93979,12 @@
                   15.136396
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 2,
+                "stop": "H0-H1#0",
+                "t": 0.058097421001102705
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -96168,8 +96288,12 @@
                   14.05
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 1,
+                "stop": "H0-H1#0",
+                "t": 0.0487758613444762
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -96508,8 +96632,12 @@
                   13.504071
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.03759155361982292,
@@ -96629,8 +96757,12 @@
                   13.863604
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.028898817892188206
+              }
             },
             {
               "area": 0.011000000000000277,
@@ -96749,8 +96881,12 @@
                   13.707846
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0.6000672734146341
+              }
             },
             {
               "area": 0.010999999999999496,
@@ -97098,7 +97234,7 @@
               "witness": {
                 "edge": 0,
                 "stop": "H0-H1#0",
-                "t": 0.5006963436111935
+                "t": 0
               }
             },
             {
@@ -97178,8 +97314,12 @@
                   13.523404
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -97218,8 +97358,12 @@
                   13.573404
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.011000000000002622,
@@ -97478,8 +97622,12 @@
                   13.630667
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#2",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450237,
@@ -97801,8 +97949,12 @@
                   13.478812
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
             },
             {
               "area": 0.0043749999999994895,
@@ -118396,8 +118548,12 @@
                   15.4
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#34",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450037,
@@ -123687,8 +123843,12 @@
                   13.630667
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#34",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450039,
@@ -127216,8 +127376,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#38",
+                "t": 0
+              }
             },
             {
               "area": 0.012894691177877593,
@@ -127746,8 +127910,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#38",
+                "t": 0
+              }
             }
           ],
           "id": "chandelier-2"
@@ -144617,8 +144785,12 @@
                   15.4
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H1-H2#27",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043449887,
@@ -149908,8 +150080,12 @@
                   13.630667
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H1-H2#27",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043449889,
@@ -153437,8 +153613,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H1-H2#32",
+                "t": 0
+              }
             },
             {
               "area": 0.012894691177879091,
@@ -153967,8 +154147,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H1-H2#32",
+                "t": 0
+              }
             }
           ],
           "id": "chandelier-3"
@@ -170838,8 +171022,12 @@
                   15.4
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H2-H3#12",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450237,
@@ -176129,8 +176317,12 @@
                   13.630667
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H2-H3#12",
+                "t": 0
+              }
             },
             {
               "area": 0.06632245043450237,
@@ -179658,8 +179850,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H2-H3#17",
+                "t": 0
+              }
             },
             {
               "area": 0.012894691177877593,
@@ -180188,8 +180384,12 @@
                   14.5
                 ]
               ],
-              "visibility": "bake-only",
-              "witness": null
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H2-H3#17",
+                "t": 0
+              }
             }
           ],
           "id": "chandelier-4"
@@ -234455,7 +234655,7 @@
               "witness": {
                 "edge": 1,
                 "stop": "H0-H1#0",
-                "t": 0.22321397747955438
+                "t": 0.2082506995735494
               }
             }
           ],
@@ -234913,8 +235113,8 @@
     {
       "id": "H0",
       "look": {
-        "pitchDown": 15,
-        "pitchUp": 40,
+        "pitchDown": 13.32,
+        "pitchUp": 41.68,
         "yaw": 35
       },
       "position": [
@@ -234925,15 +235125,15 @@
       "source": "RAIL",
       "subject": [
         136,
-        12.9,
+        11.65,
         14.5
       ]
     },
     {
       "id": "H1",
       "look": {
-        "pitchDown": 20,
-        "pitchUp": 40,
+        "pitchDown": 13.86,
+        "pitchUp": 46.14,
         "yaw": 35
       },
       "position": [
@@ -234944,15 +235144,15 @@
       "source": "RAIL",
       "subject": [
         136,
-        15.2,
+        11.65,
         14.5
       ]
     },
     {
       "id": "H2",
       "look": {
-        "pitchDown": 40,
-        "pitchUp": 25,
+        "pitchDown": 11.98,
+        "pitchUp": 53.02,
         "yaw": 35
       },
       "position": [
@@ -234963,15 +235163,15 @@
       "source": "RAIL",
       "subject": [
         130,
-        19.9,
+        11.65,
         14.5
       ]
     },
     {
       "id": "H3",
       "look": {
-        "pitchDown": 25,
-        "pitchUp": 35,
+        "pitchDown": 19.05,
+        "pitchUp": 40.95,
         "yaw": 35
       },
       "position": [
@@ -234982,15 +235182,15 @@
       "source": "RAIL",
       "subject": [
         136,
-        12.9,
+        11.65,
         14.5
       ]
     },
     {
       "id": "H4",
       "look": {
-        "pitchDown": 35,
-        "pitchUp": 25,
+        "pitchDown": 0.12,
+        "pitchUp": 59.88,
         "yaw": 35
       },
       "position": [
@@ -235001,7 +235201,7 @@
       "source": "RAIL",
       "subject": [
         137.6,
-        16.6,
+        11.65,
         14.5
       ]
     }
