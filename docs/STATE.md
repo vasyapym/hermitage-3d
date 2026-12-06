@@ -6,13 +6,13 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-room · 2026-12-06 (landed; validate green; pushed; battery job sgroom-battery filed, verdict pending; sitting owed)
+Tree: main @ sg-room · 2026-12-06 (landed; validate green; battery 99/5/22 34.9m — the 4 prior declared flips + 1 box-class touch-rail, no new sg-room failures; the re-baselines ride the sittings; sitting owed)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the wp-night lane merged
 
 Owed:
 - sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting
-- SG batteries — closes on sg-room's filed job/verdict and sg-improve's pending retry disposition → docs/archive/2026-12-06-sgroom.md#the-gates-and-delivery
+- SG batteries — sg-room's verdict landed (99/5/22: the 4 prior flips + 1 box-class touch-rail); the re-baselines ride the sittings; sg-improve's retry disposition is the owner's word → docs/archive/2026-12-06-sgroom.md#the-battery-verdict
 - mg-black-tail — closes on portrait/door verdicts and silk dead-code disposition → docs/archive/2026-12-06-sgroom.md#carry-mg
 - Fixtures guard — closes when the baseline-path guard is fixed and 22 pins run → docs/archive/2026-12-06-sgroom.md#carry-fixtures
 - Square/WP/night sittings — closes on the carried device/frame verdicts, follow-ups and authorised re-baselines → docs/archive/2026-12-06-sgroom.md#carry-square-wp-night
