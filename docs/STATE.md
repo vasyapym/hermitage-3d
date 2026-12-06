@@ -6,7 +6,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-improve · 2026-12-06 (the round landed; the branch gate green; the FULL battery filed to the box, PENDING; the sitting rides)
+Tree: main @ sg-improve · 2026-12-06 (the round landed; the branch gate green; the battery verdict 98/6/22 39.4m on the box — the 4 declared golden flips + 2 box-class chromium failures, the second run pending; the sitting rides)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the wp-night lane merged
 
@@ -19,7 +19,7 @@ Owed:
 - The sq-facade-art sitting — closes when: the owner judges the S0b golden pair (the HQ look) — the pair FLIPPED at the union gate run (the declared class; golden-dec-night/oct-night held); the re-baseline + the F6 slit + the F7 comment ride it → docs/archive/2026-12-01-sqfacadeart.md
 - The wp-night sitting — closes when: the owner judges the dec-night frames (the band's read at S0/S0b; the ladder 0.07/0.10/0.14) on the live app; the re-baseline DEC + the census N-rows + the F6 records note ride it → docs/archive/2026-12-02-wpnight.md
 - The wp-crisp sitting — the S0b pair (the WP look on top of the HQ one), the night frames (the device), the WP-5 shimmer (the iPhone glide; OPT-2) → docs/archive/2026-12-02-wpcrisp.md
-- The sg-improve sitting — closes when: the owner judges the heads (both scales), the torchères, the throne-without-back and the whole room at a walk on the live app; the sg-redraw and eagle-crisp sittings fold into it (their plates ride the same eye); the FULL battery verdict rides the box job sgimprove-battery → docs/archive/2026-12-05-sgimprove.md
+- The sg-improve sitting — closes when: the owner judges the heads (both scales), the torchères, the throne-without-back and the whole room at a walk on the live app; the sg-redraw and eagle-crisp sittings fold into it (their plates ride the same eye); the FULL battery verdict landed 98/6/22 (the 4 declared flips await the sitting's re-baseline; the 2 box-class chromium failures — load-line en timeout + touch-rail walk-stall, the recorded GL-stall class — await the second run, blocked on the owner's 4173 preview) → docs/archive/2026-12-05-sgimprove.md
 - The night law's device sitting — closes when: the owner judges the t0 night frames (the stars 0 vs 24, the frame row) on the live app, q=t0 — the vault round-1 links
 - Jordan J1 spire read — closes when: the owner judges the J1 frame; the caption fallback stays parked → docs/parking-lot.md
 - Jordan Mac pane parity — closes when: a Mac rebuild verifies UVs, sampler and orientation against pane-neva.mjs → docs/archive/2026-11-23-jordannext.md

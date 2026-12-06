@@ -59,6 +59,10 @@ the owner's decree (2026-12-06, now in the declarations).
 - The FULL battery NOT RUN locally — filed to the office box as `jobs/open/
   sgimprove-battery` (PENDING; CI = the standing second gate).
 
+## The battery verdict (the box, 2026-12-06)
+
+- sgimprove-battery2: 98 passed / 6 failed / 22 skipped (39.4m). The 4 goldens = the DECLARED flip classes (S1 noon, dec night lattice, S0b dec noon/night — the wp-crisp/wp-night set; the re-baseline rides the sitting). The 2 chromium failures are the box-environment class: the load-line en test's HUD never settled within 240 s on the untouched jordan room (the timeout class), and the touch-rail walk stalled < 700 ms after a foreign lift (the recorded GL-stall class, no code change, the re-run heals). The second run is pending, blocked on the owner's 4173 preview.
+
 ## The footprint verification (the probe, before → after)
 
 | measure | before (eagle-crisp) | after (sg-improve) |
