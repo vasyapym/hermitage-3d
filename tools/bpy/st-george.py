@@ -795,13 +795,20 @@ def build_face(bm, face, account, build_geometry, adopt_host=None):
     account['expected'] += declared
 
 
+# Bake-only exceptions to the one-object-per-slot construction. These are law
+# CLASS ids and SLOT ids; object names, instance order and heights are not keys.
+# A private material is essential: two objects sharing one material would still
+# receive the same node strength. Export mode retains the original slot mesh.
+BAKE_CLASS_SPLIT_SLOTS = {
+    'dais-standards': frozenset({'chandelier-flame'}),
+}
 def build_slot_meshes(collection, materials, build_all):
-    """One merged mesh per slot, created in slot order; faces in law order.
-    In export mode only the exported faces build geometry (DEC-005: the
-    rail-frusta union is the modelled area; bake-only faces live in the bake
-    scene alone), while every non-adopted face still claims its chart patch —
-    the adopted classes (the rg-f5 borrowed-cells law) borrow their host faces'
-    cells instead."""
+    """Build in slot/law order, with private class emitters in bake mode only.
+    Export mode remains one merged mesh per slot. In bake mode the standards'
+    flame faces are routed, not copied, to a separate object and material.
+    Slot accounting remains aggregate; chart allocation and adopted-host UVs
+    still follow the original single law traversal.
+    """
     parts = []
     for slot in range(len(SLOT_IDS)):
         name = SLOT_IDS[slot]
@@ -809,31 +816,79 @@ def build_slot_meshes(collection, materials, build_all):
         _layers(bm)
         account = {'faces': 0, 'patches': 0, 'quads': 0, 'fan': 0, 'expected': 0, 'built': 0}
         ACCOUNT[name] = account
+        class_parts = {}
         for group in CLASSES:                       # law order
-            adopt_host = ADOPTED_HOSTS.get(group.get('id'))
+            class_id = group.get('id')
+            adopt_host = ADOPTED_HOSTS.get(class_id)
+            split_class = (
+                build_all
+                and name in BAKE_CLASS_SPLIT_SLOTS.get(class_id, ())
+            )
             for instance in group['instances']:     # law order
                 for face in _key(instance, 'faces', 'instance %s'
                                  % instance.get('id', '?')):
                     if face.get('materialSlot') != slot:
                         continue
                     build_this = build_all or face['visibility'] == 'exported'
-                    build_face(bm, face, account, build_this, adopt_host)
+                    target_bm = bm
+                    target_account = account
+                    if split_class and build_this:
+                        if class_id not in class_parts:
+                            part_name = '%s__%s' % (name, class_id)
+                            class_obj, class_bm = _new_part(collection, part_name)
+                            _layers(class_bm)
+                            class_mat = materials[name].copy()
+                            class_mat.name = part_name
+                            class_mat['bake_class_id'] = class_id
+                            class_mat['bake_slot_id'] = name
+                            class_obj['bake_class_id'] = class_id
+                            class_obj['bake_slot_id'] = name
+                            class_obj.data.materials.append(class_mat)
+                            class_parts[class_id] = (class_obj, class_bm)
+                            # The private part keeps its OWN account: the per-mesh
+                            # triangle gate (_finish_all) reads ACCOUNT[obj.name],
+                            # so the routed faces' law counts belong here, not on
+                            # the parent slot (whose built mesh no longer carries
+                            # them). build_summary folds these back into the
+                            # slot's row, so the summary stays per-slot = per-draw.
+                            ACCOUNT[part_name] = {'faces': 0, 'patches': 0, 'quads': 0,
+                                                  'fan': 0, 'expected': 0, 'built': 0,
+                                                  'slot': name}
+                        target_bm = class_parts[class_id][1]
+                        target_account = ACCOUNT['%s__%s' % (name, class_id)]
+                    build_face(target_bm, face, target_account, build_this, adopt_host)
         if account['faces'] == 0:
             refuse('slot %s (index %d) built no faces' % (name, slot))
         obj.data.materials.append(materials[name])
         parts.append(_finish(obj, bm))
+        for class_obj, class_bm in class_parts.values():
+            parts.append(_finish(class_obj, class_bm))
     return parts
 
 
 # ---- the summary (the sibling shape: per-mesh triangles/faces/draw materials) ----
 def build_summary():
     meshes = {}
+    # The bake-only class splits (BAKE_CLASS_SPLIT_SLOTS) keep private ACCOUNTS
+    # ('<slot>__<class>'); fold them back into their slot's row so the summary
+    # stays per-slot = per-draw in both modes.
+    folded = {}
+    for key, acct in ACCOUNT.items():
+        if isinstance(acct, dict) and 'slot' in acct:
+            folded.setdefault(acct['slot'], []).append(acct)
     for name in SLOT_IDS:
         account = ACCOUNT[name]
-        meshes[name] = {'faces': account['faces'],
-                        'lmPatches': account['patches'],
+        faces = account['faces']
+        patches = account['patches']
+        built = account['built']
+        for acct in folded.get(name, ()):
+            faces += acct['faces']
+            patches += acct['patches']
+            built += acct['built']
+        meshes[name] = {'faces': faces,
+                        'lmPatches': patches,
                         'materials': [name],
-                        'triangles': account['built']}
+                        'triangles': built}
     drawn = 0
     bake_only = 0
     class_rows = {}
@@ -1024,7 +1079,11 @@ def main():
             for face in _key(instance, 'faces', 'instance of class %s'
                              % group.get('id', '?'))
             if face['visibility'] == 'exported')
+    # The bake-only class splits (BAKE_CLASS_SPLIT_SLOTS) hold private ACCOUNTS
+    # ('<slot>__<class>'); their faces are part of the law's count — fold them in.
     built_faces = sum(ACCOUNT[name]['faces'] for name in SLOT_IDS)
+    built_faces += sum(acct['faces'] for acct in ACCOUNT.values()
+                       if isinstance(acct, dict) and 'slot' in acct)
     if built_faces != expected_faces:
         refuse('built %d of the %s %d faces'
                % (built_faces, 'law' if BAKE else 'law exported', expected_faces))

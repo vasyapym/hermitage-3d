@@ -1290,27 +1290,47 @@ export function buildLaw() {
   for (let step = 0; step < 3; step += 1) {
     const halfLength = L / 24 - (step * L) / 240;
     const halfWidth = W / 6 - (step * W) / 60;
-    dais.push(
-      boxInstance(
-        `dais-${step}`,
-        [throneX - halfLength, FLOOR_Y + step * stepHeight, AXIS_Z - halfWidth],
-        [throneX + halfLength, FLOOR_Y + (step + 1) * stepHeight, AXIS_Z + halfWidth],
-        10,
-      ),
+    const id = `dais-${step}`;
+    const instance = boxInstance(
+      id,
+      [throneX - halfLength, FLOOR_Y + step * stepHeight, AXIS_Z - halfWidth],
+      [throneX + halfLength, FLOOR_Y + (step + 1) * stepHeight, AXIS_Z + halfWidth],
+      10,
     );
+    // AL-SG-4 / 92: per-face dressing, not overlay geometry. Keep the
+    // original vertices, tessellation, witnesses and AABB; only six slots
+    // across the three instances change. The 5 mm overlay remains fallback.
+    dais.push({
+      ...instance,
+      faces: instance.faces.map((fc) =>
+        fc.id === `${id}/top` || fc.id === `${id}/west` ? { ...fc, materialSlot: 11 } : fc,
+      ),
+    });
   }
   classes.push(elementClass('throne-dais', 'G', dais));
 
   const seatY = FLOOR_Y + 3 * stepHeight;
-  const seatHalf = W / 24;
+  // AL-SG-4 / 91: furniture-metre offsets, not hall fractions. The
+  // frozen form puts the arms on the seat and frames the cloth back with
+  // gilt stiles. Keep the existing class/source and the seat instance id.
+  // No adopted-lightmap override: every new face follows the class default.
+  const chair = (id, x0, x1, y0, y1, z0, z1, slot) =>
+    boxInstance(
+      id,
+      [throneX + x0, seatY + y0, AXIS_Z + z0],
+      [throneX + x1, seatY + y1, AXIS_Z + z1],
+      slot,
+    );
   classes.push(
     elementClass('throne-seat', 'G', [
-      boxInstance(
-        'seat',
-        [throneX - seatHalf, seatY, AXIS_Z - seatHalf],
-        [throneX + seatHalf, FLOOR_Y + 2.9, AXIS_Z + seatHalf],
-        12,
-      ),
+      chair('seat', -0.2, 0.7, 0, 0.55, -0.6, 0.6, 12),
+      chair('cushion', -0.15, 0.5, 0.55, 0.65, -0.5, 0.5, 11),
+      chair('arm--1', -0.15, 0.5, 0.55, 1.15, -0.6, -0.5, 12),
+      chair('arm-1', -0.15, 0.5, 0.55, 1.15, 0.5, 0.6, 12),
+      chair('back', 0.5, 0.7, 0.55, 1.9, -0.5, 0.5, 11),
+      chair('stile--1', 0.5, 0.7, 0.55, 1.9, -0.6, -0.5, 12),
+      chair('stile-1', 0.5, 0.7, 0.55, 1.9, 0.5, 0.6, 12),
+      chair('crest', 0.48, 0.72, 1.9, 2, -0.62, 0.62, 12),
     ]),
   );
 
@@ -1466,6 +1486,39 @@ export function buildLaw() {
       ),
     );
   }
+  // AL-SG-4 / 92: the drapes occupy the roof's front plane. Hang the
+  // front cloth outside that plane and the returns outside the roof sides;
+  // all contacts are face-to-face, without intersecting the drape heads.
+  // The 0.04 gilt fringe is INCLUDED in the frozen 0.38 total drop.
+  const valanceThickness = 0.03;
+  const valanceHalf = canopyHalf + valanceThickness;
+  canopy.push(
+    boxInstance(
+      'valance-front',
+      [canopyFrontX - valanceThickness, roofBottom - 0.34, AXIS_Z - valanceHalf],
+      [canopyFrontX, roofBottom, AXIS_Z + valanceHalf],
+      11,
+    ),
+    boxInstance(
+      'valance-fringe',
+      [canopyFrontX - valanceThickness, roofBottom - 0.38, AXIS_Z - valanceHalf],
+      [canopyFrontX, roofBottom - 0.34, AXIS_Z + valanceHalf],
+      12,
+    ),
+  );
+  for (const side of [-1, 1]) {
+    const z0 = AXIS_Z + side * canopyHalf;
+    const z1 = AXIS_Z + side * valanceHalf;
+    canopy.push(
+      boxInstance(
+        `valance-side-${side}`,
+        [canopyFrontX, roofBottom - 0.38, Math.min(z0, z1)],
+        [canopyX, roofBottom, Math.max(z0, z1)],
+        11,
+      ),
+    );
+  }
+  // No adopted cells: retain the canopy class's default lightmap path.
   classes.push(elementClass('canopy', 'G', canopy));
   classes.push(
     elementClass('eagle-plate', 'H', [

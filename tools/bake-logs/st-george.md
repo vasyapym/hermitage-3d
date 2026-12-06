@@ -6,18 +6,18 @@ The committed ktx2 bytes + sha256 below are the byte-identity gate (`--verify`).
 
 | state | command | Blender | res | samples | denoiser | white point | peak | clipped | wall s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| day | `node tools/bake.mjs st-george day` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 2.09 | 1.7114 | 0 | 75.1 |
-| dusk | `node tools/bake.mjs st-george dusk` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 0.46 | 0.432 | 0 | 153.5 |
-| nightChandeliers | `node tools/bake.mjs st-george nightChandeliers` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 1.07 | 1.0232 | 0 | 100.9 |
+| day | `node tools/bake.mjs st-george day` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 2.09 | 1.9834 | 0 | 97.1 |
+| dusk | `node tools/bake.mjs st-george dusk` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 0.46 | 0.3982 | 0 | 174.3 |
+| nightChandeliers | `node tools/bake.mjs st-george nightChandeliers` | Blender 4.2.23 LTS | 2048 | 128 | OPENIMAGEDENOISE | 1.07 | 0.9004 | 0 | 105.4 |
 
 ## Artifacts
 
 | state | file | bytes | sha256 |
 | --- | --- | --- | --- |
-| day | lm/day.ktx2 | 14720 | d223d26d7d51a5f818a50bc9ccdadfb5e8cebe455a4c756c315c1ba324a2e379 |
-| dusk | lm/dusk.ktx2 | 11806 | a00c653a7b043cd6341537199ced0e3511df485fd2e6d6d72d147010aa513dd4 |
-| dusk | probe/dusk.ktx2 | 7244 | b77ece058d3605b2d406667e0c963c70f59eb28dc571fdabcbe852911196351c |
-| nightChandeliers | lm/night.ktx2 | 11697 | c6b88270a30893c359f7a7305ca46e3ee2c42af57054b5d57390bf19c6d99888 |
+| day | lm/day.ktx2 | 16490 | 581ec3512fc073226c43182537539806c4a15ff67e70a0cba4f693ab4a1806f1 |
+| dusk | lm/dusk.ktx2 | 13872 | cb7737351711a025b34a85c07571896c4ef8c0a85ba4f629d17c2ede220d2b6b |
+| dusk | probe/dusk.ktx2 | 7916 | e15f7e01e027bc47a681f13e2bb7ed096fef2187d1079339c51aa39ec69fd946 |
+| nightChandeliers | lm/night.ktx2 | 12002 | 03a6c22f2814578028dd5651ed3f4abb3110e42ec63e0359f249deca8b93c0a2 |
 
 ## Borrowed-hardware menu
 

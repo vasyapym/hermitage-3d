@@ -145,6 +145,108 @@ function independentlySeen(face: Face): boolean {
 }
 
 describe('st-george P7 byte pins', () => {
+  it('keeps the existing 19 classes and dresses only the dais top and west faces (91/92)', () => {
+    const law = buildLaw();
+    expect(law.classes).toHaveLength(19);
+    const dais = law.classes.find((group) => group.id === 'throne-dais');
+    if (dais === undefined) throw new Error('the throne-dais class is missing');
+    expect(dais.count).toBe(3);
+    expect(dais.instances.map((instance) => instance.id)).toEqual(['dais-0', 'dais-1', 'dais-2']);
+    let clothFaces = 0;
+    for (const [step, instance] of dais.instances.entries()) {
+      const halfLength = 47 / 24 - (step * 47) / 240;
+      const halfWidth = 17 / 6 - (step * 17) / 60;
+      const bounds = instanceAabb(instance);
+      const min = [136 - halfLength, 10 + step * 0.2, 14.5 - halfWidth];
+      const max = [136 + halfLength, 10 + (step + 1) * 0.2, 14.5 + halfWidth];
+      for (let axis = 0; axis < 3; axis += 1) {
+        expect(bounds.min[axis]).toBeCloseTo(min[axis] ?? NaN, 9);
+        expect(bounds.max[axis]).toBeCloseTo(max[axis] ?? NaN, 9);
+      }
+      expect(instance.faces.map((face) => face.id)).toEqual(
+        ['west', 'east', 'bottom', 'top', 'south', 'north'].map((side) => `${instance.id}/${side}`),
+      );
+      for (const face of instance.faces) {
+        const cloth = face.id === `${instance.id}/top` || face.id === `${instance.id}/west`;
+        expect(face.materialSlot).toBe(cloth ? 11 : 10);
+        if (cloth) clothFaces += 1;
+      }
+    }
+    expect(clothFaces).toBe(6);
+  });
+
+  it('pins the four outside valance boxes without changing the canopy roof (92)', () => {
+    const law = buildLaw();
+    const canopy = law.classes.find((group) => group.id === 'canopy');
+    if (canopy === undefined) throw new Error('the canopy class is missing');
+    expect(canopy.count).toBe(8);
+    expect(canopy.instances.map((instance) => instance.id)).toEqual([
+      'canopy-roof',
+      'canopy-back',
+      'canopy-drape--1',
+      'canopy-drape-1',
+      'valance-front',
+      'valance-fringe',
+      'valance-side--1',
+      'valance-side-1',
+    ]);
+    const roof = canopy.instances.find((instance) => instance.id === 'canopy-roof');
+    if (roof === undefined) throw new Error('the canopy roof is missing');
+    const roofBounds = instanceAabb(roof);
+    const frontX = roofBounds.min[0];
+    const roofBottom = roofBounds.min[1];
+    const half = 17 / 7;
+    expect(roofBounds.max[1]).toBeCloseTo(15.2, 9);
+    expect(roofBottom).toBeCloseTo(15, 9);
+    const expected = [
+      {
+        id: 'valance-front',
+        slot: 11,
+        min: [frontX - 0.03, roofBottom - 0.34, 14.5 - half - 0.03],
+        max: [frontX, roofBottom, 14.5 + half + 0.03],
+      },
+      {
+        id: 'valance-fringe',
+        slot: 12,
+        min: [frontX - 0.03, roofBottom - 0.38, 14.5 - half - 0.03],
+        max: [frontX, roofBottom - 0.34, 14.5 + half + 0.03],
+      },
+      {
+        id: 'valance-side--1',
+        slot: 11,
+        min: [frontX, roofBottom - 0.38, 14.5 - half - 0.03],
+        max: [137, roofBottom, 14.5 - half],
+      },
+      {
+        id: 'valance-side-1',
+        slot: 11,
+        min: [frontX, roofBottom - 0.38, 14.5 + half],
+        max: [137, roofBottom, 14.5 + half + 0.03],
+      },
+    ];
+    for (const row of expected) {
+      const instance = canopy.instances.find((entry) => entry.id === row.id);
+      if (instance === undefined) throw new Error(`missing valance instance ${row.id}`);
+      const bounds = instanceAabb(instance);
+      expect(instance.faces).toHaveLength(6);
+      expect(instance.faces.every((face) => face.materialSlot === row.slot)).toBe(true);
+      for (let axis = 0; axis < 3; axis += 1) {
+        expect(bounds.min[axis]).toBeCloseTo(row.min[axis] ?? NaN, 9);
+        expect(bounds.max[axis]).toBeCloseTo(row.max[axis] ?? NaN, 9);
+      }
+      for (const other of canopy.instances) {
+        if (other.id === instance.id) continue;
+        const otherBounds = instanceAabb(other);
+        const overlaps = [0, 1, 2].map(
+          (axis) =>
+            Math.min(bounds.max[axis] ?? -Infinity, otherBounds.max[axis] ?? -Infinity) -
+            Math.max(bounds.min[axis] ?? Infinity, otherBounds.min[axis] ?? Infinity),
+        );
+        expect(overlaps.every((overlap) => overlap > 1e-9)).toBe(false);
+      }
+    }
+  });
+
   it('regenerates law.json byte for byte', () => {
     expect(serializeLaw(buildLaw())).toBe(readFileSync(lawPath, 'utf8'));
   });
@@ -722,19 +824,44 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
   it('removes only the throne back and preserves the seat (item 6)', () => {
     const law = buildLaw();
     const seat = law.classes.find((entry) => entry.id === 'throne-seat');
-    expect(seat?.count).toBe(1);
-    expect(seat?.instances.map((instance) => instance.id)).toEqual(['seat']);
-    expect(seat?.instances.some((instance) => instance.id === 'seat-back')).toBe(false);
-    const instance = seat?.instances[0];
-    if (instance === undefined) throw new Error('the seat instance is missing');
-    // unchanged seat slot 12 and the original seat bounds:
-    expect(instance.faces.every((face) => face.materialSlot === 12)).toBe(true);
-    expect(instance.min?.[0]).toBeCloseTo(136 - 17 / 24, 9);
-    expect(instance.max?.[0]).toBeCloseTo(136 + 17 / 24, 9);
-    expect(instance.min?.[1]).toBeCloseTo(10 + 3 * (10 / 50), 9);
-    expect(instance.max?.[1]).toBeCloseTo(12.9, 9);
-    expect(instance.min?.[2]).toBeCloseTo(14.5 - 17 / 24, 9);
-    expect(instance.max?.[2]).toBeCloseTo(14.5 + 17 / 24, 9);
+    if (seat === undefined) throw new Error('the throne-seat class is missing');
+    expect(seat.count).toBe(8);
+    expect(seat.source).toBe('G');
+    expect(seat.instances.some((instance) => instance.id === 'seat-back')).toBe(false);
+    const expected = [
+      { id: 'seat', slot: 12, min: [135.8, 10.6, 13.9], max: [136.7, 11.15, 15.1] },
+      { id: 'cushion', slot: 11, min: [135.85, 11.15, 14], max: [136.5, 11.25, 15] },
+      { id: 'arm--1', slot: 12, min: [135.85, 11.15, 13.9], max: [136.5, 11.75, 14] },
+      { id: 'arm-1', slot: 12, min: [135.85, 11.15, 15], max: [136.5, 11.75, 15.1] },
+      { id: 'back', slot: 11, min: [136.5, 11.15, 14], max: [136.7, 12.5, 15] },
+      { id: 'stile--1', slot: 12, min: [136.5, 11.15, 13.9], max: [136.7, 12.5, 14] },
+      { id: 'stile-1', slot: 12, min: [136.5, 11.15, 15], max: [136.7, 12.5, 15.1] },
+      { id: 'crest', slot: 12, min: [136.48, 12.5, 13.88], max: [136.72, 12.6, 15.12] },
+    ];
+    expect(seat.instances.map((instance) => instance.id)).toEqual(expected.map((row) => row.id));
+    for (const row of expected) {
+      const instance = seat.instances.find((entry) => entry.id === row.id);
+      if (instance === undefined) throw new Error(`missing chair instance ${row.id}`);
+      const bounds = instanceAabb(instance);
+      expect(instance.faces).toHaveLength(6);
+      expect(instance.faces.every((face) => face.materialSlot === row.slot)).toBe(true);
+      for (let axis = 0; axis < 3; axis += 1) {
+        expect(bounds.min[axis]).toBeCloseTo(row.min[axis] ?? NaN, 9);
+        expect(bounds.max[axis]).toBeCloseTo(row.max[axis] ?? NaN, 9);
+      }
+    }
+    for (const [i, left] of seat.instances.entries()) {
+      for (const right of seat.instances.slice(i + 1)) {
+        const a = instanceAabb(left);
+        const b = instanceAabb(right);
+        const overlaps = [0, 1, 2].map(
+          (axis) =>
+            Math.min(a.max[axis] ?? -Infinity, b.max[axis] ?? -Infinity) -
+            Math.max(a.min[axis] ?? Infinity, b.min[axis] ?? Infinity),
+        );
+        expect(overlaps.every((overlap) => overlap > 1e-9)).toBe(false);
+      }
+    }
   });
 
   it('records why the old back hid the eagle (item 7)', () => {
@@ -788,53 +915,50 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     const eagleMaxY = Math.max(...ys);
     const eagleMinZ = Math.min(...zs);
     const eagleMaxZ = Math.max(...zs);
-    const seat = law.classes.find((entry) => entry.id === 'throne-seat')?.instances[0];
-    const canopy = law.classes.find((entry) => entry.id === 'canopy')?.instances ?? [];
-    if (seat === undefined) throw new Error('the seat instance is missing');
-    const obstacles = [instanceAabb(seat), ...canopy.map((c) => instanceAabb(c))];
-    const topTargets: Vec3[] = [
-      [eagleX, eagleMaxY, eagleMinZ],
-      [eagleX, eagleMaxY, 14.5],
-      [eagleX, eagleMaxY, eagleMaxZ],
-    ];
-    for (const stopId of ['H4', 'H3']) {
-      const stop = law.rail.find((entry) => entry.id === stopId);
-      if (stop === undefined) throw new Error(`missing stop ${stopId}`);
-      for (const target of topTargets) {
-        for (const box of obstacles) {
-          expect(segmentHitsBox(stop.position, target, box.min, box.max)).toBe(false);
+    const chair = law.classes.find((entry) => entry.id === 'throne-seat')?.instances;
+    const canopy = law.classes.find((entry) => entry.id === 'canopy')?.instances;
+    if (chair === undefined || canopy === undefined) throw new Error('missing throne classes');
+    const crest = chair.find((instance) => instance.id === 'crest');
+    if (crest === undefined) throw new Error('the crest instance is missing');
+    const crestBounds = instanceAabb(crest);
+    const crestTop = crestBounds.max[1];
+    const crestMinX = crestBounds.min[0];
+    const eyeY = 11.65;
+    const obstacles = [...chair, ...canopy].map((instance) => instanceAabb(instance));
+    // Every chair part and every canopy part participates, at all five stops.
+    // The plate's bottom and corners are now clear, not merely its upper 34%.
+    for (const stop of law.rail) {
+      for (const y of [eagleMinY, (eagleMinY + eagleMaxY) / 2, eagleMaxY]) {
+        for (const z of [eagleMinZ, 14.5, eagleMaxZ]) {
+          const target: Vec3 = [eagleX, y, z];
+          for (const box of obstacles) {
+            expect(segmentHitsBox(stop.position, target, box.min, box.max)).toBe(false);
+          }
         }
       }
     }
-    const upper34 = eagleMaxY - 0.34 * (eagleMaxY - eagleMinY);
-    for (const y of [13.634, upper34]) {
-      const target: Vec3 = [eagleX, y, 14.5];
-      for (const box of obstacles) {
-        expect(segmentHitsBox(law.rail[4]?.position ?? [0, 0, 0], target, box.min, box.max)).toBe(
-          false,
-        );
-      }
-    }
-    // item 9: the seat's grazing shadow height on the eagle plane, from the seat's
-    // top edge (seat.max[1] — the paste transport lost the array index; the
-    // repaired reading is the seat box's max-y = the seat top 12.9):
-    const eyeY = 11.65;
-    const seatMinX = instanceAabb(seat).min[0];
-    const shadow = (eyeX: number) => eyeY + (12.9 - eyeY) * ((eagleX - eyeX) / (seatMinX - eyeX));
-    // the published numbers are 3-decimal roundings of the exact plane geometry
-    // (13.3434349 from H4, 13.0881734 from H3):
-    expect(shadow(130.5)).toBeCloseTo(13.344, 2);
-    expect(shadow(124)).toBeCloseTo(13.088, 2);
-    expect(shadow(130.5)).toBeLessThan(upper34);
+    // Item 9: grazing shadow of the crest top 12.60, at its front x 136.48.
+    const shadow = (eyeX: number) =>
+      eyeY + (crestTop - eyeY) * ((eagleX - eyeX) / (crestMinX - eyeX));
+    expect(shadow(130.5)).toBeCloseTo(12.681, 3);
+    expect(shadow(124)).toBeCloseTo(12.639, 3);
     const fraction = (eyeX: number) =>
       Math.min(
         1,
         Math.max(0, (eagleMaxY - Math.max(eagleMinY, shadow(eyeX))) / (eagleMaxY - eagleMinY)),
       );
-    expect(fraction(130.5)).toBeGreaterThan(0.68);
-    expect(fraction(124)).toBeGreaterThan(0.99);
+    const hem = canopy.find((instance) => instance.id === 'valance-fringe');
+    if (hem === undefined) throw new Error('the valance fringe is missing');
+    const hemBounds = instanceAabb(hem);
+    for (const stop of law.rail) {
+      const eyeX = stop.position[0];
+      expect(shadow(eyeX)).toBeLessThan(eagleMinY);
+      expect(fraction(eyeX)).toBe(1);
+      const plateTopAtHem =
+        eyeY + (eagleMaxY - eyeY) * ((hemBounds.min[0] - eyeX) / (eagleX - eyeX));
+      expect(plateTopAtHem).toBeLessThan(hemBounds.min[1]);
+    }
   });
-
   it('gates the standards at the class cap and the room budget (item 10)', () => {
     const { law } = standards();
     const census = buildCensus(law);

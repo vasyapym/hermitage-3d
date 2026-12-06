@@ -1,6 +1,6 @@
 # The budget ledger — one authoritative table of committed and reserved costs
 
-main @ sg-improve · 2026-12-06 (the round landed; the battery rides the box job) · 2026-12-03 — the snapshot this table is measured against (mirrors STATE's Tree label).
+main @ sg-room · 2026-12-06 (integrating; the round's st-george measurements live in docs/archive/2026-12-06-sgroom.md) · 2026-12-03 — the snapshot this table's historical columns are measured against (mirrors STATE's Tree label).
 
 **What this file is:** the single place where the project's byte/triangle/draw BALANCES are kept
 honest across parallel sessions. `tools/budget.mjs` measures the COMMITTED tree at build; STATE

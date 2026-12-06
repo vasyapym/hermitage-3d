@@ -14,15 +14,15 @@
   ],
   "drawRule": "merge exported patches by material slot; no per-instance draws",
   "lightmap": {
-    "canvasM": 122.78535986564145,
-    "exportedArea": 4616.661520105229,
+    "canvasM": 124.35000459600042,
+    "exportedArea": 4622.5981397300475,
     "finalAtlasSize": 2048,
-    "patchCount": 1037,
+    "patchCount": 1103,
     "shellAtlasSize": 1024,
     "shellScale": 0.5,
-    "texelsPerMetreFinal": 16.67951295041229,
-    "texelsPerMetreShell": 8.339756475206144,
-    "totalPatchArea": 5755.814788482739
+    "texelsPerMetreFinal": 16.469641530402257,
+    "texelsPerMetreShell": 8.234820765201128,
+    "totalPatchArea": 5759.62827217683
   },
   "maximumCapFraction": 0.85,
   "rows": [
@@ -43,8 +43,8 @@
       "id": "walls",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         0
@@ -75,8 +75,8 @@
       "id": "floor",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         6
@@ -107,8 +107,8 @@
       "id": "ceiling",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         7
@@ -139,8 +139,8 @@
       "id": "column-bases",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         1
@@ -171,8 +171,8 @@
       "id": "column-shafts",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         1
@@ -203,8 +203,8 @@
       "id": "column-capitals",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         2
@@ -235,8 +235,8 @@
       "id": "windows",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         3
@@ -388,8 +388,8 @@
       "id": "balconies",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         4
@@ -420,8 +420,8 @@
       "id": "balcony-rails",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         5
@@ -452,11 +452,12 @@
       "id": "throne-dais",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
-        10
+        10,
+        11
       ],
       "placedCount": 3,
       "triangles": {
@@ -468,9 +469,9 @@
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 5,
-      "count": 1,
-      "exportedFaces": 1,
+      "bakeOnlyFaces": 33,
+      "count": 8,
+      "exportedFaces": 15,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -484,25 +485,26 @@
       "id": "throne-seat",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
+        11,
         12
       ],
-      "placedCount": 1,
+      "placedCount": 8,
       "triangles": {
-        "bakeOnly": 10,
+        "bakeOnly": 66,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 2,
-        "unique": 2
+        "drawn": 30,
+        "unique": 30
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 12,
-      "count": 4,
-      "exportedFaces": 7,
+      "bakeOnlyFaces": 26,
+      "count": 8,
+      "exportedFaces": 17,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -516,19 +518,19 @@
       "id": "canopy",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         11,
         12
       ],
-      "placedCount": 4,
+      "placedCount": 8,
       "triangles": {
-        "bakeOnly": 24,
+        "bakeOnly": 52,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 14,
-        "unique": 14
+        "drawn": 34,
+        "unique": 34
       },
       "visibility": "mixed"
     },
@@ -549,8 +551,8 @@
       "id": "eagle-plate",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         14
@@ -581,8 +583,8 @@
       "id": "relief-plate",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         13
@@ -613,8 +615,8 @@
       "id": "ceiling-ornament",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         8
@@ -645,8 +647,8 @@
       "id": "parquet-ornament",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 16.67951295041229,
-        "texelsPerMetreShell": 8.339756475206144
+        "texelsPerMetreFinal": 16.469641530402257,
+        "texelsPerMetreShell": 8.234820765201128
       },
       "materialSlots": [
         9
@@ -676,11 +678,11 @@
     "probe": 6800
   },
   "totals": {
-    "bakeOnlyTriangles": 56300,
+    "bakeOnlyTriangles": 56384,
     "draws": 17,
-    "payloadBytes": 2584752,
+    "payloadBytes": 2585904,
     "textureBytes": 1716800,
-    "triangles": 33434,
-    "uniqueTriangles": 33434
+    "triangles": 33482,
+    "uniqueTriangles": 33482
   }
 }

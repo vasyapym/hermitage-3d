@@ -3,32 +3,32 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 14720,
-      "sha256": "d223d26d7d51a5f818a50bc9ccdadfb5e8cebe455a4c756c315c1ba324a2e379",
+      "bytes": 16490,
+      "sha256": "581ec3512fc073226c43182537539806c4a15ff67e70a0cba4f693ab4a1806f1",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 11806,
-      "sha256": "a00c653a7b043cd6341537199ced0e3511df485fd2e6d6d72d147010aa513dd4",
+      "bytes": 13872,
+      "sha256": "cb7737351711a025b34a85c07571896c4ef8c0a85ba4f629d17c2ede220d2b6b",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 11697,
-      "sha256": "c6b88270a30893c359f7a7305ca46e3ee2c42af57054b5d57390bf19c6d99888",
+      "bytes": 12002,
+      "sha256": "03a6c22f2814578028dd5651ed3f4abb3110e42ec63e0359f249deca8b93c0a2",
       "kind": "ktx2"
     },
     {
       "path": "probe/dusk.ktx2",
-      "bytes": 7244,
-      "sha256": "b77ece058d3605b2d406667e0c963c70f59eb28dc571fdabcbe852911196351c",
+      "bytes": 7916,
+      "sha256": "e15f7e01e027bc47a681f13e2bb7ed096fef2187d1079339c51aa39ec69fd946",
       "kind": "ktx2"
     },
     {
       "path": "st-george.glb",
-      "bytes": 232400,
-      "sha256": "e656bc1a3ce32444c5f230c8ec3d47615483a23fdd2c06967dabe6ef31a70d6d",
+      "bytes": 233016,
+      "sha256": "23112f422d927e17deb975f2f53ab50a96abf13b1f4e844c4b8fa1e932be36e3",
       "kind": "glb"
     },
     {
@@ -122,19 +122,19 @@
         "name": "throne-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 36
+        "triangles": 24
       },
       {
         "name": "throne-cloth",
         "instances": 1,
         "primitives": 1,
-        "triangles": 10
+        "triangles": 44
       },
       {
         "name": "throne-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 6
+        "triangles": 32
       },
       {
         "name": "relief",
@@ -161,8 +161,8 @@
         "triangles": 922
       }
     ],
-    "trianglesUnique": 33434,
-    "trianglesDrawn": 33434,
+    "trianglesUnique": 33482,
+    "trianglesDrawn": 33482,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",

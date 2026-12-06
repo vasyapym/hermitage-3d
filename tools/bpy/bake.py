@@ -353,6 +353,19 @@ FIXTURE_BAKE_STRENGTH = {
         'chandelier-flame': {'day': 0.0, 'dusk': 1.0, 'nightChandeliers': 12.0},
     },
 }
+# sg-room, decision 4: absolute bake strengths, keyed by law class id and
+# original material-slot id. The builder separates these faces in the bake
+# scene and gives them a PRIVATE material before emitter discovery/capture.
+# This table changes baked illumination, not the exported/runtime chip dial.
+FIXTURE_CLASS_BAKE_STRENGTH = {
+    'st-george': {
+        'dais-standards': {
+            'chandelier-flame': {
+                'day': 0.0, 'dusk': 0.5, 'nightChandeliers': 4.0,
+            },
+        },
+    },
+}
 # C (D1): the lamp rig lights a state only where its scale is > 0 (jordan day bakes with
 # no rig — its light is the sun).
 RIG_STATE_SCALE = {'jordan': {'day': 0.0, 'dusk': 0.1, 'nightChandeliers': 1.0}}  # 2c: the parked dusk knob taken
@@ -801,26 +814,63 @@ def apply_pane_bake_emission(materials, room, state):
 
 
 def apply_fixture_bake_strength(materials, room, state):
-    """D1 C: absolute per-material Emission Strength overrides for the table room's glow
-    chips (state -> value). Runs after capture_fixtures, so restore_fixtures still
-    carries the authored strengths the dusk probe needs; the rig state stays as authored."""
+    """Absolute fixture strengths; an explicit class/slot row wins over a slot row.
+    Runs after capture_fixtures. Class materials must already be private and
+    present in that capture and in this material collection. The builder's
+    bake_class_id and bake_slot_id are explicit provenance, not name parsing.
+    Restore continues to use the existing captured authored values.
+    """
     table = FIXTURE_BAKE_STRENGTH.get(room)
-    if table is None:
+    class_table = FIXTURE_CLASS_BAKE_STRENGTH.get(room, {})
+    if table is None and not class_table:
         return
+    table = table or {}
+    expected = {
+        (class_id, slot_id)
+        for class_id, slots in class_table.items()
+        for slot_id in slots
+    }
+    seen = set()
     for mat in materials:
-        if not mat.use_nodes:
-            continue
-        value = table.get(material_base(mat))
+        class_id = mat.get('bake_class_id')
+        slot_id = mat.get('bake_slot_id') or material_base(mat)
+        class_slots = class_table.get(class_id, {})
+        class_override = slot_id in class_slots
+        value = class_slots[slot_id] if class_override else table.get(slot_id)
         if value is None:
             continue
         strength = value.get(state)
         if strength is None:
+            if class_override:
+                raise RuntimeError(
+                    'fixture bake: missing state %r for %s/%s/%s'
+                    % (state, room, class_id, slot_id))
             continue
+        if not mat.use_nodes:
+            if class_override:
+                raise RuntimeError(
+                    'fixture bake: class material %s has no node tree' % mat.name)
+            continue
+        changed = False
         for node in mat.node_tree.nodes:
             if node.type == 'BSDF_PRINCIPLED' and 'Emission Strength' in node.inputs:
                 node.inputs['Emission Strength'].default_value = strength
+                changed = True
             elif node.type == 'EMISSION':
                 node.inputs['Strength'].default_value = strength
+                changed = True
+        if class_override:
+            if not changed:
+                raise RuntimeError(
+                    'fixture bake: class material %s has no supported emission strength'
+                    % mat.name)
+            seen.add((class_id, slot_id))
+    missing = expected - seen
+    if missing:
+        raise RuntimeError(
+            'fixture bake: missing private class materials for %s: %s; '
+            'rebuild the bake scene and include its materials before capture_fixtures'
+            % (room, ', '.join('%s/%s' % pair for pair in sorted(missing))))
 
 
 def apply_stage_spill(materials, room, state):
