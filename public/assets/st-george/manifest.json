@@ -27,32 +27,32 @@
     },
     {
       "path": "st-george.glb",
-      "bytes": 199900,
-      "sha256": "aa40ff6db0644e8ad1aa4943c826986b649b8b8ff8d4ac671bb75f5c27d0e276",
+      "bytes": 232400,
+      "sha256": "e656bc1a3ce32444c5f230c8ec3d47615483a23fdd2c06967dabe6ef31a70d6d",
       "kind": "glb"
     },
     {
       "path": "tex/eagle-plate.ktx2",
-      "bytes": 1138456,
-      "sha256": "65519474b6f053029104a548e6e10eeb73c7d83bd0399d29eaaacd0b4856041e",
+      "bytes": 1105680,
+      "sha256": "e0c6bf5b28124649425f820c3c242bb5bf5a21951988b2a0fc669ba36d5f59f2",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 215817,
-      "sha256": "ccb5e8c7e487cfca4b3363e8f606365148d019ca906f2e597811f87db69d9aaa",
+      "bytes": 215810,
+      "sha256": "99f07cf930e21e44e31430be7c9249a215d1689edf8ef4bf7b523f2579f5a2ea",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 217086,
-      "sha256": "c97c79d7ea620f247f73e3cc41cbd8d8c0efc277ad7b2b9b3ce924fedeaba8c8",
+      "bytes": 216938,
+      "sha256": "75d5ee5f9ede1f86167857ff46714452836a0a074449bd5fac61742587854cd2",
       "kind": "ktx2"
     },
     {
       "path": "tex/relief.ktx2",
-      "bytes": 71201,
-      "sha256": "4cb85d866d822b9396b0e22403252b6e4960e9706f257160cb46723c88828d7d",
+      "bytes": 71237,
+      "sha256": "3ad20debc68bf8e3bb3d34c453d22b0dd6af2c299c3ef872c09b3fa11ac9f6f1",
       "kind": "ktx2"
     }
   ],
@@ -122,7 +122,7 @@
         "name": "throne-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 12
+        "triangles": 36
       },
       {
         "name": "throne-cloth",
@@ -134,7 +134,7 @@
         "name": "throne-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 10
+        "triangles": 6
       },
       {
         "name": "relief",
@@ -152,17 +152,17 @@
         "name": "chandelier-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 874
+        "triangles": 4054
       },
       {
         "name": "chandelier-flame",
         "instances": 1,
         "primitives": 1,
-        "triangles": 890
+        "triangles": 922
       }
     ],
-    "trianglesUnique": 30202,
-    "trianglesDrawn": 30202,
+    "trianglesUnique": 33434,
+    "trianglesDrawn": 33434,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",

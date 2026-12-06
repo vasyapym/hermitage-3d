@@ -302,3 +302,5 @@ export function buildCensus(law?: Law): Census;
 export function sortKeysDeep(value: unknown): unknown;
 export function serializeLaw(law: Law): string;
 export function serializeCensus(census: Census): string;
+export function segmentHitsBox(from: Vec3, to: Vec3, min: Vec3, max: Vec3): boolean;
+export function instanceAabb(instance: Instance): { min: Vec3; max: Vec3 };

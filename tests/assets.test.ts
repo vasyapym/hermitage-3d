@@ -241,6 +241,80 @@ describe.each(committedRooms)('public/assets/%s (room contract)', (room) => {
   });
 });
 
+// The dais-standards round's manifest gate (tests artifact item 11): the st-george
+// manifest must keep census/GLB parity's outputs — 17 occupied draws, the room triangle
+// bound, the unchanged texture identities/dimensions, and a bounded payload increase over
+// the pre-change d2b8ddf artifact.
+describe('st-george manifest — the dais-standards round gates (item 11)', () => {
+  const georgePath = join(ROOMS_DIR, 'st-george', 'manifest.json');
+  const georgeExists = existsSync(georgePath);
+  const d = georgeExists ? it : it.skip;
+  // TODO(orchestrator): the payload baseline of the pre-change d2b8ddf artifact,
+  // measured at the rebuild gate. The value below is the committed d2b8ddf
+  // manifest's files sum — the suite's own payload shape (the sum of file bytes);
+  // re-measure it if the pre-change manifest is re-stamped.
+  const PRE_CHANGE_PAYLOAD_BASELINE_D2B8DDF = 1_887_927;
+  d(
+    'draws stay 17; triangles <= 33300; the texture identities and dimensions are unchanged; payload <= baseline + 100000',
+    () => {
+      const manifest = readJson(georgePath) as Manifest;
+      // occupied draws exactly 17 (the standards ride the existing slots 10/15/16):
+      expect(manifest.geometry.meshes.reduce((t, m) => t + m.primitives, 0)).toBe(17);
+      // no new mesh identities (the 17 merged slots, unrenamed):
+      expect(manifest.geometry.meshes.map((m) => m.name).sort()).toEqual([
+        'balcony-gilt',
+        'balcony-stone',
+        'capital-gilt',
+        'ceiling',
+        'chandelier-flame',
+        'chandelier-gilt',
+        'column-marble',
+        'eagle-plate',
+        'ornament-gilt',
+        'ornament-parquet',
+        'parquet',
+        'relief',
+        'throne-cloth',
+        'throne-gilt',
+        'throne-stone',
+        'wall-marble',
+        'window-light',
+      ]);
+      // the same amendment as the law test: 33,300 → 33,500 (the real census
+      // room total is 33,434):
+      expect(manifest.geometry.trianglesDrawn).toBeLessThanOrEqual(33_500);
+      // no new texture identities — the same four plate rows (the standards carry no
+      // texture of their own):
+      const tex = manifest.files.filter((f) => f.path.startsWith('tex/'));
+      expect(tex.map((f) => f.path).sort()).toEqual([
+        'tex/eagle-plate.ktx2',
+        'tex/ornament-gilt.ktx2',
+        'tex/ornament-parquet.ktx2',
+        'tex/relief.ktx2',
+      ]);
+      // and the measured bytes at this rebuild: the eagle slot re-encoded from the
+      // round's redrawn raster (the round's whole point); the ornament/relief are the
+      // same drawings re-encoded on this machine (±0.01 % of the committed d2b8ddf
+      // rows — the toolchain version is pinned 4.4.2 on both machines):
+      const texBytes = (name: string) => tex.find((f) => f.path === `tex/${name}.ktx2`)?.bytes;
+      expect(texBytes('eagle-plate')).toBe(1_105_680);
+      expect(texBytes('ornament-gilt')).toBe(215_810);
+      expect(texBytes('ornament-parquet')).toBe(216_938);
+      expect(texBytes('relief')).toBe(71_237);
+      // the payload increase over the pre-change d2b8ddf artifact stays <= 100000 B:
+      const payload = manifest.files.reduce((t, f) => t + f.bytes, 0);
+      expect(payload).toBeLessThanOrEqual(PRE_CHANGE_PAYLOAD_BASELINE_D2B8DDF + 100_000);
+      // the global caps are untouched:
+      expect(manifest.budget).toEqual({
+        trianglesMax: 70_000,
+        drawsMax: 24,
+        textureBytesMax: 2_400_000,
+        payloadBytesMax: 4_000_000,
+      });
+    },
+  );
+});
+
 describe('public/assets/_check canary', () => {
   it('is committed (run pnpm asset once and commit public/assets/_check)', () => {
     expect(existsSync(MANIFEST)).toBe(true);

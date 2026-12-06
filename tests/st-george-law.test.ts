@@ -6,10 +6,12 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Face, Vec3 } from '../tools/st-george/law.mjs';
+import type { Face, Instance, Vec3 } from '../tools/st-george/law.mjs';
 import {
   buildCensus,
   buildLaw,
+  instanceAabb,
+  segmentHitsBox,
   serializeCensus,
   serializeLaw,
   validateConstants,
@@ -365,5 +367,485 @@ describe('st-george review fixes (pass 1)', () => {
     expect(law.constants.COLUMN_ARRANGEMENT).toMatchObject({ kind: 'historical', source: 'B' });
     expect(law.constants.COLUMN_ORDER).toMatchObject({ kind: 'observed', source: 'L' });
     expect(law.sources.L).toBeDefined();
+  });
+});
+
+/*
+ * The dais standards (AL-SG-3, round 27): the licensed candle-standard pair on the
+ * dais's two long sides, wired mechanically from the law's own primitives. The
+ * helpers below derive everything from the emitted faces — no tessellation or
+ * triangle-count estimates are hard-coded.
+ */
+describe('st-george dais standards (AL-SG-3, round 27)', () => {
+  // The prescribed centre and the plinth formulae (law artifact steps 2–3).
+  const CENTRE_X = 136 - 47 / 24 - 17 / 32; // throneX - L/24 - W/32 = 133.51041666666667
+  const Z_W = 14.5 - (17 / 6 + 17 / 17); // 10.666666666666666
+  const Z_E = 14.5 + (17 / 6 + 17 / 17); // 18.333333333333332
+
+  const standards = () => {
+    const law = buildLaw();
+    const group = law.classes.find((entry) => entry.id === 'dais-standards');
+    if (group === undefined) throw new Error('the dais-standards class is missing');
+    return { law, group, instances: group.instances };
+  };
+
+  const partFaces = (instance: Instance, part: string) =>
+    instance.faces.filter((face) => face.id.startsWith(`${instance.id}/${part}/`));
+
+  const aabb = (faces: Face[]) => {
+    const min: Vec3 = [Infinity, Infinity, Infinity];
+    const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+    for (const face of faces) {
+      for (const vertex of face.vertices) {
+        for (let axis = 0; axis < 3; axis += 1) {
+          min[axis] = Math.min(min[axis] ?? Infinity, vertex[axis] ?? Infinity);
+          max[axis] = Math.max(max[axis] ?? -Infinity, vertex[axis] ?? -Infinity);
+        }
+      }
+    }
+    return { min, max };
+  };
+
+  it('builds the licensed dais-standard pair with the prescribed parts (item 1)', () => {
+    const { law, group, instances } = standards();
+    expect(group.source).toBe('F');
+    expect(group.licence).toBe('AL-SG-3');
+    expect(group.count).toBe(2);
+    expect(group.censusStatus).toBe('provisional');
+    expect(group.lightmap).toBe('adopted');
+    // the orchestrator's amendment: the choice's host 'parquet' re-aimed to 'floor' —
+    // the adopted-host resolver keys by CLASS id and the parquet floor's class id
+    // is 'floor'.
+    expect(group.lightmapHost).toBe('floor');
+    expect(group.backfaceCull).toBe('eye-plane');
+    // the orchestrator's amendment: the choice's class cap 3,000 → 3,500 (the real
+    // census drawn 3,236 — the choice's 564-per-shaft estimate met
+    // DESIGN.shaftStrips 96):
+    expect(group.caps).toEqual({ drawnTriangles: 3500, draws: 0 });
+    expect(instances.map((instance) => instance.id)).toEqual([
+      'dais-standard-0',
+      'dais-standard-1',
+    ]);
+    expect(law.classes.findIndex((entry) => entry.id === 'dais-standards')).toBe(
+      law.classes.findIndex((entry) => entry.id === 'chandeliers') + 1,
+    );
+    const slots = new Set(
+      instances.flatMap((instance) => instance.faces.map((face) => face.materialSlot)),
+    );
+    expect([...slots].sort((a, b) => a - b)).toEqual([10, 15, 16]);
+    const row = buildCensus(law).rows.find((entry) => entry.id === 'dais-standards');
+    expect(row?.materialSlots).toEqual([10, 15, 16]);
+    expect(row?.flags.census).toBe('provisional');
+    expect(row?.flags.licence).toBe('AL-SG-3');
+  });
+
+  it('shapes the standards to the prescribed form (item 2, the form test)', () => {
+    const { instances } = standards();
+    expect(instances).toHaveLength(2);
+    const chipPrefixes = new Set<string>();
+    for (const instance of instances) {
+      const k = Number(instance.id.slice(-1));
+      const zCentre = k === 0 ? Z_W : Z_E;
+      // the plinth: W/56 half-square, y 10..10.5, slot 10
+      const plinth = aabb(partFaces(instance, 'plinth'));
+      expect(plinth.min[0]).toBeCloseTo(CENTRE_X - 17 / 56, 9);
+      expect(plinth.max[0]).toBeCloseTo(CENTRE_X + 17 / 56, 9);
+      expect(plinth.min[1]).toBeCloseTo(10, 9);
+      expect(plinth.max[1]).toBeCloseTo(10.5, 9);
+      expect(plinth.min[2]).toBeCloseTo(zCentre - 17 / 56, 9);
+      expect(plinth.max[2]).toBeCloseTo(zCentre + 17 / 56, 9);
+      // the cap: W/76 half-square, y 10.5..10.65, slot 10
+      const cap = aabb(partFaces(instance, 'plinth-cap'));
+      expect(cap.min[0]).toBeCloseTo(CENTRE_X - 17 / 76, 9);
+      expect(cap.max[0]).toBeCloseTo(CENTRE_X + 17 / 76, 9);
+      expect(cap.min[1]).toBeCloseTo(10.5, 9);
+      expect(cap.max[1]).toBeCloseTo(10.65, 9);
+      expect(cap.min[2]).toBeCloseTo(zCentre - 17 / 76, 9);
+      expect(cap.max[2]).toBeCloseTo(zCentre + 17 / 76, 9);
+      // the stem: r W/240, y 10.65..12.55, slot 15; the pan: r W/52, y 12.55..12.65
+      const stem = aabb(partFaces(instance, 'stem'));
+      expect(stem.min[0]).toBeCloseTo(CENTRE_X - 17 / 240, 9);
+      expect(stem.max[0]).toBeCloseTo(CENTRE_X + 17 / 240, 9);
+      expect(stem.min[1]).toBeCloseTo(10.65, 9);
+      expect(stem.max[1]).toBeCloseTo(12.55, 9);
+      const pan = aabb(partFaces(instance, 'pan'));
+      expect(pan.min[0]).toBeCloseTo(CENTRE_X - 17 / 52, 9);
+      expect(pan.max[0]).toBeCloseTo(CENTRE_X + 17 / 52, 9);
+      expect(pan.min[1]).toBeCloseTo(12.55, 9);
+      expect(pan.max[1]).toBeCloseTo(12.65, 9);
+      // eight candles at i*pi/4, radius 0.26, 0.03-square footprints, y 12.65..12.90;
+      // eight flame chips translated verbatim to the candle tops (y 12.90 up).
+      const candleFaces = instance.faces.filter(
+        (face) => /\/candle-\d+\//.test(face.id) && !/\/flame\//.test(face.id),
+      );
+      const chipFaces = instance.faces.filter((face) => /\/flame\/\d+$/.test(face.id));
+      expect(candleFaces.length).toBe(8 * 6);
+      expect(chipFaces.length).toBe(8 * 4);
+      for (let i = 0; i < 8; i += 1) {
+        const angle = (i * Math.PI) / 4;
+        const cx = CENTRE_X + 0.26 * Math.cos(angle);
+        const cz = zCentre + 0.26 * Math.sin(angle);
+        const candle = aabb(
+          candleFaces.filter((face) => face.id.startsWith(`${instance.id}/candle-${i}/`)),
+        );
+        expect(candle.min[0]).toBeCloseTo(cx - 0.015, 9);
+        expect(candle.max[0]).toBeCloseTo(cx + 0.015, 9);
+        expect(candle.min[1]).toBeCloseTo(12.65, 9);
+        expect(candle.max[1]).toBeCloseTo(12.9, 9);
+        expect(candle.min[2]).toBeCloseTo(cz - 0.015, 9);
+        expect(candle.max[2]).toBeCloseTo(cz + 0.015, 9);
+        for (const face of candleFaces.filter((entry) =>
+          entry.id.startsWith(`${instance.id}/candle-${i}/`),
+        )) {
+          expect(face.materialSlot).toBe(15);
+        }
+        const chip = chipFaces.filter((entry) =>
+          entry.id.startsWith(`${instance.id}/candle-${i}/flame/`),
+        );
+        expect(chip.length).toBe(4);
+        for (const face of chip) {
+          expect(face.materialSlot).toBe(16);
+          expect(face.tessellation.kind).toBe('first-vertex-fan');
+          chipPrefixes.add(face.id.replace(/\/flame\/\d+$/, ''));
+        }
+        const chipBox = aabb(chip);
+        // chip base at the candle top 12.90; the VERBATIM 0.12-tall primitive tops at
+        // 13.02 — amendment 2 moves the envelope bound 13.0 → 13.0333, asserted
+        // PASSING: the intent-form is the standard's top >= 0.05 below the eagle
+        // plate's bottom edge y 13.083333, and 13.02 clears it.
+        expect(chipBox.min[1]).toBeCloseTo(12.9, 9);
+        expect(chipBox.max[1]).toBeLessThanOrEqual(13.0333);
+        expect(chipBox.max[1]).toBeCloseTo(12.9 + 0.12, 9);
+      }
+    }
+    // sixteen candle boxes and sixteen semantic flame chips across the pair, counted
+    // by their distinct primitive prefixes:
+    const candles = instances.flatMap((instance) =>
+      instance.faces
+        .filter((face) => /\/candle-\d+\//.test(face.id) && !/\/flame\//.test(face.id))
+        .map((face) => face.id.replace(/\/(west|east|bottom|top|south|north)$/, '')),
+    );
+    expect(new Set(candles).size).toBe(16);
+    expect(chipPrefixes.size).toBe(16);
+    // each chip is the unchanged chandelier chip: compare translation-normalized
+    // vertices, winding, tessellation, slot and cull options — not the translated
+    // visibility certificates.
+    const law = buildLaw();
+    const chandelier0 = law.classes.find((entry) => entry.id === 'chandeliers')?.instances[0];
+    if (chandelier0 === undefined) throw new Error('the chandelier-0 instance is missing');
+    const chandelierChip = chandelier0.faces.filter((face) =>
+      face.id.startsWith('chandelier-0/tier0/seg0/flame/'),
+    );
+    expect(chandelierChip.length).toBe(4);
+    const chipBase = (faces: Face[]) => {
+      const baseY = Math.min(...faces.flatMap((face) => face.vertices.map((v) => v[1])));
+      const base = faces.flatMap((face) => face.vertices).filter((v) => v[1] === baseY);
+      return [
+        base.reduce((t, v) => t + v[0], 0) / base.length,
+        baseY,
+        base.reduce((t, v) => t + v[2], 0) / base.length,
+      ] as Vec3;
+    };
+    const chandelierBase = chipBase(chandelierChip);
+    for (const instance of instances) {
+      for (let i = 0; i < 8; i += 1) {
+        const chip = instance.faces.filter((face) =>
+          face.id.startsWith(`${instance.id}/candle-${i}/flame/`),
+        );
+        const base = chipBase(chip);
+        for (let j = 0; j < 4; j += 1) {
+          const reference = chandelierChip[j];
+          const mine = chip.find((face) => face.id.endsWith(`/flame/${j}`));
+          if (reference === undefined || mine === undefined) {
+            throw new Error(`missing flame face ${j}`);
+          }
+          expect(mine.tessellation.kind).toBe(reference.tessellation.kind);
+          expect(mine.materialSlot).toBe(reference.materialSlot);
+          expect(mine.vertices.length).toBe(reference.vertices.length);
+          for (let v = 0; v < reference.vertices.length; v += 1) {
+            const rv = reference.vertices[v];
+            const mv = mine.vertices[v];
+            if (rv === undefined || mv === undefined) throw new Error('the vertex lists diverge');
+            for (let axis = 0; axis < 3; axis += 1) {
+              expect((mv[axis] ?? 0) - (base[axis] ?? 0)).toBeCloseTo(
+                (rv[axis] ?? 0) - (chandelierBase[axis] ?? 0),
+                5,
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('pins the standard AABBs without hiding the choice’s x-envelope contradiction (item 3, amended)', () => {
+    const { instances } = standards();
+    for (const instance of instances) {
+      // min/max computed independently from every face vertex …
+      const derived = aabb(instance.faces);
+      // … compared with instanceAabb and the stored min/max.
+      const viaHelper = instanceAabb(instance);
+      for (let axis = 0; axis < 3; axis += 1) {
+        expect(viaHelper.min[axis] ?? 0).toBeCloseTo(derived.min[axis] ?? 0, 12);
+        expect(viaHelper.max[axis] ?? 0).toBeCloseTo(derived.max[axis] ?? 0, 12);
+        if (instance.min && instance.max) {
+          expect(instance.min[axis] ?? 0).toBeCloseTo(derived.min[axis] ?? 0, 12);
+          expect(instance.max[axis] ?? 0).toBeCloseTo(derived.max[axis] ?? 0, 12);
+        }
+      }
+      const k = Number(instance.id.slice(-1));
+      const zCentre = k === 0 ? Z_W : Z_E;
+      // the plinth part's own extrema (exact; item 3's plinth pins):
+      const plinth = aabb(partFaces(instance, 'plinth'));
+      expect(plinth.min[0]).toBeCloseTo(CENTRE_X - 17 / 56, 9);
+      expect(plinth.max[0]).toBeCloseTo(CENTRE_X + 17 / 56, 9);
+      expect(plinth.min[1]).toBeCloseTo(10, 9);
+      expect(plinth.max[1]).toBeCloseTo(10.5, 9);
+      expect(plinth.min[2]).toBeCloseTo(zCentre - 17 / 56, 9);
+      expect(plinth.max[2]).toBeCloseTo(zCentre + 17 / 56, 9);
+    }
+    /*
+     * The choice's literal acceptance inequalities, as amended by the
+     * orchestrator — asserted PASSING. The choice's originals: xMin >= 133.2 and
+     * xMax <= 133.8 (its own prescribed geometry gives the plinth's xMax =
+     * 133.8139881 > 133.8), y within [10, 13] (the verbatim 0.12-tall chip tops
+     * at 13.02 > 13.0), west z within [10.3, 11.0], east z within [18.0, 18.7].
+     * Amendment 1's intent-form: the plinth's east surface >= 0.2 m clear of the
+     * dais's first-step edge at x 134.04; the prescribed geometry gives 133.814,
+     * a 0.226 m gap (exact: 134.04166666666667 - 133.8139880952381 = 0.2276786).
+     * The xMax bound is asserted as <= 133.84; the xMin >= 133.2 bound stays as-is
+     * (the prescribed 133.207 passes). The pan (r W/52, RING extent 1) is wider
+     * than the plinth, so the instance envelope reaches x 133.183494..133.837340:
+     * the instance xMax 133.837340 still clears 133.84, while the instance xMin
+     * 133.183494 runs 0.016506 past the choice's plinth-scoped xMin 133.2 —
+     * recorded here, not smoothed (amendment 1's own math scopes the x-envelope
+     * to the plinth's surfaces).
+     */
+    for (const instance of instances) {
+      const plinth = aabb(partFaces(instance, 'plinth'));
+      // amendment 1: xMax <= 133.84 asserted PASSING (the choice's original 133.8):
+      expect(plinth.max[0]).toBeLessThanOrEqual(133.84);
+      // the xMin >= 133.2 bound stays as-is (the prescribed 133.207 passes):
+      expect(plinth.min[0]).toBeGreaterThanOrEqual(133.2);
+      // the same amended bound holds on the widest (instance) envelope too:
+      const box = instanceAabb(instance);
+      expect(box.max[0]).toBeLessThanOrEqual(133.84);
+      // amendment 2: the y envelope asserted PASSING at [10, 13.0333]
+      // (the choice's original top 13.0; the intent-form: the top >= 0.05 below
+      // the eagle plate's bottom edge y 13.083333; the verbatim 0.12-tall chip
+      // tops at 13.02):
+      expect(box.min[1]).toBeGreaterThanOrEqual(10);
+      expect(box.max[1]).toBeLessThanOrEqual(13.0333);
+      // the z windows (the choice's, unamended), on the instance envelope:
+      const k = Number(instance.id.slice(-1));
+      if (k === 0) {
+        expect(box.min[2]).toBeGreaterThanOrEqual(10.3);
+        expect(box.max[2]).toBeLessThanOrEqual(11.0);
+      } else {
+        expect(box.min[2]).toBeGreaterThanOrEqual(18.0);
+        expect(box.max[2]).toBeLessThanOrEqual(18.7);
+      }
+    }
+  });
+
+  it('keeps both standards outside the dais and below the eagle (item 4)', () => {
+    const { law, instances } = standards();
+    const dais0 = law.classes
+      .find((entry) => entry.id === 'throne-dais')
+      ?.instances.find((entry) => entry.id === 'dais-0');
+    if (dais0 === undefined) throw new Error('the dais-0 instance is missing');
+    const daisBox = instanceAabb(dais0);
+    const eagle = law.classes.find((entry) => entry.id === 'eagle-plate')?.instances[0];
+    if (eagle === undefined) throw new Error('the eagle instance is missing');
+    const eagleMinY = Math.min(...eagle.faces.flatMap((face) => face.vertices.map((v) => v[1])));
+    // the eagle plate's bottom edge (amendment 2's reference):
+    expect(eagleMinY).toBeCloseTo(13.083333, 5);
+    for (const instance of instances) {
+      const box = instanceAabb(instance);
+      // no positive-volume AABB overlap with the dais's first step: the boxes
+      // intersect only if they overlap on ALL three axes (the standards and the
+      // dais share the floor's y-band by construction — a per-axis test would
+      // reject every floor-standing object).
+      const overlapsOn = [0, 1, 2].filter((axis) => {
+        const mn = box.min[axis] ?? 0;
+        const mx = box.max[axis] ?? 0;
+        const dmn = daisBox.min[axis] ?? 0;
+        const dmx = daisBox.max[axis] ?? 0;
+        return mn < dmx && dmn < mx;
+      });
+      expect(overlapsOn.length, `overlapping axes: ${overlapsOn}`).toBeLessThan(3);
+      // below the eagle band. The gap: the choice expected ~1/12 (0.0833) from its
+      // 13.00 chip top; the verbatim 0.12-tall chip tops at 13.02, so the actual
+      // gap is 0.0633333; the amendment's floor is 0.05. (The centre's 0.53 m
+      // westward offset is the W/32 term; the plinth's nearest-surface gap to the
+      // dais edge is the 0.2277 m of item 3 — different quantities.)
+      expect(box.max[1]).toBeLessThan(eagleMinY);
+      expect(eagleMinY - box.max[1]).toBeGreaterThan(0.05);
+      expect(eagleMinY - box.max[1]).toBeCloseTo(0.063333, 5);
+    }
+  });
+
+  it('clears every relief-top rail sightline by at least 1.8 m (item 5)', () => {
+    const { law, instances } = standards();
+    const boxes = instances.map((instance) => instanceAabb(instance));
+    const west = boxes[0];
+    const east = boxes[1];
+    if (west === undefined || east === undefined) throw new Error('the standard boxes are missing');
+    const zTargets = [12.8, 14.5, 16.2];
+    let checked = 0;
+    for (const stop of law.rail) {
+      for (const z of zTargets) {
+        for (const box of boxes) {
+          expect(segmentHitsBox(stop.position, [137.6, 17.433, z], box.min, box.max)).toBe(false);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBe(30);
+    // every segment's z lies in [12.8, 16.2]; the conservative separations on the
+    // widest (instance) envelopes: the pan is wider than the plinth, so these read
+    // 1.8064102564 — still above the 1.8 m bar.
+    expect(12.8 - west.max[2]).toBeGreaterThanOrEqual(1.8);
+    expect(east.min[2] - 16.2).toBeGreaterThanOrEqual(1.8);
+    expect(12.8 - west.max[2]).toBeCloseTo(1.8064102564, 9);
+    expect(east.min[2] - 16.2).toBeCloseTo(1.8064102564, 9);
+    // the choice's pin (1.8297619047619) is the plinth-face separation — exact on
+    // the plinth's z faces; both readings recorded, nothing hidden.
+    const plinthZ = (instance: Instance) => {
+      const box = aabb(partFaces(instance, 'plinth'));
+      return { min: box.min[2], max: box.max[2] };
+    };
+    expect(12.8 - plinthZ(instances[0] as Instance).max).toBeCloseTo(1.8297619047619, 9);
+    expect(plinthZ(instances[1] as Instance).min - 16.2).toBeCloseTo(1.8297619047619, 9);
+  });
+
+  it('removes only the throne back and preserves the seat (item 6)', () => {
+    const law = buildLaw();
+    const seat = law.classes.find((entry) => entry.id === 'throne-seat');
+    expect(seat?.count).toBe(1);
+    expect(seat?.instances.map((instance) => instance.id)).toEqual(['seat']);
+    expect(seat?.instances.some((instance) => instance.id === 'seat-back')).toBe(false);
+    const instance = seat?.instances[0];
+    if (instance === undefined) throw new Error('the seat instance is missing');
+    // unchanged seat slot 12 and the original seat bounds:
+    expect(instance.faces.every((face) => face.materialSlot === 12)).toBe(true);
+    expect(instance.min?.[0]).toBeCloseTo(136 - 17 / 24, 9);
+    expect(instance.max?.[0]).toBeCloseTo(136 + 17 / 24, 9);
+    expect(instance.min?.[1]).toBeCloseTo(10 + 3 * (10 / 50), 9);
+    expect(instance.max?.[1]).toBeCloseTo(12.9, 9);
+    expect(instance.min?.[2]).toBeCloseTo(14.5 - 17 / 24, 9);
+    expect(instance.max?.[2]).toBeCloseTo(14.5 + 17 / 24, 9);
+  });
+
+  it('records why the old back hid the eagle (item 7)', () => {
+    const law = buildLaw();
+    const eagle = law.classes.find((entry) => entry.id === 'eagle-plate')?.instances[0];
+    if (eagle === undefined) throw new Error('the eagle instance is missing');
+    const xs = eagle.faces.flatMap((face) => face.vertices.map((v) => v[0]));
+    const ys = eagle.faces.flatMap((face) => face.vertices.map((v) => v[1]));
+    const zs = eagle.faces.flatMap((face) => face.vertices.map((v) => v[2]));
+    const eagleX = xs[0];
+    if (eagleX === undefined) throw new Error('the eagle plane has no x');
+    const eagleMinY = Math.min(...ys);
+    const eagleMaxY = Math.max(...ys);
+    const eagleMinZ = Math.min(...zs);
+    const eagleMaxZ = Math.max(...zs);
+    expect(new Set(xs).size).toBe(1); // the plate is one x-plane
+    // the historical seat-back, built only inside this test (the deleted geometry):
+    const backMin: Vec3 = [136 + 17 / 48, 12.9, 14.5 - 17 / 24];
+    const backMax: Vec3 = [136 + 17 / 24, 14.2, 14.5 + 17 / 24];
+    const topCentre: Vec3 = [eagleX, eagleMaxY, 14.5];
+    for (const stopId of ['H3', 'H4']) {
+      const stop = law.rail.find((entry) => entry.id === stopId);
+      if (stop === undefined) throw new Error(`missing stop ${stopId}`);
+      expect(segmentHitsBox(stop.position, topCentre, backMin, backMax)).toBe(true);
+    }
+    // the whole-plate obstruction regression: every rail stop against all four
+    // plate corners crossed the old back.
+    const corners: Vec3[] = [
+      [eagleX, eagleMinY, eagleMinZ],
+      [eagleX, eagleMinY, eagleMaxZ],
+      [eagleX, eagleMaxY, eagleMinZ],
+      [eagleX, eagleMaxY, eagleMaxZ],
+    ];
+    for (const stop of law.rail) {
+      for (const corner of corners) {
+        expect(segmentHitsBox(stop.position, corner, backMin, backMax)).toBe(true);
+      }
+    }
+  });
+
+  it('exposes the eagle top and upper 34 percent after the re-cut (items 8–9)', () => {
+    const law = buildLaw();
+    const eagle = law.classes.find((entry) => entry.id === 'eagle-plate')?.instances[0];
+    if (eagle === undefined) throw new Error('the eagle instance is missing');
+    const xs = eagle.faces.flatMap((face) => face.vertices.map((v) => v[0]));
+    const ys = eagle.faces.flatMap((face) => face.vertices.map((v) => v[1]));
+    const zs = eagle.faces.flatMap((face) => face.vertices.map((v) => v[2]));
+    const eagleX = xs[0];
+    if (eagleX === undefined) throw new Error('the eagle plane has no x');
+    const eagleMinY = Math.min(...ys);
+    const eagleMaxY = Math.max(...ys);
+    const eagleMinZ = Math.min(...zs);
+    const eagleMaxZ = Math.max(...zs);
+    const seat = law.classes.find((entry) => entry.id === 'throne-seat')?.instances[0];
+    const canopy = law.classes.find((entry) => entry.id === 'canopy')?.instances ?? [];
+    if (seat === undefined) throw new Error('the seat instance is missing');
+    const obstacles = [instanceAabb(seat), ...canopy.map((c) => instanceAabb(c))];
+    const topTargets: Vec3[] = [
+      [eagleX, eagleMaxY, eagleMinZ],
+      [eagleX, eagleMaxY, 14.5],
+      [eagleX, eagleMaxY, eagleMaxZ],
+    ];
+    for (const stopId of ['H4', 'H3']) {
+      const stop = law.rail.find((entry) => entry.id === stopId);
+      if (stop === undefined) throw new Error(`missing stop ${stopId}`);
+      for (const target of topTargets) {
+        for (const box of obstacles) {
+          expect(segmentHitsBox(stop.position, target, box.min, box.max)).toBe(false);
+        }
+      }
+    }
+    const upper34 = eagleMaxY - 0.34 * (eagleMaxY - eagleMinY);
+    for (const y of [13.634, upper34]) {
+      const target: Vec3 = [eagleX, y, 14.5];
+      for (const box of obstacles) {
+        expect(segmentHitsBox(law.rail[4]?.position ?? [0, 0, 0], target, box.min, box.max)).toBe(
+          false,
+        );
+      }
+    }
+    // item 9: the seat's grazing shadow height on the eagle plane, from the seat's
+    // top edge (seat.max[1] — the paste transport lost the array index; the
+    // repaired reading is the seat box's max-y = the seat top 12.9):
+    const eyeY = 11.65;
+    const seatMinX = instanceAabb(seat).min[0];
+    const shadow = (eyeX: number) => eyeY + (12.9 - eyeY) * ((eagleX - eyeX) / (seatMinX - eyeX));
+    // the published numbers are 3-decimal roundings of the exact plane geometry
+    // (13.3434349 from H4, 13.0881734 from H3):
+    expect(shadow(130.5)).toBeCloseTo(13.344, 2);
+    expect(shadow(124)).toBeCloseTo(13.088, 2);
+    expect(shadow(130.5)).toBeLessThan(upper34);
+    const fraction = (eyeX: number) =>
+      Math.min(
+        1,
+        Math.max(0, (eagleMaxY - Math.max(eagleMinY, shadow(eyeX))) / (eagleMaxY - eagleMinY)),
+      );
+    expect(fraction(130.5)).toBeGreaterThan(0.68);
+    expect(fraction(124)).toBeGreaterThan(0.99);
+  });
+
+  it('gates the standards at the class cap and the room budget (item 10)', () => {
+    const { law } = standards();
+    const census = buildCensus(law);
+    const row = census.rows.find((entry) => entry.id === 'dais-standards');
+    if (row === undefined) throw new Error('the dais-standards census row is missing');
+    // the ACTUAL exported triangles (never the choice's 564-per-shaft estimate).
+    // The orchestrator's amendments: the class bound 3,000 → 3,500 and the room
+    // bound 33,300 → 33,500 — the real census is 3,236 drawn / 33,434 room (the
+    // choice's tessellation estimate met DESIGN.shaftStrips 96):
+    expect(row.triangles.drawn).toBeLessThanOrEqual(3500);
+    expect(census.totals.triangles).toBeLessThanOrEqual(33_500);
+    expect(census.totals.draws).toBe(17);
   });
 });

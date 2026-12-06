@@ -1311,14 +1311,115 @@ export function buildLaw() {
         [throneX + seatHalf, FLOOR_Y + 2.9, AXIS_Z + seatHalf],
         12,
       ),
-      boxInstance(
-        'seat-back',
-        [throneX + seatHalf / 2, FLOOR_Y + 2.9, AXIS_Z - seatHalf],
-        [throneX + seatHalf, FLOOR_Y + height * 0.42, AXIS_Z + seatHalf],
-        12,
-      ),
     ]),
   );
+
+  /*
+   * The dais standards (AL-SG-3, the round-27 choice wired mechanically): one
+   * candle standard per dais long side, built from the law's own primitives —
+   * the plinth and its cap on the throne-stone slot, the stem, pan and candles
+   * on the chandelier-gilt slot, and the chandelier's own flame chips (slot 16)
+   * called verbatim through pyramidFaces with the base translated to the candle
+   * top. The chip is the unchanged 0.12-tall primitive (CHANDELIER.flame.height),
+   * so it occupies 12.90–13.02: the choice's 13.00 stop-clause is superseded by
+   * the chip-fit amendment (the test envelope bound is 13.0333 = the eagle
+   * plate's bottom edge 13.083333 minus 0.05); nothing is scaled. The instance's
+   * min/max/position/size are computed from its actual face vertices — the pan
+   * (r W/52) is wider than the plinth (W/56), so the instance envelope is the
+   * pan's, not the plinth's.
+   */
+  const standardCull = { backfaceCull: 'eye-plane' };
+  const standard = (side) => {
+    const k = side < 0 ? 0 : 1;
+    const id = `dais-standard-${k}`;
+    const x = throneX - L / 24 - W / 32;
+    const z = AXIS_Z + side * (W / 6 + W / 17);
+    const parts = [
+      boxInstance(
+        `${id}/plinth`,
+        [x - W / 56, FLOOR_Y, z - W / 56],
+        [x + W / 56, FLOOR_Y + 0.5, z + W / 56],
+        10,
+      ),
+      boxInstance(
+        `${id}/plinth-cap`,
+        [x - W / 76, FLOOR_Y + 0.5, z - W / 76],
+        [x + W / 76, FLOOR_Y + 0.65, z + W / 76],
+        10,
+      ),
+      shaftInstance(`${id}/stem`, x, z, W / 240, FLOOR_Y + 0.65, FLOOR_Y + 2.55, 15),
+      shaftInstance(`${id}/pan`, x, z, W / 52, FLOOR_Y + 2.55, FLOOR_Y + 2.65, 15),
+    ];
+    const chips = [];
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i * Math.PI) / 4;
+      const cx = x + 0.26 * Math.cos(angle);
+      const cz = z + 0.26 * Math.sin(angle);
+      parts.push(
+        boxInstance(
+          `${id}/candle-${i}`,
+          [cx - 0.015, FLOOR_Y + 2.65, cz - 0.015],
+          [cx + 0.015, FLOOR_Y + 2.9, cz + 0.015],
+          15,
+        ),
+      );
+      // The chandelier's own chip expression (law-artifact step 5): the same
+      // pyramidFaces helper, half and height verbatim — only the id prefix and
+      // the translated base change.
+      chips.push(
+        ...pyramidFaces(
+          `${id}/candle-${i}/flame`,
+          CHANDELIER.slot.flame,
+          cx,
+          FLOOR_Y + 2.9,
+          cz,
+          CHANDELIER.flame.half,
+          CHANDELIER.flame.height,
+        ),
+      );
+    }
+    // Flatten: the part descriptors carry makeFace'd faces, the chips the
+    // chandelier path's raw face() descriptors — the one makeFace constructor
+    // re-runs over both with the eye-plane opts, carrying each face's OWN
+    // tessellation through: instancesOf's fixed u=v=1 is exact for the
+    // chandelier's 1x1 quads and would collapse the shafts' 96-strip sides,
+    // which step 3 pins unchanged.
+    const faces = [...parts.flatMap((part) => part.faces), ...chips].map((fc) => {
+      const tess = fc.tessellation;
+      const u = tess.kind === 'bilinear-grid' ? tess.u : 1;
+      const v = tess.kind === 'bilinear-grid' ? tess.v : 1;
+      return makeFace(fc.id, fc.vertices, fc.materialSlot, u, v, standardCull);
+    });
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    const all = [];
+    for (const fc of faces) {
+      for (const vertex of fc.vertices) {
+        all.push(vertex);
+        for (let axis = 0; axis < 3; axis += 1) {
+          min[axis] = Math.min(min[axis], vertex[axis]);
+          max[axis] = Math.max(max[axis], vertex[axis]);
+        }
+      }
+    }
+    return { id, position: centreOf(all), size: subtract(max, min), min, max, faces };
+  };
+  // The orchestrator's amendments: the class cap 3,000 → 3,500 (the real census
+  // drawn 3,236 — the choice's 564-per-shaft estimate met DESIGN.shaftStrips 96)
+  // and the lightmap host 'parquet' → 'floor' (the adopted-host resolver keys by
+  // CLASS id, and the parquet floor's class id is 'floor').
+  const standardsClass = elementClass('dais-standards', 'F', [standard(-1), standard(+1)], {
+    licence: 'AL-SG-3',
+    backfaceCull: 'eye-plane',
+    censusStatus: 'provisional',
+    lightmap: 'adopted',
+    lightmapHost: 'floor',
+    caps: { drawnTriangles: 3500, draws: 0 },
+  });
+  // The emitted class order: immediately after 'chandeliers' (the artifact's
+  // step-7 splice; constructed here, after throneX's initialization, so no
+  // temporal-dead-zone reference).
+  classes.splice(classes.findIndex((group) => group.id === 'chandeliers') + 1, 0, standardsClass);
 
   /*
    * The canopy is reshaped around the pinned gazes (review finding R3): the
@@ -1577,7 +1678,7 @@ function lmChartPlan(classes) {
  * Exact segment-vs-AABB slab test: both parameters of the entry/exit span per
  * axis, intersected. Returns true when the open segment crosses the box.
  */
-function segmentHitsBox(from, to, min, max) {
+export function segmentHitsBox(from, to, min, max) {
   let lo = 0;
   let hi = 1;
   for (let axis = 0; axis < 3; axis += 1) {
@@ -1595,7 +1696,7 @@ function segmentHitsBox(from, to, min, max) {
   return lo < hi;
 }
 
-function instanceAabb(instance) {
+export function instanceAabb(instance) {
   if (instance.min && instance.max) return { min: instance.min, max: instance.max };
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
