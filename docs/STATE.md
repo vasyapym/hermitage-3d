@@ -6,7 +6,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-room · 2026-12-06 (integrating; chain, validate, push and battery-job filing pending; sitting owed)
+Tree: main @ sg-room · 2026-12-06 (landed; validate green; pushed; battery job sgroom-battery filed, verdict pending; sitting owed)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the wp-night lane merged
 
