@@ -635,12 +635,12 @@ def _finish_all():
             if plate_sts is not None and len(plate_sts) != len(poly.loops):
                 refuse('%s: %d plate UVs for a %d-loop polygon on %s'
                        % (obj.name, len(plate_sts), len(poly.loops), patch.name))
-            for loop, (s_m, t_m), plate_uv in zip(poly.loops, sts, plate_sts or ()):
+            for i, (loop, (s_m, t_m)) in enumerate(zip(poly.loops, sts)):
                 value = patch.uv(s_m, t_m)
                 loop[lm].uv = value
                 # The mirror law: a plate face's albedo UV carries the [0, 2] mapping;
                 # every other face (and the lm layer always) keeps the chart mapping.
-                loop[uv].uv = plate_uv if plate_sts is not None else value
+                loop[uv].uv = plate_sts[i] if plate_sts is not None else value
         for poly in bm.faces:
             poly.smooth = False       # flat shading; the faces are planar
         bmesh.ops.triangulate(bm, faces=bm.faces[:])

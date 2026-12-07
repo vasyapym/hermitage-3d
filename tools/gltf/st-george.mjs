@@ -25,6 +25,7 @@ import {
   sha256,
   writeGlb,
 } from '../common.mjs';
+import { gateUvSpread } from './st-george-uv.mjs';
 
 export const ROOM = {
   id: 'st-george',
@@ -44,8 +45,10 @@ export const ROOM = {
   lightmaps: {
     states: ['day', 'dusk', 'nightChandeliers'],
     res: 2048,
-    // [commit b, S2+S3] provisional seeds = bake.py WHITE_POINT['st-george'] (wp = first 0.01 step >= 1.04 x peak).
-    intensity: { day: 2.09, dusk: 0.46, nightChandeliers: 1.07 },
+    // [F1 re-seed, B ruling] ceil(104 x measured peak)/100 per state (peaks 34.6836 / 7.6652 /
+    // 2.2938 measured 2026-12-07); mirrors bake.py WHITE_POINT['st-george'] (the
+    // lightmapsRow agreement gate compares state by state); gains stay 2/2/2.
+    intensity: { day: 36.08, dusk: 7.98, nightChandeliers: 2.39 },
   },
 };
 
@@ -229,6 +232,8 @@ export function optimise({ roomId, stage, out }) {
   if (!existsSync(summaryPath)) fail(`missing ${summaryPath}; run the bpy step first`);
   const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
   if (summary.room !== roomId) fail(`summary room ${summary.room} != ${roomId}`);
+  // F1 §(a): the plain stage glb's TEXCOORD_1 must be spread before quantize.
+  const uvProof = gateUvSpread(readFileSync(raw));
   const textures = stageTextures(stage);
   let textureBytes = {};
   if (textures.length > 0) {
@@ -260,6 +265,9 @@ export function optimise({ roomId, stage, out }) {
   }
   const glbPath = join(out, `${roomId}.glb`);
   writeFileSync(glbPath, glb);
+  // F1 §(a): certify the FINAL repacked glb (never an intermediate sN.glb).
+  summary.uvSpread = { ...uvProof, glbSha256: sha256(glb) };
+  writeFileSync(summaryPath, `${JSON.stringify(summary)}\n`);
   console.log(`st-george-gltf: ${glbPath} ${glb.length} B sha256 ${sha256(glb)}`);
   for (const name of textures)
     console.log(`st-george-gltf: tex/${name}.ktx2 ${textureBytes[name]} B`);

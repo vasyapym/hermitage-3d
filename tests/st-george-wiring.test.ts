@@ -173,11 +173,9 @@ describe('P5 — the hall bounds intersect no other room’s bounds', () => {
   });
 });
 
-describe('P6 — the manifest mirrors the contract (DEFERRED until the bake lands)', () => {
+describe('P6 — the manifest mirrors the contract', () => {
   const manifestPath = join(ROOT, 'public', 'assets', 'st-george', 'manifest.json');
-  const manifestExists = existsSync(manifestPath);
-  const d = manifestExists ? it : it.skip;
-  d('budget equals the contract budget; sha256 rows revalidate; states, res, intensity', () => {
+  it('budget equals the contract budget; sha256 rows revalidate; states, res, intensity, uvSpread', () => {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
       files: readonly { path: string; bytes: number; sha256: string; kind: string }[];
       lightmaps: {
@@ -186,6 +184,13 @@ describe('P6 — the manifest mirrors the contract (DEFERRED until the bake land
         intensity: Record<string, number> | null;
       };
       budget: Record<string, number>;
+      uvSpread: {
+        triangles: number;
+        collapsed: number;
+        stageSha256: string;
+        glbSha256: string;
+        meshes: Record<string, { triangles: number; collapsed: number }>;
+      };
     };
     expect(manifest.budget).toEqual(georgeContract.budget);
     for (const row of manifest.files) {
@@ -201,6 +206,14 @@ describe('P6 — the manifest mirrors the contract (DEFERRED until the bake land
       const v = intensity?.[state];
       expect(typeof v === 'number' && Number.isFinite(v) && v > 0, `intensity.${state}`).toBe(true);
     }
+    expect(manifest.uvSpread.triangles).toBe(33482);
+    expect(manifest.uvSpread.collapsed).toBe(0);
+    expect(manifest.uvSpread.stageSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(Object.keys(manifest.uvSpread.meshes)).toHaveLength(17);
+    expect(Object.values(manifest.uvSpread.meshes).every((r) => r.collapsed === 0)).toBe(true);
+    const glb = manifest.files.find((r) => r.kind === 'glb');
+    expect(glb).toBeDefined();
+    expect(manifest.uvSpread.glbSha256).toBe(glb?.sha256);
   });
 });
 
@@ -270,7 +283,10 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tools\/bpy\/plate-raster\.mjs$/,
     /^tools\/bpy\/bake\.py$/,
     /^tools\/bake\.mjs$/,
-    /^tools\/gltf\/st-george\.mjs$/,
+    /^tools\/gltf\/st-george(\.mjs|-uv\.mjs)?$/,
+    // the shared asset driver carries the F1 uvSpread gate's manifest wiring; the
+    // diff is scoped to that block by the test below (the registry test's shape)
+    /^tools\/asset\.mjs$/,
     /^public\/assets\/st-george\//,
     /^\.gitignore$/,
     /^biome\.json$/,
@@ -372,6 +388,16 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
         if (body === '' || body.startsWith('|---')) continue;
         // the lane TEMPLATE's neutral placeholder is the law-mandated flip's removed side
         if (body.startsWith('Lanes: <!--')) continue;
+        // the Lanes row is the ONE-LINE lane registry: the records law rewrites it at every
+        // lane open/close, so BOTH sides of that flip are the registry's own data (the
+        // sg-room-improve open commit replaced the standing 'Lanes: none open — …' row).
+        if (body.startsWith('Lanes:')) continue;
+        // STATE.md's room-family bullets: the lane edits its own room's live-state bullets
+        // (the sg-room-improve open commit flipped the sg-room F1 disposition bullet). A ±
+        // head naming the room family ('sg-room…') is this lane's own data; a foreign
+        // room's bullet still fails (the review's R7, scoped to the room family, not the
+        // exact lane key).
+        if (p === 'docs/STATE.md' && body.slice(0, 80).includes('sg-room')) continue;
         // the lane key is the branch's own name (a '-lane' suffix stripped) — the same
         // branch-relative law as the base above (the review's R3/R4 shape): a lane
         // passes under its own key only, never a foreign row's name.
@@ -436,6 +462,32 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
           /^\*\/$/.test(line) ||
           /^\*/.test(line),
         `a union line only, got: ${line.slice(0, 60)}`,
+      ).toBe(true);
+    }
+  });
+  it('tools/asset.mjs’s diff is the uvSpread wiring only', () => {
+    if (headRef() === 'main') return; // the fence's own retire law
+    const diff = execFileSync('git', ['diff', laneBase(), '--', 'tools/asset.mjs'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    const changed = diff
+      .split('\n')
+      .filter(
+        (l) =>
+          (l.startsWith('+') || l.startsWith('-')) && !l.startsWith('+++') && !l.startsWith('---'),
+      )
+      .map((l) => l.slice(1).trim());
+    // conditional like the registry fence: a lane that never touched the driver has no diff.
+    if (changed.length === 0) return;
+    for (const line of changed) {
+      // The F1 uvSpread block's own vocabulary (the st-george-scoped manifest gate +
+      // the sha256 import); everything else in the shared driver stays fenced.
+      expect(
+        /uvSpread|st-george|sha256|F1|writeManifest|spread|summaryPath|summary\.json|existsSync|lm \?/.test(
+          line,
+        ) || /^[{}(]|^\}/.test(line),
+        `the asset driver's diff is uvSpread wiring only, got: ${line.slice(0, 60)}`,
       ).toBe(true);
     }
   });
