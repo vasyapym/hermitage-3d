@@ -656,6 +656,16 @@ export function eyePlaneBackface(normal, vertices, eyeY) {
 }
 
 // ---- S2 (pp4c): chandeliers — SOURCES F (existence) + licence AL-SG-2 (count, form) -----------
+/* Cornice spec: AL-SG-5 profile, window-head guard and eye-plane ring. */
+export const CORNICE = {
+  licence: 'AL-SG-5',
+  slot: 5 /* balcony-gilt */,
+  crown: { depthWidth: 1 / 40, heightFraction: 0.03 },
+  bed: { depthWidth: 1 / 80, heightFraction: 0.02 },
+  bottomFraction: 0.05,
+  windowHeadClearanceMin: 0.1,
+  lowestY: 19.5,
+};
 export const CHANDELIER = {
   // Five fixtures (the licence's pre-authorized fallback): the eagle-sightline pin measured
   // chandelier-5 (bay 10) only 0.2347 m clear of the H0 sightline to the relief's top edge
@@ -1278,6 +1288,46 @@ export function buildLaw() {
   }
   classes.push(elementClass('balconies', 'I', balconies));
   classes.push(elementClass('balcony-rails', 'I', railings));
+  {
+    const dC = W * CORNICE.crown.depthWidth;
+    const dB = W * CORNICE.bed.depthWidth;
+    const yTop = CEILING_Y;
+    const yMid = CEILING_Y - height * CORNICE.crown.heightFraction;
+    const yBot = CEILING_Y - height * CORNICE.bottomFraction;
+    const windowHead = FLOOR_Y + height * (DESIGN.upperWindowCentre + DESIGN.windowHeight / 2);
+    if (yBot - windowHead < CORNICE.windowHeadClearanceMin) {
+      refuse('cornice crowds the upper window heads');
+    }
+    const ring = [
+      boxInstance('cornice-crown-south', [X0, yMid, z0], [x1, yTop, z0 + dC], CORNICE.slot),
+      boxInstance('cornice-crown-north', [X0, yMid, z1 - dC], [x1, yTop, z1], CORNICE.slot),
+      boxInstance(
+        'cornice-crown-west',
+        [X0, yMid, z0 + dC],
+        [X0 + dC, yTop, z1 - dC],
+        CORNICE.slot,
+      ),
+      boxInstance(
+        'cornice-crown-east',
+        [x1 - dC, yMid, z0 + dC],
+        [x1, yTop, z1 - dC],
+        CORNICE.slot,
+      ),
+      boxInstance('cornice-bed-south', [X0, yBot, z0], [x1, yMid, z0 + dB], CORNICE.slot),
+      boxInstance('cornice-bed-north', [X0, yBot, z1 - dB], [x1, yMid, z1], CORNICE.slot),
+      boxInstance('cornice-bed-west', [X0, yBot, z0 + dB], [X0 + dB, yMid, z1 - dB], CORNICE.slot),
+      boxInstance('cornice-bed-east', [x1 - dB, yBot, z0 + dB], [x1, yMid, z1 - dB], CORNICE.slot),
+    ].map((box) => ({ ...box, faces: instancesOf(box.faces, { backfaceCull: 'eye-plane' }) }));
+    classes.push(
+      elementClass('cornice', 'L', ring, {
+        licence: CORNICE.licence,
+        formSource: 'DETAIL',
+        backfaceCull: 'eye-plane',
+        censusStatus: 'provisional',
+        caps: { drawnTriangles: 400, draws: 0 },
+      }),
+    );
+  }
 
   /*
    * Throne-place proportions are deliberately schematic DESIGN dimensions:
