@@ -10,6 +10,8 @@ Tree: main @ sg-room · 2026-12-06 (landed; validate green; battery 99/5/22 34.9
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the wp-night lane merged
 
+- The sg-room review's F1 — the flat lm sampling (every own-cell non-plate face samples one corner texel; the fix = the _finish_all UV write + the GLB/lightmaps regeneration together) — closes when: the owner rules the pipeline fix → docs/archive/2026-12-06-sgroom.md#the-review-pass
+- The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
 Owed:
 - sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting
 - SG batteries — sg-room's verdict landed (99/5/22: the 4 prior flips + 1 box-class touch-rail); the re-baselines ride the sittings; sg-improve's retry disposition is the owner's word → docs/archive/2026-12-06-sgroom.md#the-battery-verdict
