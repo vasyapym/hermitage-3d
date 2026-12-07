@@ -3,32 +3,32 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 59204,
-      "sha256": "f7072acf1dcb317fa3dfdd8cc9af3fd41f2456500d7c33e3b3be4892c8cfdfb1",
+      "bytes": 49483,
+      "sha256": "86e4af1222be6c0b07900692ec876d18331c43f1cdda79537f32842ff2db17e9",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 53994,
-      "sha256": "8ae0ae5dee3a65070bf22c565e66ad8428557a71c2dfbbf6ea7acaf8eaaa4df6",
+      "bytes": 48447,
+      "sha256": "4e011340ac54152c725815ee9fc1a59c0646e5aee302d477d8728353fdbe8f8b",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 83144,
-      "sha256": "caf1a82c20363e525255bfb21ed9ba91ccf23283ed249847d034da4946c57e71",
+      "bytes": 71287,
+      "sha256": "a186251bfa511720598603207f1f8a32aee5cd76031023d726d359f5d9756191",
       "kind": "ktx2"
     },
     {
       "path": "probe/dusk.ktx2",
-      "bytes": 7881,
-      "sha256": "c63dd9d3cb9f817354cc2fca4562bd1e9744eb1bd1eeec6dbad364a641b1895a",
+      "bytes": 7667,
+      "sha256": "747df3aeb996db0701690847d7b4820126fbe8f6909763e3997ab969b0cb1f9f",
       "kind": "ktx2"
     },
     {
       "path": "st-george.glb",
-      "bytes": 298784,
-      "sha256": "2ea71c81eff224ecc849ec5ba2065426581b4be6ea5ee1edc3ad3ec028da4756",
+      "bytes": 298568,
+      "sha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762",
       "kind": "glb"
     },
     {
@@ -68,13 +68,13 @@
         "name": "column-marble",
         "instances": 1,
         "primitives": 1,
-        "triangles": 27096
+        "triangles": 27112
       },
       {
         "name": "capital-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 108
+        "triangles": 132
       },
       {
         "name": "window-light",
@@ -86,13 +86,13 @@
         "name": "balcony-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 8
+        "triangles": 24
       },
       {
         "name": "balcony-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 8
+        "triangles": 32
       },
       {
         "name": "parquet",
@@ -122,7 +122,7 @@
         "name": "throne-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 24
+        "triangles": 50
       },
       {
         "name": "throne-cloth",
@@ -161,8 +161,8 @@
         "triangles": 922
       }
     ],
-    "trianglesUnique": 33482,
-    "trianglesDrawn": 33482,
+    "trianglesUnique": 33588,
+    "trianglesDrawn": 33588,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
@@ -177,9 +177,9 @@
     ],
     "res": 2048,
     "intensity": {
-      "day": 36.08,
-      "dusk": 7.98,
-      "nightChandeliers": 2.39
+      "day": 37.57,
+      "dusk": 8.24,
+      "nightChandeliers": 2.48
     }
   },
   "budget": {
@@ -201,11 +201,11 @@
         "collapsed": 0
       },
       "column-marble": {
-        "triangles": 27096,
+        "triangles": 27112,
         "collapsed": 0
       },
       "capital-gilt": {
-        "triangles": 108,
+        "triangles": 132,
         "collapsed": 0
       },
       "window-light": {
@@ -213,11 +213,11 @@
         "collapsed": 0
       },
       "balcony-stone": {
-        "triangles": 8,
+        "triangles": 24,
         "collapsed": 0
       },
       "balcony-gilt": {
-        "triangles": 8,
+        "triangles": 32,
         "collapsed": 0
       },
       "parquet": {
@@ -237,7 +237,7 @@
         "collapsed": 0
       },
       "throne-stone": {
-        "triangles": 24,
+        "triangles": 50,
         "collapsed": 0
       },
       "throne-cloth": {
@@ -265,9 +265,9 @@
         "collapsed": 0
       }
     },
-    "triangles": 33482,
+    "triangles": 33588,
     "collapsed": 0,
-    "stageSha256": "85e2a4e48ddd35c31626cde3c4c514449b984ec7e0120b3c03cac6ac7e12768f",
-    "glbSha256": "2ea71c81eff224ecc849ec5ba2065426581b4be6ea5ee1edc3ad3ec028da4756"
+    "stageSha256": "6335107a94b71d323a63b23e376586cdc954cf587f759ef635310b0ed2b8b277",
+    "glbSha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762"
   }
 }

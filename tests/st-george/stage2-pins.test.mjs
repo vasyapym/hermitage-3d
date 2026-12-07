@@ -171,8 +171,9 @@ describe('chandeliers (S2)', () => {
   it('the bake rows (text pins)', () => {
     const bake = read('tools/bpy/bake.py');
     expect(bake).toMatch(/'chandelier-flame': {'day': 0.0, 'dusk': 1.0, 'nightChandeliers': 12.0}/);
-    // [F1 re-seed, B ruling] the measured wp row (ceil(104 x peak)/100; peaks 34.6836/7.6652/2.2938).
-    expect(bake).toMatch(/'st-george': {'day': 36.08, 'dusk': 7.98, 'nightChandeliers': 2.39}/);
+    // [brief-104 chain re-seed, B ruling] the measured wp row (ceil(104 x peak)/100; peaks
+    // 36.1222/7.9149/2.3763, the combined AL-SG-5/6 chart measured 2026-12-07).
+    expect(bake).toMatch(/'st-george': {'day': 37.57, 'dusk': 8.24, 'nightChandeliers': 2.48}/);
   });
 });
 
@@ -257,8 +258,8 @@ describe('S4 flip (lands with commit c)', () => {
     expect(py).not.toContain("LM_RES = LM['shellRes']");
     const { ROOM } = await import('../../tools/gltf/st-george.mjs');
     expect(ROOM.lightmaps.res).toBe(2048);
-    // [F1 re-seed, B ruling] the measured descriptor row mirrors bake.py's WHITE_POINT.
-    expect(ROOM.lightmaps.intensity).toEqual({ day: 36.08, dusk: 7.98, nightChandeliers: 2.39 });
+    // [brief-104 chain re-seed, B ruling] the measured descriptor row mirrors bake.py's WHITE_POINT.
+    expect(ROOM.lightmaps.intensity).toEqual({ day: 37.57, dusk: 8.24, nightChandeliers: 2.48 });
   });
   it('the probe is <= 8,000 B', () => {
     const probe = readFileSync(new URL('public/assets/st-george/probe/dusk.ktx2', ROOT));

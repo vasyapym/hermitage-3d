@@ -206,7 +206,9 @@ describe('P6 — the manifest mirrors the contract', () => {
       const v = intensity?.[state];
       expect(typeof v === 'number' && Number.isFinite(v) && v > 0, `intensity.${state}`).toBe(true);
     }
-    expect(manifest.uvSpread.triangles).toBe(33482);
+    // the published geometry grew +106 with the combined AL-SG-5/6 chain (the law's own
+    // 33,588 drawn pin; the manifest's measured evidence row re-pinned with it)
+    expect(manifest.uvSpread.triangles).toBe(33588);
     expect(manifest.uvSpread.collapsed).toBe(0);
     expect(manifest.uvSpread.stageSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(Object.keys(manifest.uvSpread.meshes)).toHaveLength(17);
@@ -301,6 +303,12 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^docs\/briefs\/ROUNDS\.md$/,
     /^docs\/budget-ledger\.md$/,
     /^docs\/artistic-license\.md$/,
+    // the A–L source register's backfill (the brief-104 records op R2): the hall's own
+    // register rows land in ATTRIBUTIONS.md on the lane's branch
+    /^ATTRIBUTIONS\.md$/,
+    // the round's own archive (the brief-104 records op R3; the lane's STATE/ROUNDS rows
+    // point to it)
+    /^docs\/archive\/2026-12-07-sgroom\.md$/,
   ];
   const FORBIDDEN = [
     /^src\/engine\//,
@@ -394,6 +402,10 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
         if (body === '' || body.startsWith('|---')) continue;
         // the lane TEMPLATE's neutral placeholder is the law-mandated flip's removed side
         if (body.startsWith('Lanes: <!--')) continue;
+        // the budget-ledger's st-george room row IS this lane's own data (the records law):
+        // both sides of its measured re-stamp are the lane's flip — the row's head names the
+        // room, not the lane key, by the ledger's own row format
+        if (p === 'docs/budget-ledger.md' && body.startsWith('| st-george ')) continue;
         // the Lanes row is the ONE-LINE lane registry: the records law rewrites it at every
         // lane open/close, so BOTH sides of that flip are the registry's own data (the
         // sg-room-improve open commit replaced the standing 'Lanes: none open — …' row).

@@ -45,10 +45,11 @@ export const ROOM = {
   lightmaps: {
     states: ['day', 'dusk', 'nightChandeliers'],
     res: 2048,
-    // [F1 re-seed, B ruling] ceil(104 x measured peak)/100 per state (peaks 34.6836 / 7.6652 /
-    // 2.2938 measured 2026-12-07); mirrors bake.py WHITE_POINT['st-george'] (the
-    // lightmapsRow agreement gate compares state by state); gains stay 2/2/2.
-    intensity: { day: 36.08, dusk: 7.98, nightChandeliers: 2.39 },
+    // [B re-seed, brief-104 chain] ceil(104 x measured peak)/100 per state (peaks 36.1222 / 7.9149 /
+    // 2.3763 measured 2026-12-07, the combined AL-SG-5/6 chart); mirrors bake.py
+    // WHITE_POINT['st-george'] (the lightmapsRow agreement gate compares state by state);
+    // gains stay 2/2/2.
+    intensity: { day: 37.57, dusk: 8.24, nightChandeliers: 2.48 },
   },
 };
 
@@ -140,8 +141,16 @@ function compress(stage, raw) {
   gt(['dedup', raw, stageFile(1), '--materials', 'false']);
   gt(['prune', stageFile(1), stageFile(2), '--keep-attributes', 'TEXCOORD_1']);
   gt(['weld', stageFile(2), stageFile(3)]);
-  gt(['quantize', stageFile(3), stageFile(4)]);
-  gt(['meshopt', stageFile(4), stageFile(5)]);
+  // [brief-104 ruling 1, the recorded ruling] the room-scoped encode precision moves
+  // 12 -> 14 bits for both UV sets: the re-packed adopted spans (min measured 2.0963e-4)
+  // sat under the 12-bit step 2.442e-4 and quantize-collapsed in 12 dais-standards
+  // candle-face triangles; the 14-bit step 6.104e-5 clears them (evidence
+  // harvest/104-chain-records: plate-candle-evidence.log, decode-post.log). The meshopt
+  // writer carries its own TEXCOORD re-quantization (MESHOPT_DEFAULTS 12) — the measured
+  // s4-vs-s5 proof (evidence9) showed the collapse re-entering at the meshopt step, so the
+  // same 14-bit precision rides both commands.
+  gt(['quantize', '--quantize-texcoord', '14', stageFile(3), stageFile(4)]);
+  gt(['meshopt', '--quantize-texcoord', '14', stageFile(4), stageFile(5)]);
   return stageFile(5);
 }
 

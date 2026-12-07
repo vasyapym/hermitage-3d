@@ -7,11 +7,11 @@
         {
           "clippedFraction": 0,
           "emitters": 1,
-          "exrSha256": "6615d6fac04dd2022fda0cf68993b8d611b5d39c04792bc685d93e71ca348204",
+          "exrSha256": "447f2a40196afe59e828817b6623a3ce41995df57e3a1fa9eb975c12a0283e97",
           "name": "arch",
           "objects": 17,
           "pad": 2,
-          "peak": 34.6836,
+          "peak": 36.1222,
           "res": 2048,
           "targets": 17
         }
@@ -21,18 +21,18 @@
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": null,
       "margin": 2,
-      "peak": 34.6836,
+      "peak": 36.1222,
       "probe": null,
       "res": 2048,
       "samples": 128,
-      "seconds": 264.2,
+      "seconds": 216.2,
       "state": "day",
-      "whitePoint": 36.08,
+      "whitePoint": 37.57,
       "artifacts": [
         {
           "rel": "lm/day.ktx2",
-          "bytes": 59204,
-          "sha256": "f7072acf1dcb317fa3dfdd8cc9af3fd41f2456500d7c33e3b3be4892c8cfdfb1"
+          "bytes": 49483,
+          "sha256": "86e4af1222be6c0b07900692ec876d18331c43f1cdda79537f32842ff2db17e9"
         }
       ]
     },
@@ -42,11 +42,11 @@
         {
           "clippedFraction": 0,
           "emitters": 3,
-          "exrSha256": "01208eb2b70351639aa840a752df73ea2bae5f0926a86c91169ed4dd4403f6c7",
+          "exrSha256": "0b3230c65eedbf85c4408cd0966b1d92f93dcf3c714c27678411225be08cbff4",
           "name": "arch",
           "objects": 15,
           "pad": 2,
-          "peak": 7.6652,
+          "peak": 7.9149,
           "res": 2048,
           "targets": 15
         }
@@ -56,10 +56,10 @@
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": false,
       "margin": 2,
-      "peak": 7.6652,
+      "peak": 7.9149,
       "probe": {
-        "clippedFraction": 0.0039,
-        "peak": 1.2933,
+        "clippedFraction": 0.0038,
+        "peak": 1.2959,
         "point": [
           114.5,
           11.65,
@@ -74,19 +74,19 @@
       },
       "res": 2048,
       "samples": 128,
-      "seconds": 472.2,
+      "seconds": 279.5,
       "state": "dusk",
-      "whitePoint": 7.98,
+      "whitePoint": 8.24,
       "artifacts": [
         {
           "rel": "lm/dusk.ktx2",
-          "bytes": 53994,
-          "sha256": "8ae0ae5dee3a65070bf22c565e66ad8428557a71c2dfbbf6ea7acaf8eaaa4df6"
+          "bytes": 48447,
+          "sha256": "4e011340ac54152c725815ee9fc1a59c0646e5aee302d477d8728353fdbe8f8b"
         },
         {
           "rel": "probe/dusk.ktx2",
-          "bytes": 7881,
-          "sha256": "c63dd9d3cb9f817354cc2fca4562bd1e9744eb1bd1eeec6dbad364a641b1895a"
+          "bytes": 7667,
+          "sha256": "747df3aeb996db0701690847d7b4820126fbe8f6909763e3997ab969b0cb1f9f"
         }
       ]
     },
@@ -96,11 +96,11 @@
         {
           "clippedFraction": 0,
           "emitters": 3,
-          "exrSha256": "98e3c7c29dcde601bd68c9843111a8391759a921c8889c94b92228c9590847b8",
+          "exrSha256": "4095c9c185f7fb362031b62c90945238fc9f6b2b4a8a158449a76197f5b2dd13",
           "name": "arch",
           "objects": 15,
           "pad": 2,
-          "peak": 2.2938,
+          "peak": 2.3763,
           "res": 2048,
           "targets": 15
         }
@@ -110,18 +110,18 @@
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": null,
       "margin": 2,
-      "peak": 2.2938,
+      "peak": 2.3763,
       "probe": null,
       "res": 2048,
       "samples": 128,
-      "seconds": 354.9,
+      "seconds": 253.7,
       "state": "nightChandeliers",
-      "whitePoint": 2.39,
+      "whitePoint": 2.48,
       "artifacts": [
         {
           "rel": "lm/night.ktx2",
-          "bytes": 83144,
-          "sha256": "caf1a82c20363e525255bfb21ed9ba91ccf23283ed249847d034da4946c57e71"
+          "bytes": 71287,
+          "sha256": "a186251bfa511720598603207f1f8a32aee5cd76031023d726d359f5d9756191"
         }
       ]
     }

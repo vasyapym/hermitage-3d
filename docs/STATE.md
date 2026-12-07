@@ -8,7 +8,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ sg-room · 2026-12-06 (landed; validate green; battery 99/5/22 34.9m — the 4 prior declared flips + 1 box-class touch-rail, no new sg-room failures; the re-baselines ride the sittings; sitting owed)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: sg-room-improve · PARALLEL; base head 0aaace2, integration pending · F1 repair landed; AL-SG-5/6 cut+emitted, combined publication/checks/office-box battery pending · shared JS 0; main merge + FULL gate + push ride the owner's word → docs/archive/2026-12-07-sgroom.md
+Lanes: sg-room-improve · PARALLEL; base head 0aaace2, integration pending · F1 repair landed; AL-SG-5/6 published through the combined chain (checks green; the office-box battery PENDING) · shared JS 0; main merge + FULL gate + push ride the owner's word → docs/archive/2026-12-07-sgroom.md
 
 - The sg-room review's F1 — the flat lm sampling (every own-cell non-plate face samples one corner texel; the fix = the _finish_all UV write + the GLB/lightmaps regeneration together) — the owner's ruling 2026-12-07: the disposition rides the round's opening thinker; closes when: the plan rules it in (then the GLB/lightmaps regenerate together) or out → docs/archive/2026-12-06-sgroom.md#the-review-pass
 - The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md

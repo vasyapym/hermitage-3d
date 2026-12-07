@@ -114,7 +114,7 @@ WHITE_POINT = {
     # tables (tools/gltf/st-george.mjs ROOM.lightmaps.intensity mirrors it; the
     # lightmapsRow agreement gate compares state by state); gains stay 2/2/2; the golden
     # sitting re-tunes.
-    'st-george': {'day': 36.08, 'dusk': 7.98, 'nightChandeliers': 2.39},
+    'st-george': {'day': 37.57, 'dusk': 8.24, 'nightChandeliers': 2.48},
 }
 PROBE_WHITE_POINT = 1.0   # pinned by ADR-0013: "neutral" = absolute LDR clamp
 PROBE_RES = (512, 256)    # pinned by the ADR-0013 amendment (equirect)
