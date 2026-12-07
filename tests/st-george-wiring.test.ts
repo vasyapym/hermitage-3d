@@ -276,6 +276,10 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tests\/room-index\.test\.ts$/,
     /^tests\/lightmap-look\.test\.ts$/,
     /^tests\/st-george\/stage2-pins\.test\.mjs$/,
+    // the round's per-object pin files (the 102/103 specs' verify items): each new
+    // object's pin test is the lane's own test, created on its own branch
+    /^tests\/st-george\/cornice-pins\.test\.mjs$/,
+    /^tests\/st-george\/throne-wall-pins\.test\.mjs$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,
@@ -339,6 +343,8 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^public\/assets\/st-george\//,
     /^tests\/st-george-law\.test\.ts$/,
     /^tests\/st-george\/stage2-pins\.test\.mjs$/,
+    /^tests\/st-george\/cornice-pins\.test\.mjs$/,
+    /^tests\/st-george\/throne-wall-pins\.test\.mjs$/,
   ];
   it('every changed or added path is inside the lane’s allowlist', () => {
     const head = headRef();

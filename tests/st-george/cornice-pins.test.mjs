@@ -108,10 +108,11 @@ describe('cornice AL-SG-5', () => {
     const own = law.classes
       .filter((c) => c.lightmap !== 'adopted')
       .reduce((n, c) => n + c.instances.reduce((m, i) => m + i.faces.length, 0), 0);
-    expect(own).toBe(1151);
-    expect(law.lighting.lmChart.patchCount).toBe(1151);
-    // the measured emit's canvas (the cornice's 48 patches moved it off the stage-1 124.35)
-    expect(law.lighting.lmChart.canvasM).toBe(138.08678936004264);
+    expect(own).toBe(1247);
+    expect(law.lighting.lmChart.patchCount).toBe(1247);
+    // the measured emit's canvas (the cornice's 48 + AL-SG-6's 96 patches moved it
+    // off the stage-1 124.35)
+    expect(law.lighting.lmChart.canvasM).toBe(143.14336708169694);
     const census = M.buildCensus(law);
     expect(census.rows.find((r) => r.id === 'cornice')).toMatchObject({
       count: 8,
@@ -121,7 +122,7 @@ describe('cornice AL-SG-5', () => {
       materialSlots: [5],
       flags: { licence: 'AL-SG-5', census: 'provisional', caps: { drawnTriangles: 400, draws: 0 } },
     });
-    expect(census.totals.triangles).toBe(33506);
+    expect(census.totals.triangles).toBe(33588);
     expect(census.totals.draws).toBe(17);
     expect(24 / 400).toBeLessThanOrEqual(census.maximumCapFraction);
   });

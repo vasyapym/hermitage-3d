@@ -147,7 +147,7 @@ function independentlySeen(face: Face): boolean {
 describe('st-george P7 byte pins', () => {
   it('adds the cornice while preserving the dais dressing (91/92/102)', () => {
     const law = buildLaw();
-    expect(law.classes).toHaveLength(20);
+    expect(law.classes).toHaveLength(22);
     const dais = law.classes.find((group) => group.id === 'throne-dais');
     if (dais === undefined) throw new Error('the throne-dais class is missing');
     expect(dais.count).toBe(3);
@@ -969,8 +969,9 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     // bound 33,300 → 33,500 — the real census is 3,236 drawn / 33,434 room (the
     // choice's tessellation estimate met DESIGN.shaftStrips 96); the cornice
     // ring's +24 drawn moves the room total to 33,506 (AL-SG-5):
+    // AL-SG-6 adds 82 drawn; the bound re-pins to the measured census 33,588:
     expect(row.triangles.drawn).toBeLessThanOrEqual(3500);
-    expect(census.totals.triangles).toBeLessThanOrEqual(33_506);
+    expect(census.totals.triangles).toBeLessThanOrEqual(33_588);
     expect(census.totals.draws).toBe(17);
   });
 });

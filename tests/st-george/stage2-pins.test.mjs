@@ -233,17 +233,19 @@ describe('the borrowed cells (rg-f5)', () => {
     expect(row('glazing-bars').lightmap.host).toBe('walls');
   });
   it('the chart plan carries no patches for the borrowed faces', () => {
-    // The receivers' 1,151 patches alone: the canvas is the stage-1 law's own (the
+    // The receivers' 1,247 patches alone: the canvas is the stage-1 law's own (the
     // 4,470 borrowed micro-faces never enter the demand) — by design, the throne
     // seat-back's removal (round 27) leaves its 6 patches out of the LM demand,
     // the sg-room round added the chair's 42 and the valance's 24 (+66), and the
     // cornice ring adds 48 (8 boxes × 6 faces).
-    expect(law.lighting.lmChart.patchCount).toBe(1151);
-    expect(law.lighting.lmChart.canvasM).toBeCloseTo(138.08678936004264, 12);
+    // AL-SG-6 adds 96 (84 order +12 niche); receivers now 1,247, canvas measured
+    // after packing.
+    expect(law.lighting.lmChart.patchCount).toBe(1247);
+    expect(law.lighting.lmChart.canvasM).toBeCloseTo(143.14336708169694, 12);
     const own = law.classes
       .filter((c) => c.lightmap !== 'adopted')
       .reduce((n, c) => n + c.instances.reduce((m, i) => m + i.faces.length, 0), 0);
-    expect(own).toBe(1151);
+    expect(own).toBe(1247);
   });
 });
 

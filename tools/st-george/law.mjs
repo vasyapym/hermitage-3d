@@ -1594,6 +1594,93 @@ export function buildLaw() {
     ),
   );
 
+  {
+    // AL-SG-6: lower order and niche; own cells unless the recorded atlas fallback fires.
+    const wallX = x1;
+    const deckY = FLOOR_Y + height * DESIGN.balconyHeight;
+    const deckTop = deckY + height * DESIGN.balconyThickness;
+    const pilasterHalf = radius,
+      pilasterProud = W / 80;
+    const capRadius = radius * DESIGN.capitalRadius;
+    const pilasterCapHalf = capRadius;
+    const pilasterCapProud = pilasterProud * DESIGN.capitalRadius;
+    const nicheHalf = W / 5,
+      reliefStandoff = W / 160;
+    const nicheFaceX = RELIEF_X + reliefStandoff;
+    const nicheTop = RELIEF_Y + height / 8;
+    const nicheHeadOverhang = capRadius - radius;
+    const nicheHeadTop = nicheTop + height * DESIGN.balconyThickness;
+    const bandProud = W / 80;
+    const pilasterZ = [nicheHalf + pilasterCapHalf, W * DESIGN.balconyInnerWidth - pilasterCapHalf];
+    const order = [],
+      niche = [];
+    const wallBox = (id, min, max, slot) => {
+      const box = boxInstance(id, min, max, slot);
+      return { ...box, faces: instancesOf(box.faces, { backfaceCull: 'eye-plane' }) };
+    };
+    for (const s of [-1, 1]) {
+      for (const k of [0, 1]) {
+        const zc = AXIS_Z + s * pilasterZ[k];
+        order.push(
+          wallBox(
+            `pilaster-${s}-${k}-plinth`,
+            [wallX - pilasterCapProud, FLOOR_Y, zc - pilasterCapHalf],
+            [wallX, baseTop, zc + pilasterCapHalf],
+            10,
+          ),
+          wallBox(
+            `pilaster-${s}-${k}-shaft`,
+            [wallX - pilasterProud, baseTop, zc - pilasterHalf],
+            [wallX, capitalBottom, zc + pilasterHalf],
+            1,
+          ),
+          wallBox(
+            `pilaster-${s}-${k}-capital`,
+            [wallX - pilasterCapProud, capitalBottom, zc - pilasterCapHalf],
+            [wallX, orderTop, zc + pilasterCapHalf],
+            2,
+          ),
+        );
+      }
+      const ends = [s * nicheHalf, s * W * DESIGN.balconyInnerWidth];
+      order.push(
+        wallBox(
+          `wall-band-${s}`,
+          [wallX - bandProud, deckY, AXIS_Z + Math.min(...ends)],
+          [wallX, deckTop, AXIS_Z + Math.max(...ends)],
+          4,
+        ),
+      );
+    }
+    niche.push(
+      wallBox(
+        'niche-panel',
+        [nicheFaceX, seatY, AXIS_Z - nicheHalf],
+        [wallX, nicheTop, AXIS_Z + nicheHalf],
+        10,
+      ),
+      wallBox(
+        'niche-head',
+        [nicheFaceX - nicheHeadOverhang, nicheTop, AXIS_Z - nicheHalf - nicheHeadOverhang],
+        [wallX, nicheHeadTop, AXIS_Z + nicheHalf + nicheHeadOverhang],
+        4,
+      ),
+    );
+    const flags = { licence: 'AL-SG-6', backfaceCull: 'eye-plane', censusStatus: 'provisional' };
+    classes.push(
+      elementClass('throne-wall', 'C', order, {
+        ...flags,
+        caps: { drawnTriangles: 1200, draws: 0 },
+      }),
+    );
+    classes.push(
+      elementClass('throne-wall-niche', 'C', niche, {
+        ...flags,
+        caps: { drawnTriangles: 300, draws: 0 },
+      }),
+    );
+  }
+
   /*
    * One shared ornament layout, two palettes; no state symbols in this drawing.
    * Inset one quarter-bay at each end and one fifth-width at each side.

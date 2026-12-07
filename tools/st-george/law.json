@@ -248869,6 +248869,4459 @@
       "source": "E"
     },
     {
+      "backfaceCull": "eye-plane",
+      "caps": {
+        "drawnTriangles": 1200,
+        "draws": 0
+      },
+      "censusStatus": "provisional",
+      "count": 14,
+      "id": "throne-wall",
+      "instances": [
+        {
+          "faces": [
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster--1-0-plinth/west",
+              "materialSlot": 10,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  10,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  10.0375
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster--1-0-plinth/east",
+              "materialSlot": 10,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  11.1
+                ],
+                [
+                  138,
+                  10,
+                  10.0375
+                ],
+                [
+                  138,
+                  10.32,
+                  10.0375
+                ],
+                [
+                  138,
+                  10.32,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-0-plinth/bottom",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  10,
+                  10.0375
+                ],
+                [
+                  138,
+                  10,
+                  10.0375
+                ],
+                [
+                  138,
+                  10,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-0-plinth/top",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10.32,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  11.1
+                ],
+                [
+                  138,
+                  10.32,
+                  11.1
+                ],
+                [
+                  138,
+                  10.32,
+                  10.0375
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster--1-0-plinth/south",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  10,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  10.0375
+                ],
+                [
+                  138,
+                  10.32,
+                  10.0375
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster--1-0-plinth/north",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  11.1
+                ],
+                [
+                  138,
+                  10,
+                  11.1
+                ],
+                [
+                  138,
+                  10.32,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-0-plinth",
+          "max": [
+            138,
+            10.32,
+            11.1
+          ],
+          "min": [
+            137.68125,
+            10,
+            10.0375
+          ],
+          "position": [
+            137.840625,
+            10.16,
+            10.56875
+          ],
+          "size": [
+            0.3187499999999943,
+            0.3200000000000003,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 4.271249999999994,
+              "id": "pilaster--1-0-shaft/west",
+              "materialSlot": 1,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  10.922916666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  10.922916666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  10.214583333333334
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 4.271249999999994,
+              "id": "pilaster--1-0-shaft/east",
+              "materialSlot": 1,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  138,
+                  16.35,
+                  10.214583333333334
+                ],
+                [
+                  138,
+                  16.35,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.1505208333333371,
+              "id": "pilaster--1-0-shaft/bottom",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  10.922916666666666
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  138,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  138,
+                  10.32,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.1505208333333371,
+              "id": "pilaster--1-0-shaft/top",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.35,
+                  10.214583333333334
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  10.214583333333334
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster--1-0-shaft/south",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  10.214583333333334
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  10.214583333333334
+                ],
+                [
+                  138,
+                  16.35,
+                  10.214583333333334
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster--1-0-shaft/north",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  10.32,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  10.922916666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-0-shaft",
+          "max": [
+            138,
+            16.35,
+            10.922916666666666
+          ],
+          "min": [
+            137.7875,
+            10.32,
+            10.214583333333334
+          ],
+          "position": [
+            137.89375,
+            13.335,
+            10.56875
+          ],
+          "size": [
+            0.21250000000000568,
+            6.030000000000001,
+            0.7083333333333321
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster--1-0-capital/west",
+              "materialSlot": 2,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  10.0375
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster--1-0-capital/east",
+              "materialSlot": 2,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  11.1
+                ],
+                [
+                  138,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  138,
+                  16.8,
+                  10.0375
+                ],
+                [
+                  138,
+                  16.8,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-0-capital/bottom",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  138,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  138,
+                  16.35,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-0-capital/top",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.8,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  11.1
+                ],
+                [
+                  138,
+                  16.8,
+                  11.1
+                ],
+                [
+                  138,
+                  16.8,
+                  10.0375
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster--1-0-capital/south",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  10.0375
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  10.0375
+                ],
+                [
+                  138,
+                  16.8,
+                  10.0375
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster--1-0-capital/north",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  11.1
+                ],
+                [
+                  138,
+                  16.35,
+                  11.1
+                ],
+                [
+                  138,
+                  16.8,
+                  11.1
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-0-capital",
+          "max": [
+            138,
+            16.8,
+            11.1
+          ],
+          "min": [
+            137.68125,
+            16.35,
+            10.0375
+          ],
+          "position": [
+            137.840625,
+            16.575000000000003,
+            10.56875
+          ],
+          "size": [
+            0.3187499999999943,
+            0.4499999999999993,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster--1-1-plinth/west",
+              "materialSlot": 10,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  10,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  8.04
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster--1-1-plinth/east",
+              "materialSlot": 10,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  9.1025
+                ],
+                [
+                  138,
+                  10,
+                  8.04
+                ],
+                [
+                  138,
+                  10.32,
+                  8.04
+                ],
+                [
+                  138,
+                  10.32,
+                  9.1025
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-1-plinth/bottom",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  10,
+                  8.04
+                ],
+                [
+                  138,
+                  10,
+                  8.04
+                ],
+                [
+                  138,
+                  10,
+                  9.1025
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-1-plinth/top",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10.32,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  9.1025
+                ],
+                [
+                  138,
+                  10.32,
+                  9.1025
+                ],
+                [
+                  138,
+                  10.32,
+                  8.04
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster--1-1-plinth/south",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  10,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  8.04
+                ],
+                [
+                  138,
+                  10.32,
+                  8.04
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster--1-1-plinth/north",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  9.1025
+                ],
+                [
+                  138,
+                  10,
+                  9.1025
+                ],
+                [
+                  138,
+                  10.32,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  9.1025
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-1-plinth",
+          "max": [
+            138,
+            10.32,
+            9.1025
+          ],
+          "min": [
+            137.68125,
+            10,
+            8.04
+          ],
+          "position": [
+            137.840625,
+            10.16,
+            8.57125
+          ],
+          "size": [
+            0.3187499999999943,
+            0.3200000000000003,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 4.271249999999994,
+              "id": "pilaster--1-1-shaft/west",
+              "materialSlot": 1,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  8.925416666666665
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  8.925416666666665
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  8.217083333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 4.271249999999994,
+              "id": "pilaster--1-1-shaft/east",
+              "materialSlot": 1,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  8.925416666666665
+                ],
+                [
+                  138,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  8.217083333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  8.925416666666665
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.1505208333333371,
+              "id": "pilaster--1-1-shaft/bottom",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  8.925416666666665
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  8.925416666666665
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.1505208333333371,
+              "id": "pilaster--1-1-shaft/top",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.35,
+                  8.217083333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  8.925416666666665
+                ],
+                [
+                  138,
+                  16.35,
+                  8.925416666666665
+                ],
+                [
+                  138,
+                  16.35,
+                  8.217083333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster--1-1-shaft/south",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  8.217083333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  8.217083333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  8.217083333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster--1-1-shaft/north",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  8.925416666666665
+                ],
+                [
+                  138,
+                  10.32,
+                  8.925416666666665
+                ],
+                [
+                  138,
+                  16.35,
+                  8.925416666666665
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  8.925416666666665
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-1-shaft",
+          "max": [
+            138,
+            16.35,
+            8.925416666666665
+          ],
+          "min": [
+            137.7875,
+            10.32,
+            8.217083333333333
+          ],
+          "position": [
+            137.89375,
+            13.335,
+            8.57125
+          ],
+          "size": [
+            0.21250000000000568,
+            6.030000000000001,
+            0.7083333333333321
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster--1-1-capital/west",
+              "materialSlot": 2,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  8.04
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster--1-1-capital/east",
+              "materialSlot": 2,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  9.1025
+                ],
+                [
+                  138,
+                  16.35,
+                  8.04
+                ],
+                [
+                  138,
+                  16.8,
+                  8.04
+                ],
+                [
+                  138,
+                  16.8,
+                  9.1025
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-1-capital/bottom",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  8.04
+                ],
+                [
+                  138,
+                  16.35,
+                  8.04
+                ],
+                [
+                  138,
+                  16.35,
+                  9.1025
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster--1-1-capital/top",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.8,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  9.1025
+                ],
+                [
+                  138,
+                  16.8,
+                  9.1025
+                ],
+                [
+                  138,
+                  16.8,
+                  8.04
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster--1-1-capital/south",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  8.04
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  8.04
+                ],
+                [
+                  138,
+                  16.8,
+                  8.04
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster--1-1-capital/north",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  9.1025
+                ],
+                [
+                  138,
+                  16.35,
+                  9.1025
+                ],
+                [
+                  138,
+                  16.8,
+                  9.1025
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  9.1025
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "pilaster--1-1-capital",
+          "max": [
+            138,
+            16.8,
+            9.1025
+          ],
+          "min": [
+            137.68125,
+            16.35,
+            8.04
+          ],
+          "position": [
+            137.840625,
+            16.575000000000003,
+            8.57125
+          ],
+          "size": [
+            0.3187499999999943,
+            0.4499999999999993,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.7650000000000001,
+              "id": "wall-band--1/west",
+              "materialSlot": 4,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  8.04
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  11.1
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  11.1
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  8.04
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.7650000000000001,
+              "id": "wall-band--1/east",
+              "materialSlot": 4,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.8,
+                  11.1
+                ],
+                [
+                  138,
+                  16.8,
+                  8.04
+                ],
+                [
+                  138,
+                  17.05,
+                  8.04
+                ],
+                [
+                  138,
+                  17.05,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.6502500000000175,
+              "id": "wall-band--1/bottom",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  11.1
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  8.04
+                ],
+                [
+                  138,
+                  16.8,
+                  8.04
+                ],
+                [
+                  138,
+                  16.8,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.6502500000000175,
+              "id": "wall-band--1/top",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  17.05,
+                  8.04
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  11.1
+                ],
+                [
+                  138,
+                  17.05,
+                  11.1
+                ],
+                [
+                  138,
+                  17.05,
+                  8.04
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.05312500000000142,
+              "id": "wall-band--1/south",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.8,
+                  8.04
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  8.04
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  8.04
+                ],
+                [
+                  138,
+                  17.05,
+                  8.04
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.05312500000000142,
+              "id": "wall-band--1/north",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  11.1
+                ],
+                [
+                  138,
+                  16.8,
+                  11.1
+                ],
+                [
+                  138,
+                  17.05,
+                  11.1
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            }
+          ],
+          "id": "wall-band--1",
+          "max": [
+            138,
+            17.05,
+            11.1
+          ],
+          "min": [
+            137.7875,
+            16.8,
+            8.04
+          ],
+          "position": [
+            137.89375,
+            16.925,
+            9.57
+          ],
+          "size": [
+            0.21250000000000568,
+            0.25,
+            3.0600000000000005
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster-1-0-plinth/west",
+              "materialSlot": 10,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  10,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster-1-0-plinth/east",
+              "materialSlot": 10,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  18.9625
+                ],
+                [
+                  138,
+                  10,
+                  17.9
+                ],
+                [
+                  138,
+                  10.32,
+                  17.9
+                ],
+                [
+                  138,
+                  10.32,
+                  18.9625
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-0-plinth/bottom",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  10,
+                  17.9
+                ],
+                [
+                  138,
+                  10,
+                  17.9
+                ],
+                [
+                  138,
+                  10,
+                  18.9625
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-0-plinth/top",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10.32,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  18.9625
+                ],
+                [
+                  138,
+                  10.32,
+                  18.9625
+                ],
+                [
+                  138,
+                  10.32,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster-1-0-plinth/south",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  10,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  17.9
+                ],
+                [
+                  138,
+                  10.32,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster-1-0-plinth/north",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  18.9625
+                ],
+                [
+                  138,
+                  10,
+                  18.9625
+                ],
+                [
+                  138,
+                  10.32,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  18.9625
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-0-plinth",
+          "max": [
+            138,
+            10.32,
+            18.9625
+          ],
+          "min": [
+            137.68125,
+            10,
+            17.9
+          ],
+          "position": [
+            137.840625,
+            10.16,
+            18.43125
+          ],
+          "size": [
+            0.3187499999999943,
+            0.3200000000000003,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 4.271250000000015,
+              "id": "pilaster-1-0-shaft/west",
+              "materialSlot": 1,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  18.785416666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  18.785416666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 4.271250000000015,
+              "id": "pilaster-1-0-shaft/east",
+              "materialSlot": 1,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  18.785416666666666
+                ],
+                [
+                  138,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  18.785416666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.15052083333333785,
+              "id": "pilaster-1-0-shaft/bottom",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  18.785416666666666
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  18.785416666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.15052083333333785,
+              "id": "pilaster-1-0-shaft/top",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.35,
+                  18.07708333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  18.785416666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  18.785416666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster-1-0-shaft/south",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  18.07708333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster-1-0-shaft/north",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  18.785416666666666
+                ],
+                [
+                  138,
+                  10.32,
+                  18.785416666666666
+                ],
+                [
+                  138,
+                  16.35,
+                  18.785416666666666
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  18.785416666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-0-shaft",
+          "max": [
+            138,
+            16.35,
+            18.785416666666666
+          ],
+          "min": [
+            137.7875,
+            10.32,
+            18.07708333333333
+          ],
+          "position": [
+            137.89375,
+            13.335,
+            18.43125
+          ],
+          "size": [
+            0.21250000000000568,
+            6.030000000000001,
+            0.7083333333333357
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster-1-0-capital/west",
+              "materialSlot": 2,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster-1-0-capital/east",
+              "materialSlot": 2,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  18.9625
+                ],
+                [
+                  138,
+                  16.35,
+                  17.9
+                ],
+                [
+                  138,
+                  16.8,
+                  17.9
+                ],
+                [
+                  138,
+                  16.8,
+                  18.9625
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-0-capital/bottom",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  17.9
+                ],
+                [
+                  138,
+                  16.35,
+                  17.9
+                ],
+                [
+                  138,
+                  16.35,
+                  18.9625
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-0-capital/top",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.8,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  18.9625
+                ],
+                [
+                  138,
+                  16.8,
+                  18.9625
+                ],
+                [
+                  138,
+                  16.8,
+                  17.9
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster-1-0-capital/south",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  17.9
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  17.9
+                ],
+                [
+                  138,
+                  16.8,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster-1-0-capital/north",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  18.9625
+                ],
+                [
+                  138,
+                  16.35,
+                  18.9625
+                ],
+                [
+                  138,
+                  16.8,
+                  18.9625
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  18.9625
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-0-capital",
+          "max": [
+            138,
+            16.8,
+            18.9625
+          ],
+          "min": [
+            137.68125,
+            16.35,
+            17.9
+          ],
+          "position": [
+            137.840625,
+            16.575000000000003,
+            18.43125
+          ],
+          "size": [
+            0.3187499999999943,
+            0.4499999999999993,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster-1-1-plinth/west",
+              "materialSlot": 10,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  10,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  19.8975
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.3400000000000003,
+              "id": "pilaster-1-1-plinth/east",
+              "materialSlot": 10,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  20.96
+                ],
+                [
+                  138,
+                  10,
+                  19.8975
+                ],
+                [
+                  138,
+                  10.32,
+                  19.8975
+                ],
+                [
+                  138,
+                  10.32,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-1-plinth/bottom",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  10,
+                  19.8975
+                ],
+                [
+                  138,
+                  10,
+                  19.8975
+                ],
+                [
+                  138,
+                  10,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-1-plinth/top",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10.32,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  20.96
+                ],
+                [
+                  138,
+                  10.32,
+                  20.96
+                ],
+                [
+                  138,
+                  10.32,
+                  19.8975
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster-1-1-plinth/south",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  10,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  19.8975
+                ],
+                [
+                  138,
+                  10.32,
+                  19.8975
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.10199999999999827,
+              "id": "pilaster-1-1-plinth/north",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  10,
+                  20.96
+                ],
+                [
+                  138,
+                  10,
+                  20.96
+                ],
+                [
+                  138,
+                  10.32,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  10.32,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-1-plinth",
+          "max": [
+            138,
+            10.32,
+            20.96
+          ],
+          "min": [
+            137.68125,
+            10,
+            19.8975
+          ],
+          "position": [
+            137.840625,
+            10.16,
+            20.42875
+          ],
+          "size": [
+            0.3187499999999943,
+            0.3200000000000003,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 4.271250000000015,
+              "id": "pilaster-1-1-shaft/west",
+              "materialSlot": 1,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  20.78291666666667
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  20.78291666666667
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  20.074583333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 4.271250000000015,
+              "id": "pilaster-1-1-shaft/east",
+              "materialSlot": 1,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  20.78291666666667
+                ],
+                [
+                  138,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  20.074583333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  20.78291666666667
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.15052083333333785,
+              "id": "pilaster-1-1-shaft/bottom",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  20.78291666666667
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  138,
+                  10.32,
+                  20.78291666666667
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.15052083333333785,
+              "id": "pilaster-1-1-shaft/top",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.35,
+                  20.074583333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  20.78291666666667
+                ],
+                [
+                  138,
+                  16.35,
+                  20.78291666666667
+                ],
+                [
+                  138,
+                  16.35,
+                  20.074583333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster-1-1-shaft/south",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  137.7875,
+                  10.32,
+                  20.074583333333333
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  20.074583333333333
+                ],
+                [
+                  138,
+                  16.35,
+                  20.074583333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 1.2813750000000346,
+              "id": "pilaster-1-1-shaft/north",
+              "materialSlot": 1,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  10.32,
+                  20.78291666666667
+                ],
+                [
+                  138,
+                  10.32,
+                  20.78291666666667
+                ],
+                [
+                  138,
+                  16.35,
+                  20.78291666666667
+                ],
+                [
+                  137.7875,
+                  16.35,
+                  20.78291666666667
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-1-shaft",
+          "max": [
+            138,
+            16.35,
+            20.78291666666667
+          ],
+          "min": [
+            137.7875,
+            10.32,
+            20.074583333333333
+          ],
+          "position": [
+            137.89375,
+            13.335,
+            20.42875
+          ],
+          "size": [
+            0.21250000000000568,
+            6.030000000000001,
+            0.7083333333333357
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster-1-1-capital/west",
+              "materialSlot": 2,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  19.8975
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.47812499999999925,
+              "id": "pilaster-1-1-capital/east",
+              "materialSlot": 2,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  20.96
+                ],
+                [
+                  138,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  138,
+                  16.8,
+                  19.8975
+                ],
+                [
+                  138,
+                  16.8,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-1-capital/bottom",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  138,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  138,
+                  16.35,
+                  20.96
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.33867187499999396,
+              "id": "pilaster-1-1-capital/top",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.8,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  20.96
+                ],
+                [
+                  138,
+                  16.8,
+                  20.96
+                ],
+                [
+                  138,
+                  16.8,
+                  19.8975
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster-1-1-capital/south",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  16.35,
+                  19.8975
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  19.8975
+                ],
+                [
+                  138,
+                  16.8,
+                  19.8975
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.14343749999999722,
+              "id": "pilaster-1-1-capital/north",
+              "materialSlot": 2,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.68125,
+                  16.35,
+                  20.96
+                ],
+                [
+                  138,
+                  16.35,
+                  20.96
+                ],
+                [
+                  138,
+                  16.8,
+                  20.96
+                ],
+                [
+                  137.68125,
+                  16.8,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "pilaster-1-1-capital",
+          "max": [
+            138,
+            16.8,
+            20.96
+          ],
+          "min": [
+            137.68125,
+            16.35,
+            19.8975
+          ],
+          "position": [
+            137.840625,
+            16.575000000000003,
+            20.42875
+          ],
+          "size": [
+            0.3187499999999943,
+            0.4499999999999993,
+            1.0625
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 0.7650000000000006,
+              "id": "wall-band-1/west",
+              "materialSlot": 4,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  17.9
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  20.96
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  20.96
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.7650000000000006,
+              "id": "wall-band-1/east",
+              "materialSlot": 4,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.8,
+                  20.96
+                ],
+                [
+                  138,
+                  16.8,
+                  17.9
+                ],
+                [
+                  138,
+                  17.05,
+                  17.9
+                ],
+                [
+                  138,
+                  17.05,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.6502500000000179,
+              "id": "wall-band-1/bottom",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  20.96
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  17.9
+                ],
+                [
+                  138,
+                  16.8,
+                  17.9
+                ],
+                [
+                  138,
+                  16.8,
+                  20.96
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.6502500000000179,
+              "id": "wall-band-1/top",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  17.05,
+                  17.9
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  20.96
+                ],
+                [
+                  138,
+                  17.05,
+                  20.96
+                ],
+                [
+                  138,
+                  17.05,
+                  17.9
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.05312500000000142,
+              "id": "wall-band-1/south",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  16.8,
+                  17.9
+                ],
+                [
+                  137.7875,
+                  16.8,
+                  17.9
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  17.9
+                ],
+                [
+                  138,
+                  17.05,
+                  17.9
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 0.05312500000000142,
+              "id": "wall-band-1/north",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.7875,
+                  16.8,
+                  20.96
+                ],
+                [
+                  138,
+                  16.8,
+                  20.96
+                ],
+                [
+                  138,
+                  17.05,
+                  20.96
+                ],
+                [
+                  137.7875,
+                  17.05,
+                  20.96
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "wall-band-1",
+          "max": [
+            138,
+            17.05,
+            20.96
+          ],
+          "min": [
+            137.7875,
+            16.8,
+            17.9
+          ],
+          "position": [
+            137.89375,
+            16.925,
+            19.43
+          ],
+          "size": [
+            0.21250000000000568,
+            0.25,
+            3.0600000000000023
+          ]
+        }
+      ],
+      "licence": "AL-SG-6",
+      "source": "C"
+    },
+    {
+      "backfaceCull": "eye-plane",
+      "caps": {
+        "drawnTriangles": 300,
+        "draws": 0
+      },
+      "censusStatus": "provisional",
+      "count": 2,
+      "id": "throne-wall-niche",
+      "instances": [
+        {
+          "faces": [
+            {
+              "area": 49.300000000000004,
+              "id": "niche-panel/west",
+              "materialSlot": 10,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.70624999999998,
+                  10.6,
+                  11.1
+                ],
+                [
+                  137.70624999999998,
+                  10.6,
+                  17.9
+                ],
+                [
+                  137.70624999999998,
+                  17.85,
+                  17.9
+                ],
+                [
+                  137.70624999999998,
+                  17.85,
+                  11.1
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 49.300000000000004,
+              "id": "niche-panel/east",
+              "materialSlot": 10,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.6,
+                  17.9
+                ],
+                [
+                  138,
+                  10.6,
+                  11.1
+                ],
+                [
+                  138,
+                  17.85,
+                  11.1
+                ],
+                [
+                  138,
+                  17.85,
+                  17.9
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.9975000000001157,
+              "id": "niche-panel/bottom",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.70624999999998,
+                  10.6,
+                  17.9
+                ],
+                [
+                  137.70624999999998,
+                  10.6,
+                  11.1
+                ],
+                [
+                  138,
+                  10.6,
+                  11.1
+                ],
+                [
+                  138,
+                  10.6,
+                  17.9
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 1.9975000000001157,
+              "id": "niche-panel/top",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.70624999999998,
+                  17.85,
+                  11.1
+                ],
+                [
+                  137.70624999999998,
+                  17.85,
+                  17.9
+                ],
+                [
+                  138,
+                  17.85,
+                  17.9
+                ],
+                [
+                  138,
+                  17.85,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 2.129687500000124,
+              "id": "niche-panel/south",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  10.6,
+                  11.1
+                ],
+                [
+                  137.70624999999998,
+                  10.6,
+                  11.1
+                ],
+                [
+                  137.70624999999998,
+                  17.85,
+                  11.1
+                ],
+                [
+                  138,
+                  17.85,
+                  11.1
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 2.129687500000124,
+              "id": "niche-panel/north",
+              "materialSlot": 10,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.70624999999998,
+                  10.6,
+                  17.9
+                ],
+                [
+                  138,
+                  10.6,
+                  17.9
+                ],
+                [
+                  138,
+                  17.85,
+                  17.9
+                ],
+                [
+                  137.70624999999998,
+                  17.85,
+                  17.9
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "niche-panel",
+          "max": [
+            138,
+            17.85,
+            17.9
+          ],
+          "min": [
+            137.70624999999998,
+            10.6,
+            11.1
+          ],
+          "position": [
+            137.85312499999998,
+            14.225000000000001,
+            14.5
+          ],
+          "size": [
+            0.29375000000001705,
+            7.250000000000002,
+            6.799999999999999
+          ]
+        },
+        {
+          "faces": [
+            {
+              "area": 1.7885416666666663,
+              "id": "niche-head/west",
+              "materialSlot": 4,
+              "normal": [
+                -1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.52916666666664,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  137.52916666666664,
+                  17.85,
+                  18.07708333333333
+                ],
+                [
+                  137.52916666666664,
+                  18.1,
+                  18.07708333333333
+                ],
+                [
+                  137.52916666666664,
+                  18.1,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 1.7885416666666663,
+              "id": "niche-head/east",
+              "materialSlot": 4,
+              "normal": [
+                1,
+                0,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  17.85,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  18.1,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  18.1,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 3.368420138889078,
+              "id": "niche-head/bottom",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.52916666666664,
+                  17.85,
+                  18.07708333333333
+                ],
+                [
+                  137.52916666666664,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  17.85,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "exported",
+              "witness": {
+                "edge": 0,
+                "stop": "H0-H1#0",
+                "t": 0
+              }
+            },
+            {
+              "area": 3.368420138889078,
+              "id": "niche-head/top",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "reason": "eye-plane-backface",
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.52916666666664,
+                  18.1,
+                  10.922916666666666
+                ],
+                [
+                  137.52916666666664,
+                  18.1,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  18.1,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  18.1,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.11770833333333997,
+              "id": "niche-head/south",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                -1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  138,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  137.52916666666664,
+                  17.85,
+                  10.922916666666666
+                ],
+                [
+                  137.52916666666664,
+                  18.1,
+                  10.922916666666666
+                ],
+                [
+                  138,
+                  18.1,
+                  10.922916666666666
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            },
+            {
+              "area": 0.11770833333333997,
+              "id": "niche-head/north",
+              "materialSlot": 4,
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "tessellation": {
+                "kind": "bilinear-grid",
+                "u": 1,
+                "v": 1
+              },
+              "triangles": 2,
+              "vertices": [
+                [
+                  137.52916666666664,
+                  17.85,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  17.85,
+                  18.07708333333333
+                ],
+                [
+                  138,
+                  18.1,
+                  18.07708333333333
+                ],
+                [
+                  137.52916666666664,
+                  18.1,
+                  18.07708333333333
+                ]
+              ],
+              "visibility": "bake-only",
+              "witness": null
+            }
+          ],
+          "id": "niche-head",
+          "max": [
+            138,
+            18.1,
+            18.07708333333333
+          ],
+          "min": [
+            137.52916666666664,
+            17.85,
+            10.922916666666666
+          ],
+          "position": [
+            137.76458333333332,
+            17.975,
+            14.499999999999998
+          ],
+          "size": [
+            0.47083333333335986,
+            0.25,
+            7.154166666666665
+          ]
+        }
+      ],
+      "licence": "AL-SG-6",
+      "source": "C"
+    },
+    {
       "count": 1,
       "drawing": "shared-ornament",
       "id": "ceiling-ornament",
@@ -249211,16 +253664,16 @@
   "lighting": {
     "atlasSize": 2048,
     "lmChart": {
-      "canvasM": 138.08678936004264,
-      "densityFinalPxPerM": 14.831252210956377,
-      "densityShellPxPerM": 7.4156261054781885,
+      "canvasM": 143.14336708169694,
+      "densityFinalPxPerM": 14.307334260421124,
+      "densityShellPxPerM": 7.153667130210562,
       "finalRes": 2048,
       "minPx": 8,
       "occupancy": 0.72,
       "padPx": 2,
-      "patchCount": 1151,
+      "patchCount": 1247,
       "shellRes": 1024,
-      "totalPatchArea": 6049.022022176824
+      "totalPatchArea": 6231.851654121269
     },
     "probes": [
       "dusk"
