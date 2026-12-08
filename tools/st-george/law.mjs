@@ -656,6 +656,16 @@ export function eyePlaneBackface(normal, vertices, eyeY) {
 }
 
 // ---- S2 (pp4c): chandeliers — SOURCES F (existence) + licence AL-SG-2 (count, form) -----------
+/* Cornice spec: AL-SG-5 profile, window-head guard and eye-plane ring. */
+export const CORNICE = {
+  licence: 'AL-SG-5',
+  slot: 5 /* balcony-gilt */,
+  crown: { depthWidth: 1 / 40, heightFraction: 0.03 },
+  bed: { depthWidth: 1 / 80 }, // the bed's height derives from bottomFraction (crown.heightFraction is the only live one; the reviewer's dead-field finding, fixed at the close)
+  bottomFraction: 0.05,
+  windowHeadClearanceMin: 0.1,
+  lowestY: 19.5,
+};
 export const CHANDELIER = {
   // Five fixtures (the licence's pre-authorized fallback): the eagle-sightline pin measured
   // chandelier-5 (bay 10) only 0.2347 m clear of the H0 sightline to the relief's top edge
@@ -1278,6 +1288,46 @@ export function buildLaw() {
   }
   classes.push(elementClass('balconies', 'I', balconies));
   classes.push(elementClass('balcony-rails', 'I', railings));
+  {
+    const dC = W * CORNICE.crown.depthWidth;
+    const dB = W * CORNICE.bed.depthWidth;
+    const yTop = CEILING_Y;
+    const yMid = CEILING_Y - height * CORNICE.crown.heightFraction;
+    const yBot = CEILING_Y - height * CORNICE.bottomFraction;
+    const windowHead = FLOOR_Y + height * (DESIGN.upperWindowCentre + DESIGN.windowHeight / 2);
+    if (yBot - windowHead < CORNICE.windowHeadClearanceMin) {
+      refuse('cornice crowds the upper window heads');
+    }
+    const ring = [
+      boxInstance('cornice-crown-south', [X0, yMid, z0], [x1, yTop, z0 + dC], CORNICE.slot),
+      boxInstance('cornice-crown-north', [X0, yMid, z1 - dC], [x1, yTop, z1], CORNICE.slot),
+      boxInstance(
+        'cornice-crown-west',
+        [X0, yMid, z0 + dC],
+        [X0 + dC, yTop, z1 - dC],
+        CORNICE.slot,
+      ),
+      boxInstance(
+        'cornice-crown-east',
+        [x1 - dC, yMid, z0 + dC],
+        [x1, yTop, z1 - dC],
+        CORNICE.slot,
+      ),
+      boxInstance('cornice-bed-south', [X0, yBot, z0], [x1, yMid, z0 + dB], CORNICE.slot),
+      boxInstance('cornice-bed-north', [X0, yBot, z1 - dB], [x1, yMid, z1], CORNICE.slot),
+      boxInstance('cornice-bed-west', [X0, yBot, z0 + dB], [X0 + dB, yMid, z1 - dB], CORNICE.slot),
+      boxInstance('cornice-bed-east', [x1 - dB, yBot, z0 + dB], [x1, yMid, z1 - dB], CORNICE.slot),
+    ].map((box) => ({ ...box, faces: instancesOf(box.faces, { backfaceCull: 'eye-plane' }) }));
+    classes.push(
+      elementClass('cornice', 'L', ring, {
+        licence: CORNICE.licence,
+        formSource: 'DETAIL',
+        backfaceCull: 'eye-plane',
+        censusStatus: 'provisional',
+        caps: { drawnTriangles: 400, draws: 0 },
+      }),
+    );
+  }
 
   /*
    * Throne-place proportions are deliberately schematic DESIGN dimensions:
@@ -1543,6 +1593,93 @@ export function buildLaw() {
       { figureRuling: RELIEF_FIGURE_RULING },
     ),
   );
+
+  {
+    // AL-SG-6: lower order and niche; own cells unless the recorded atlas fallback fires.
+    const wallX = x1;
+    const deckY = FLOOR_Y + height * DESIGN.balconyHeight;
+    const deckTop = deckY + height * DESIGN.balconyThickness;
+    const pilasterHalf = radius,
+      pilasterProud = W / 80;
+    const capRadius = radius * DESIGN.capitalRadius;
+    const pilasterCapHalf = capRadius;
+    const pilasterCapProud = pilasterProud * DESIGN.capitalRadius;
+    const nicheHalf = W / 5,
+      reliefStandoff = W / 160;
+    const nicheFaceX = RELIEF_X + reliefStandoff;
+    const nicheTop = RELIEF_Y + height / 8;
+    const nicheHeadOverhang = capRadius - radius;
+    const nicheHeadTop = nicheTop + height * DESIGN.balconyThickness;
+    const bandProud = W / 80;
+    const pilasterZ = [nicheHalf + pilasterCapHalf, W * DESIGN.balconyInnerWidth - pilasterCapHalf];
+    const order = [],
+      niche = [];
+    const wallBox = (id, min, max, slot) => {
+      const box = boxInstance(id, min, max, slot);
+      return { ...box, faces: instancesOf(box.faces, { backfaceCull: 'eye-plane' }) };
+    };
+    for (const s of [-1, 1]) {
+      for (const k of [0, 1]) {
+        const zc = AXIS_Z + s * pilasterZ[k];
+        order.push(
+          wallBox(
+            `pilaster-${s}-${k}-plinth`,
+            [wallX - pilasterCapProud, FLOOR_Y, zc - pilasterCapHalf],
+            [wallX, baseTop, zc + pilasterCapHalf],
+            10,
+          ),
+          wallBox(
+            `pilaster-${s}-${k}-shaft`,
+            [wallX - pilasterProud, baseTop, zc - pilasterHalf],
+            [wallX, capitalBottom, zc + pilasterHalf],
+            1,
+          ),
+          wallBox(
+            `pilaster-${s}-${k}-capital`,
+            [wallX - pilasterCapProud, capitalBottom, zc - pilasterCapHalf],
+            [wallX, orderTop, zc + pilasterCapHalf],
+            2,
+          ),
+        );
+      }
+      const ends = [s * nicheHalf, s * W * DESIGN.balconyInnerWidth];
+      order.push(
+        wallBox(
+          `wall-band-${s}`,
+          [wallX - bandProud, deckY, AXIS_Z + Math.min(...ends)],
+          [wallX, deckTop, AXIS_Z + Math.max(...ends)],
+          4,
+        ),
+      );
+    }
+    niche.push(
+      wallBox(
+        'niche-panel',
+        [nicheFaceX, seatY, AXIS_Z - nicheHalf],
+        [wallX, nicheTop, AXIS_Z + nicheHalf],
+        10,
+      ),
+      wallBox(
+        'niche-head',
+        [nicheFaceX - nicheHeadOverhang, nicheTop, AXIS_Z - nicheHalf - nicheHeadOverhang],
+        [wallX, nicheHeadTop, AXIS_Z + nicheHalf + nicheHeadOverhang],
+        4,
+      ),
+    );
+    const flags = { licence: 'AL-SG-6', backfaceCull: 'eye-plane', censusStatus: 'provisional' };
+    classes.push(
+      elementClass('throne-wall', 'C', order, {
+        ...flags,
+        caps: { drawnTriangles: 1200, draws: 0 },
+      }),
+    );
+    classes.push(
+      elementClass('throne-wall-niche', 'C', niche, {
+        ...flags,
+        caps: { drawnTriangles: 300, draws: 0 },
+      }),
+    );
+  }
 
   /*
    * One shared ornament layout, two palettes; no state symbols in this drawing.

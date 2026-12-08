@@ -8,9 +8,9 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ sg-room · 2026-12-06 (landed; validate green; battery 99/5/22 34.9m — the 4 prior declared flips + 1 box-class touch-rail, no new sg-room failures; the re-baselines ride the sittings; sitting owed)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: none open — the wp-night lane merged
+Lanes: sg-room-improve - PARALLEL; base/fork 2cbc330, the battery-tested publication 94ec84e, the lane head / reviewed tip 016ea8e - F1 landed; both cuts emitted and published through the ONE combined chain (33,588 drawn / 17 draws / 1,247 patches / canvasM 143.14336708169694; glb 298,568 1c4246c1; wp 37.57/8.24/2.48; probe q72 7,667), targeted checks green, office-box battery 100/4/22 41.7m (the 4 prior declared golden flips, the round-1 touch-rail healed; zero new sg-room failures) - shared JS 0; main merge + FULL gate + push ride the owner word -> docs/archive/2026-12-07-sgroom.md
 
-- The sg-room review's F1 — the flat lm sampling (every own-cell non-plate face samples one corner texel; the fix = the _finish_all UV write + the GLB/lightmaps regeneration together) — closes when: the owner rules the pipeline fix → docs/archive/2026-12-06-sgroom.md#the-review-pass
+- The sg-room review's F1 — LANDED on the lane (f5bfd8f: the UV write + the stage gate; B — the lightmaps regenerated; 27,370 → 0 collapsed; the gain is the sitting's first knob) → docs/archive/2026-12-07-sgroom.md
 - The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
 Owed:
 - sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting

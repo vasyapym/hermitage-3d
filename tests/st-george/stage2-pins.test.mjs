@@ -171,7 +171,9 @@ describe('chandeliers (S2)', () => {
   it('the bake rows (text pins)', () => {
     const bake = read('tools/bpy/bake.py');
     expect(bake).toMatch(/'chandelier-flame': {'day': 0.0, 'dusk': 1.0, 'nightChandeliers': 12.0}/);
-    expect(bake).toMatch(/'st-george': {'day': 2.09, 'dusk': 0.46, 'nightChandeliers': 1.07}/);
+    // [brief-104 chain re-seed, B ruling] the measured wp row (ceil(104 x peak)/100; peaks
+    // 36.1222/7.9149/2.3763, the combined AL-SG-5/6 chart measured 2026-12-07).
+    expect(bake).toMatch(/'st-george': {'day': 37.57, 'dusk': 8.24, 'nightChandeliers': 2.48}/);
   });
 });
 
@@ -232,16 +234,19 @@ describe('the borrowed cells (rg-f5)', () => {
     expect(row('glazing-bars').lightmap.host).toBe('walls');
   });
   it('the chart plan carries no patches for the borrowed faces', () => {
-    // The receivers' 1,103 patches alone: the canvas is the stage-1 law's own (the
+    // The receivers' 1,247 patches alone: the canvas is the stage-1 law's own (the
     // 4,470 borrowed micro-faces never enter the demand) — by design, the throne
     // seat-back's removal (round 27) leaves its 6 patches out of the LM demand,
-    // and the sg-room round adds the chair's 42 and the valance's 24 (+66).
-    expect(law.lighting.lmChart.patchCount).toBe(1103);
-    expect(law.lighting.lmChart.canvasM).toBeCloseTo(124.35000459600042, 12);
+    // the sg-room round added the chair's 42 and the valance's 24 (+66), and the
+    // cornice ring adds 48 (8 boxes × 6 faces).
+    // AL-SG-6 adds 96 (84 order +12 niche); receivers now 1,247, canvas measured
+    // after packing.
+    expect(law.lighting.lmChart.patchCount).toBe(1247);
+    expect(law.lighting.lmChart.canvasM).toBeCloseTo(143.14336708169694, 12);
     const own = law.classes
       .filter((c) => c.lightmap !== 'adopted')
       .reduce((n, c) => n + c.instances.reduce((m, i) => m + i.faces.length, 0), 0);
-    expect(own).toBe(1103);
+    expect(own).toBe(1247);
   });
 });
 
@@ -253,7 +258,8 @@ describe('S4 flip (lands with commit c)', () => {
     expect(py).not.toContain("LM_RES = LM['shellRes']");
     const { ROOM } = await import('../../tools/gltf/st-george.mjs');
     expect(ROOM.lightmaps.res).toBe(2048);
-    expect(ROOM.lightmaps.intensity).toEqual({ day: 2.09, dusk: 0.46, nightChandeliers: 1.07 });
+    // [brief-104 chain re-seed, B ruling] the measured descriptor row mirrors bake.py's WHITE_POINT.
+    expect(ROOM.lightmaps.intensity).toEqual({ day: 37.57, dusk: 8.24, nightChandeliers: 2.48 });
   });
   it('the probe is <= 8,000 B', () => {
     const probe = readFileSync(new URL('public/assets/st-george/probe/dusk.ktx2', ROOT));

@@ -35,6 +35,20 @@ Rule: every source gets exactly one line here. No line, no use.
 - BravoPlanner, "Winter Palace reference" — footprint 210 × 175 m, SE/SW risalits protrude beyond the main facade line: https://bravoplanner.ru/en/vizy-i-pasporta/dopolnitelnaya-informaciya-o-zimnem-dvorce-istoriya-zimnego/
 - [Климат Санкт-Петербурга](https://ru.wikipedia.org/wiki/%D0%9A%D0%BB%D0%B8%D0%BC%D0%B0%D1%82_%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%D0%B0) — the snow-cover climatology behind the season law: first snow ~early November, stable cover 110–145 days (early December–late March), melt ~mid-April.
 
+## St George's Hall — source register (reference only, never photographic textures)
+- St George's Hall — source A: Brief SOURCES Row A: official Hermitage EN, archived 2018; 800 m², two window tiers, double Corinthian columns; original interior. [[1]]
+- St George's Hall — source B: Brief SOURCES Row B: ru.wikipedia, Георгиевский (Большой тронный) зал Зимнего дворца; approximately 800 m², paired wall columns. [[1]]
+- St George's Hall — source C: Brief SOURCES Row C: post-1837 Stasov restoration; white Carrara marble walls and columns; official museum corroboration. [[1]]
+- St George's Hall — source D: Brief SOURCES Row D: sixteen woods; parquet repeats ceiling divisions and ornament, except state symbols. [[1]]
+- St George's Hall — source E: Brief SOURCES Row E: marble Saint George and dragon relief above throne. [[1]]
+- St George's Hall — source F: Brief SOURCES Row F: Ukhtomsky, Георгиевский зал, 1862; observed gilt multi-tier chandeliers along axis; total count not established. [[1]]
+- St George's Hall — source G: Brief SOURCES Row G: crimson canopy and stepped throne dais. [[1]]
+- St George's Hall — source H: Brief SOURCES Row H: double-headed eagle observed in 1862 watercolour and 2015 photograph; observed, not text-confirmed. [[1]]
+- St George's Hall — source I: Brief SOURCES Row I: long-wall balcony galleries observed in primary visuals. [[1]]
+- St George's Hall — source J: Brief SOURCES Row J: east palace block; west approach, east throne inferred from text and plans and fixed in-world by committed doors. [[1]]
+- St George's Hall — source K: Brief SOURCES Row K: Stasov white-marble interior, throne restored by 2000. [[1]]
+- St George's Hall — source L: Brief SOURCES (observed): К. А. Ухтомский, «Виды залов Зимнего дворца. Георгиевский зал», 1862 watercolour — the restored hall as built: Corinthian capitals on the paired columns (row F shares this source). [[1]]
+
 ## 1812 canvases (atlas v2)
 
 <!-- gallery-atlas:begin -->

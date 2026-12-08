@@ -145,9 +145,9 @@ function independentlySeen(face: Face): boolean {
 }
 
 describe('st-george P7 byte pins', () => {
-  it('keeps the existing 19 classes and dresses only the dais top and west faces (91/92)', () => {
+  it('adds the cornice and the throne wall while preserving the dais dressing (91/92/102/103)', () => {
     const law = buildLaw();
-    expect(law.classes).toHaveLength(19);
+    expect(law.classes).toHaveLength(22);
     const dais = law.classes.find((group) => group.id === 'throne-dais');
     if (dais === undefined) throw new Error('the throne-dais class is missing');
     expect(dais.count).toBe(3);
@@ -967,9 +967,11 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     // the ACTUAL exported triangles (never the choice's 564-per-shaft estimate).
     // The orchestrator's amendments: the class bound 3,000 → 3,500 and the room
     // bound 33,300 → 33,500 — the real census is 3,236 drawn / 33,434 room (the
-    // choice's tessellation estimate met DESIGN.shaftStrips 96):
+    // choice's tessellation estimate met DESIGN.shaftStrips 96); the cornice
+    // ring's +24 drawn moves the room total to 33,506 (AL-SG-5):
+    // AL-SG-6 adds 82 drawn; the bound re-pins to the measured census 33,588:
     expect(row.triangles.drawn).toBeLessThanOrEqual(3500);
-    expect(census.totals.triangles).toBeLessThanOrEqual(33_500);
+    expect(census.totals.triangles).toBeLessThanOrEqual(33_588);
     expect(census.totals.draws).toBe(17);
   });
 });

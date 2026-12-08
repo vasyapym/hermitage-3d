@@ -17,6 +17,7 @@ import {
   requirePinned,
   requireTool,
   run,
+  sha256,
   STAGE_ROOT,
   writeManifest,
 } from './common.mjs';
@@ -125,7 +126,24 @@ async function stepManifest(tc) {
   const mod = await loadRoom();
   if (!existsSync(paths.out)) fail(`${paths.out} missing — run pnpm asset:gltf ${roomId} first`);
   const lm = lmLayoutProvenance();
-  const m = writeManifest(mod.ROOM, paths.out, tc, lm ? { lm } : {});
+  let uvSpread;
+  if (roomId === 'st-george') {
+    const summaryPath = join(paths.stage, 'summary.json');
+    if (!existsSync(summaryPath))
+      fail(`manifest: ${summaryPath} missing — run pnpm asset:gltf st-george first`);
+    const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
+    if (!summary.uvSpread)
+      fail('manifest: the stage summary carries no uvSpread — run the st-george gltf step at this commit');
+    if (summary.uvSpread.collapsed !== 0)
+      fail(`manifest: uvSpread collapsed ${summary.uvSpread.collapsed} — the F1 gate failed`);
+    if (summary.uvSpread.glbSha256 !== sha256(readFileSync(join(paths.out, 'st-george.glb'))))
+      fail('manifest: uvSpread.glbSha256 != the published st-george.glb — a stale stage summary');
+    uvSpread = summary.uvSpread;
+  }
+  const m = writeManifest(mod.ROOM, paths.out, tc, {
+    ...(lm ? { lm } : {}),
+    ...(uvSpread ? { uvSpread } : {}),
+  });
   const bytes = m.files.reduce((t, f) => t + f.bytes, 0);
   console.log(
     `manifest: ${roomId} ${m.files.length} file(s) ${bytes} B, ${m.geometry.trianglesDrawn} tris drawn (${m.geometry.trianglesUnique} unique)`,

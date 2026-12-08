@@ -3,32 +3,32 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 16490,
-      "sha256": "581ec3512fc073226c43182537539806c4a15ff67e70a0cba4f693ab4a1806f1",
+      "bytes": 49483,
+      "sha256": "86e4af1222be6c0b07900692ec876d18331c43f1cdda79537f32842ff2db17e9",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 13872,
-      "sha256": "cb7737351711a025b34a85c07571896c4ef8c0a85ba4f629d17c2ede220d2b6b",
+      "bytes": 48447,
+      "sha256": "4e011340ac54152c725815ee9fc1a59c0646e5aee302d477d8728353fdbe8f8b",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 12002,
-      "sha256": "03a6c22f2814578028dd5651ed3f4abb3110e42ec63e0359f249deca8b93c0a2",
+      "bytes": 71287,
+      "sha256": "a186251bfa511720598603207f1f8a32aee5cd76031023d726d359f5d9756191",
       "kind": "ktx2"
     },
     {
       "path": "probe/dusk.ktx2",
-      "bytes": 7916,
-      "sha256": "e15f7e01e027bc47a681f13e2bb7ed096fef2187d1079339c51aa39ec69fd946",
+      "bytes": 7667,
+      "sha256": "747df3aeb996db0701690847d7b4820126fbe8f6909763e3997ab969b0cb1f9f",
       "kind": "ktx2"
     },
     {
       "path": "st-george.glb",
-      "bytes": 233016,
-      "sha256": "23112f422d927e17deb975f2f53ab50a96abf13b1f4e844c4b8fa1e932be36e3",
+      "bytes": 298568,
+      "sha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762",
       "kind": "glb"
     },
     {
@@ -39,20 +39,20 @@
     },
     {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 215810,
-      "sha256": "99f07cf930e21e44e31430be7c9249a215d1689edf8ef4bf7b523f2579f5a2ea",
+      "bytes": 215817,
+      "sha256": "ccb5e8c7e487cfca4b3363e8f606365148d019ca906f2e597811f87db69d9aaa",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 216938,
-      "sha256": "75d5ee5f9ede1f86167857ff46714452836a0a074449bd5fac61742587854cd2",
+      "bytes": 217086,
+      "sha256": "c97c79d7ea620f247f73e3cc41cbd8d8c0efc277ad7b2b9b3ce924fedeaba8c8",
       "kind": "ktx2"
     },
     {
       "path": "tex/relief.ktx2",
-      "bytes": 71237,
-      "sha256": "3ad20debc68bf8e3bb3d34c453d22b0dd6af2c299c3ef872c09b3fa11ac9f6f1",
+      "bytes": 71201,
+      "sha256": "4cb85d866d822b9396b0e22403252b6e4960e9706f257160cb46723c88828d7d",
       "kind": "ktx2"
     }
   ],
@@ -68,13 +68,13 @@
         "name": "column-marble",
         "instances": 1,
         "primitives": 1,
-        "triangles": 27096
+        "triangles": 27112
       },
       {
         "name": "capital-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 108
+        "triangles": 132
       },
       {
         "name": "window-light",
@@ -86,13 +86,13 @@
         "name": "balcony-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 8
+        "triangles": 24
       },
       {
         "name": "balcony-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 8
+        "triangles": 32
       },
       {
         "name": "parquet",
@@ -122,7 +122,7 @@
         "name": "throne-stone",
         "instances": 1,
         "primitives": 1,
-        "triangles": 24
+        "triangles": 50
       },
       {
         "name": "throne-cloth",
@@ -161,8 +161,8 @@
         "triangles": 922
       }
     ],
-    "trianglesUnique": 33482,
-    "trianglesDrawn": 33482,
+    "trianglesUnique": 33588,
+    "trianglesDrawn": 33588,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
@@ -177,9 +177,9 @@
     ],
     "res": 2048,
     "intensity": {
-      "day": 2.09,
-      "dusk": 0.46,
-      "nightChandeliers": 1.07
+      "day": 37.57,
+      "dusk": 8.24,
+      "nightChandeliers": 2.48
     }
   },
   "budget": {
@@ -193,5 +193,81 @@
     "toktx": "4.4.2",
     "gltfTransformCli": "4.5.1",
     "three": "0.186.1"
+  },
+  "uvSpread": {
+    "meshes": {
+      "wall-marble": {
+        "triangles": 1110,
+        "collapsed": 0
+      },
+      "column-marble": {
+        "triangles": 27112,
+        "collapsed": 0
+      },
+      "capital-gilt": {
+        "triangles": 132,
+        "collapsed": 0
+      },
+      "window-light": {
+        "triangles": 64,
+        "collapsed": 0
+      },
+      "balcony-stone": {
+        "triangles": 24,
+        "collapsed": 0
+      },
+      "balcony-gilt": {
+        "triangles": 32,
+        "collapsed": 0
+      },
+      "parquet": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "ceiling": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "ornament-gilt": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "ornament-parquet": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "throne-stone": {
+        "triangles": 50,
+        "collapsed": 0
+      },
+      "throne-cloth": {
+        "triangles": 44,
+        "collapsed": 0
+      },
+      "throne-gilt": {
+        "triangles": 32,
+        "collapsed": 0
+      },
+      "relief": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "eagle-plate": {
+        "triangles": 2,
+        "collapsed": 0
+      },
+      "chandelier-gilt": {
+        "triangles": 4054,
+        "collapsed": 0
+      },
+      "chandelier-flame": {
+        "triangles": 922,
+        "collapsed": 0
+      }
+    },
+    "triangles": 33588,
+    "collapsed": 0,
+    "stageSha256": "6335107a94b71d323a63b23e376586cdc954cf587f759ef635310b0ed2b8b277",
+    "glbSha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762"
   }
 }
