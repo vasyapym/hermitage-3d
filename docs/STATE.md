@@ -6,9 +6,9 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-room-merge 7083247 - 2026-12-08 (the sg-room round 2 LANDED: F1 under B + the cornice AL-SG-5 + the throne wall AL-SG-6 through the ONE combined chain; battery 100/4/22 on the lane head 94ec84e - the 4 prior declared flips, zero new sg-room failures; the FULL gate NOT run, rides the owner word; the sitting owed; validate pending the gate) · 2026-12-06 (landed; validate green; battery 99/5/22 34.9m — the 4 prior declared flips + 1 box-class touch-rail, no new sg-room failures; the re-baselines ride the sittings; sitting owed)
+Tree: main @ rg-furnish · 2026-12-08 (landed; the FULL gate <verdict placeholder, filled in step 6>)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: none open (the sg-room round 2 lane merged at 7083247; the sitting owed)
+Lanes: none open — the rg-furnish lane merged
 
 - The sg-room review's F1 — LANDED on the lane (f5bfd8f: the UV write + the stage gate; B — the lightmaps regenerated; 27,370 → 0 collapsed; the gain is the sitting's first knob) → docs/archive/2026-12-07-sgroom.md
 - The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
@@ -22,7 +22,7 @@ Owed:
 - Portal/R5 arches — closes on arch-form ruling and openings/returns disposition → docs/archive/2026-12-06-sgroom.md#carry-arches
 - SwiftShader draws — closes when CI verifies the recorded draw-calls fix → docs/archive/2026-12-06-sgroom.md#carry-swiftshader
 - Turn-cascade/Mac references — closes on held-stop/wall-order rulings and assigned re-baseline DEC → docs/archive/2026-12-06-sgroom.md#carry-turncascade
-- rg-improve — closes on merged-build frame judgment and golden disposition → docs/archive/2026-12-06-sgroom.md#carry-rg
+- rg-improve — closes on the owner's sitting: the merged build's frame judgment + the runner/sash verdicts and the goldens' re-baseline → docs/archive/2026-12-06-sgroom.md#carry-rg · 2026-12-07-rg-furnish.md
 
 Recent: 2026-12-06 sg-room → docs/archive/2026-12-06-sgroom.md · 2026-12-06 sg-improve → docs/archive/2026-12-05-sgimprove.md · 2026-12-04 eagle-crisp → docs/archive/2026-12-04-eaglecrisp.md
 

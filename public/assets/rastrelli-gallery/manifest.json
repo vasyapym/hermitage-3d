@@ -27,32 +27,38 @@
     },
     {
       "path": "rastrelli-gallery.glb",
-      "bytes": 393344,
-      "sha256": "b694b1bdf5915d95c3b2e7314429859bd5dd83cf4f8653c858bbe4f22c1a11ed",
+      "bytes": 415036,
+      "sha256": "afcdab87d32cf7988b0dc07b12d62aaa1664c284ea81746ff00242663254421a",
       "kind": "glb"
     },
     {
       "path": "tex/plaster_pale.ktx2",
-      "bytes": 24923,
-      "sha256": "a9f4ccf7ff198d38a76c7cb8a6557799841d90ad7443cb63ce21afcfe56447c5",
+      "bytes": 24945,
+      "sha256": "42d267c24b4964e02060d490c21d3df16e8d5fff993fa9d248f7f68eac38b557",
+      "kind": "ktx2"
+    },
+    {
+      "path": "tex/runner_wool.ktx2",
+      "bytes": 1912,
+      "sha256": "7d9fe61f142cb6347f989fc90163e8ecff2cb95d522663e0954aaaeb456398f8",
       "kind": "ktx2"
     },
     {
       "path": "tex/stone_band.ktx2",
-      "bytes": 2132,
-      "sha256": "0efcb0890c49ab7a50f9699a0750672a992132a9659bdba0535aee94cbdd1159",
+      "bytes": 2133,
+      "sha256": "c29423c46d8b5753916ce1f4022657e322330a4c6b6fd009617443caedddff03",
       "kind": "ktx2"
     },
     {
       "path": "tex/stone_flags.ktx2",
-      "bytes": 17613,
-      "sha256": "334253b1260264f082c08434579be6f1f7835f542dc5a026d038c73fbeee3e71",
+      "bytes": 17619,
+      "sha256": "10ae1cc1122b05e9bd840e0f2420e8285bc2fe5552d4340726ca44dac644d592",
       "kind": "ktx2"
     },
     {
       "path": "tex/stucco_grey.ktx2",
       "bytes": 2782,
-      "sha256": "4d85faa7f41685ee8ceee7513bbf4e19e3eb835936f801def2c9bd8362ef1a1b",
+      "sha256": "b2496dc9fd17d265f4ce8567b408379ba53178bd06f5d95d9aeac437ff129cee",
       "kind": "ktx2"
     }
   ],
@@ -61,8 +67,8 @@
       {
         "name": "shell",
         "instances": 1,
-        "primitives": 8,
-        "triangles": 16113
+        "primitives": 9,
+        "triangles": 17167
       },
       {
         "name": "sconce",
@@ -71,8 +77,8 @@
         "triangles": 66
       }
     ],
-    "trianglesUnique": 16179,
-    "trianglesDrawn": 17037,
+    "trianglesUnique": 17233,
+    "trianglesDrawn": 18091,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
