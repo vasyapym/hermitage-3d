@@ -17,8 +17,8 @@ import {
   requirePinned,
   requireTool,
   run,
-  sha256,
   STAGE_ROOT,
+  sha256,
   writeManifest,
 } from './common.mjs';
 
@@ -133,7 +133,9 @@ async function stepManifest(tc) {
       fail(`manifest: ${summaryPath} missing — run pnpm asset:gltf st-george first`);
     const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
     if (!summary.uvSpread)
-      fail('manifest: the stage summary carries no uvSpread — run the st-george gltf step at this commit');
+      fail(
+        'manifest: the stage summary carries no uvSpread — run the st-george gltf step at this commit',
+      );
     if (summary.uvSpread.collapsed !== 0)
       fail(`manifest: uvSpread collapsed ${summary.uvSpread.collapsed} — the F1 gate failed`);
     if (summary.uvSpread.glbSha256 !== sha256(readFileSync(join(paths.out, 'st-george.glb'))))
