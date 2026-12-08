@@ -6,7 +6,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ rg-furnish · 2026-12-08 (landed; the FULL gate <verdict placeholder, filled in step 6>)
+Tree: main @ rg-furnish · 2026-12-08 (landed; the FULL gate 96/8/22 40.0m — the 8 = the three declared gallery goldens + the four declared square flips (the wp-crisp/wp-night set, re-baselines ride the sittings) + the smoke deep-link class: the cold 4-hop walk's square boot-hold never released in 90s (the recorded 2-core walk-stall class; the pre-round batteries passed this test twice; no round-caused assertion break); no new round-caused failures)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the rg-furnish lane merged
 
