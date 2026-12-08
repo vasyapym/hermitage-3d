@@ -55,6 +55,14 @@
 # (W1/W3/W5), and the emitter row rides bake.py STAGE_SPILL_PARTS['rastrelli-gallery']
 # ['doorcard'].
 
+# RG-IMPROVE «THRESHOLD» (reply 100): THE DRESS LAW - jordan_walls L6 ported to the shelf room.
+# A dress face is a shell polygon authored AFTER every roster face (the bmesh tail), taken OFF
+# the lm roster (faces/cells/layoutHash byte-identical), built ONLY on the export chain, and
+# adopting ONE host floor face's own written lm map per vertex: PROJECTED (the slab: the host's
+# affine bbox->cell map at the vertex's foot, segments pre-split at host boundaries) or FLAT
+# (the guard stones: the same read clamped into the host cell's interior). No node, slot or
+# texture is added; FACING/COVERED/collision scan the dress; the schedule rows ride export-only.
+
 import json
 import math
 import os
@@ -113,7 +121,7 @@ STONE_BAND_RGB = (0.42, 0.40, 0.37)     # skirting, plinths, floor border + arch
 IRON_RGB = (0.07, 0.065, 0.06)
 IRON_ROUGHNESS = 0.55
 GLOW_TINT_RGB = (0.38, 0.29, 0.22)
-TEXTURE_NAMES = ('stone_flags', 'plaster_pale', 'stucco_grey', 'stone_band')
+TEXTURE_NAMES = ('stone_flags', 'plaster_pale', 'stucco_grey', 'stone_band', 'runner_wool')
 
 # shell material slots (6 primitives - RG-F3 adds the flat 'pane' slot) / sconce slots (2)
 # RG-F5 adds the 7th shell slot: 'stucco_shade' (the fillet-shade device, flat) - exported
@@ -121,6 +129,7 @@ TEXTURE_NAMES = ('stone_flags', 'plaster_pale', 'stucco_grey', 'stone_band')
 M_PALE, M_FLAGS, M_STUCCO, M_BAND, M_STAIR, M_PANE = 0, 1, 2, 3, 4, 5
 M_SHADE = 6
 M_SHADE_AIRLOCK = 7    # RG-F6: the airlock shade's flat slot (export chain only, like M_SHADE)
+M_RUNNER = 8    # rg-improve «runner»: the wool strip's slot - export chain only (the dress law: no bake face carries it)
 # The adopted stock-take word (DECISION-1, the short sitting 2026-11-24: «B looks a bit
 # richer so i choose it» = the word «B»): the axis vault's web rows (vault.gallery) sit on
 # M_PALE committed. The o5 bench switch (RG_BENCH_WEB_SLOT) that A/B-tested this slot is
@@ -296,9 +305,34 @@ FAMILY_ELEMENTS = ('dado.panel', 'dado.rail') + AIRLOCK_ELEMENTS
 F5_COLLIDER_ELEMENTS = ('pilaster', 'ressaut', 'cornice', 'skirting', 'impost', 'doorcase',
                         'niche')
 
+# ---- rg-improve «threshold»: the dress constants (the law: the file header) -----------------
+DRESS_ELEMENTS = ('threshold.slab', 'threshold.guard', 'runner.strip')
+FLOOR_ELEMENTS = ('floor.flags', 'floor.band')
+FLOOR_AXIS = 1  # the floor hosts' dropped axis (y): their footprints are (x, z)
+THRESHOLD_X = (G_X0, G_X0 + G_REVEAL)  # 4.0..4.8: the reveal's own depth
+THRESHOLD_Z = (G_Z0 + SKIRTING_PROUD + RAIL_STOP, G_Z1 - SKIRTING_PROUD - RAIL_STOP)
+THRESHOLD_H, THRESHOLD_BEVEL = 0.02, 0.02  # 20 mm proud, a 45-deg bevel to the floor
+GUARD_SEGS = 16  # the sconce's own count: the silhouette sits 1-2 m off g0b's pre-turn
+GUARD_PROFILE = ((0.175, 0.0), (0.165, 0.28), (0.145, 0.52), (0.105, 0.66), (0.055, 0.735))
+GUARD_APEX_Y = 0.76  # h 0.76, base dia 0.35
+GUARD_CLEAR = 0.12  # = PROUD_MAX (declared with the covered gate; asserted at build):
+# the mouth corner's proud stack (skirting <= PROUD_MAX) can never reach the stone
+GUARD_X = P_X1 - GUARD_PROFILE[0][0] - GUARD_CLEAR  # 3.705
+GUARD_Z = (G_Z0 + GUARD_PROFILE[0][0] + GUARD_CLEAR, G_Z1 - GUARD_PROFILE[0][0] - GUARD_CLEAR)
+GUARD_FACES = len(GUARD_PROFILE) * GUARD_SEGS  # 4 bands x 16 + the 16-tri apex fan = 80
+DRESS_EPS_M = 1e-4  # inside/boundary tolerance (float32 at 87.5 m: 3.8e-6)
+DRESS_EPS_UV = 1e-4  # the two host reads agree to this (the done-when's number)
+DRESS_EPS_PX = DRESS_EPS_M * LM_PX_PER_M  # 2e-3 px: a PROJECTED loop's tolerated overshoot
+
 # ---- east doorcase + stairlight lunette + door card, around the UNCHANGED opening ----------
 PORTAL_X0, PORTAL_X1 = 43.2, 44.0
 PORTAL_Z0, PORTAL_Z1 = 72.2, 73.8     # 1.6 m clear opening, centred on Z = 73
+# rg-improve «runner»: the wool strip's constants (the dress law: the file header).
+RUNNER_GAP = 0.05                                     # stone between the slab's bevel foot and the hem
+RUNNER_X = (THRESHOLD_X[1] + RUNNER_GAP, PORTAL_X0)   # 4.85 -> 43.2: the hem meets the stone sill
+RUNNER_Z = (PORTAL_Z0, PORTAL_Z1)                     # 1.6 m = the east door's clear width (72.2..73.8)
+RUNNER_LIFT = 0.005                                   # 3.1 x COVERED_DM off the flags; no sides, no bottom
+RUNNER_TILE_M = UV_TILE_M                             # v = x / 2 along; u = 0..1 across
 DOOR_JAMB_W = 0.25
 DOOR_BAND_Y = (2.40, 2.70)
 LUNETTE_R = 0.75                      # half-disc ON the x = 44 plane, centre (44, 2.70, 73): top 3.45
@@ -713,7 +747,7 @@ def face_centroid_w(f):
 
 def gate_facing(builder):
     offenders = {}
-    for f, _kind, _uid, element in builder.roster:
+    for f, _kind, _uid, element in builder.roster + dress_entries(builder):
         n = to_w(f.normal)
         cx, cy, cz = face_centroid_w(f)
         probe = (cx + FACING_PROBE_M * n[0], cy + FACING_PROBE_M * n[1], cz + FACING_PROBE_M * n[2])
@@ -779,7 +813,7 @@ def covered_groups(builder):
     and the DIMENSIONLESS projected footprints (divided by the group's diagonal).
     Returns [((nx, ny, nz), d, [(element, face), ...], [poly2d, ...], band), ...]."""
     raw = {}
-    for f, _kind, _uid, element in builder.roster:
+    for f, _kind, _uid, element in builder.roster + dress_entries(builder):
         plane = _canonical_plane(f)
         if plane is None:
             continue
@@ -969,6 +1003,44 @@ def stone_band_px(x, y):
     return tuple(c + delta for c in STONE_BAND_RGB)
 
 
+# ---- rg-improve «runner»: the wool tile (RUNNER_RES^2; u across the strip, v along x) ------
+# sRGB-encoded like every tile. Three u-bands by px index (exact fractions): a dark madder
+# border 1/16 of the width at each edge, an ochre guard line 1/32 inside it, the crimson field
+# between. The weave is ADDITIVE and zero-mean over the tile by integer cycles, axis pairs only
+# (the limewash lesson bans the diagonal): a 3-cycle cloud (0.67 m, the dye lot) + a RES/4-cycle
+# tooth (4 px per cycle at every rung). No px clamps (every band +- A stays inside (0, 1)), so
+# the area-weighted mean is the exact band blend RUNNER_MEAN_RGB (gate_tex_means).
+RUNNER_RES = 128        # the rung ladder 128 -> 96 -> 64 (-> flat): the MEASURED ktx2 bytes decide
+RUNNER_FIELD_RGB = (0.60, 0.11, 0.14)   # the warm crimson - not a black-red (the night band)
+RUNNER_EDGE_RGB = (0.40, 0.10, 0.11)    # the madder border
+RUNNER_GUARD_RGB = (0.76, 0.58, 0.26)   # the ochre guard line
+RUNNER_WEAVE_A = (0.05, 0.011, 0.012)   # the additive swing per channel (|s| <= 1)
+RUNNER_ROUGHNESS = 1.0
+if RUNNER_RES % 32:
+    fail('RUNNER_RES must be a multiple of 32 (exact band px + the 4 px tooth cycle)')
+RUNNER_EDGE_PX = RUNNER_RES // 16
+RUNNER_GUARD_PX = RUNNER_RES // 32
+_RUNNER_FRACS = (2.0 * RUNNER_EDGE_PX / RUNNER_RES, 2.0 * RUNNER_GUARD_PX / RUNNER_RES)
+RUNNER_MEAN_RGB = tuple(
+    _RUNNER_FRACS[0] * e + _RUNNER_FRACS[1] * g + (1.0 - sum(_RUNNER_FRACS)) * f
+    for e, g, f in zip(RUNNER_EDGE_RGB, RUNNER_GUARD_RGB, RUNNER_FIELD_RGB))
+
+
+def runner_wool_px(x, y):
+    r = RUNNER_RES
+    d = min(x, r - 1 - x)   # px distance from the nearer u-edge
+    if d < RUNNER_EDGE_PX:
+        base = RUNNER_EDGE_RGB
+    elif d < RUNNER_EDGE_PX + RUNNER_GUARD_PX:
+        base = RUNNER_GUARD_RGB
+    else:
+        base = RUNNER_FIELD_RGB
+    low = (math.cos(TAU * 3 * x / r + 0.9) + math.cos(TAU * 3 * y / r + 2.1)) / 2
+    fine = (math.cos(TAU * (r // 4) * x / r) + math.cos(TAU * (r // 4) * y / r + 1.3)) / 2
+    s = 0.5 * low + 0.5 * fine
+    return tuple(c + a * s for c, a in zip(base, RUNNER_WEAVE_A))
+
+
 # ---- (D3) the floor's per-flag deterministic variation ---------------------------------------
 # Fixed tables + hashes, NO randomness. The value table is EXACT zero-mean over the tile's
 # 16 flags (one entry per flag), the warmth rides R-B zero-mean, and the grain is
@@ -1031,12 +1103,14 @@ def stone_flags_px(x, y):
 PAINTERS = {
     'stone_flags': stone_flags_px, 'plaster_pale': plaster_pale_px,
     'stucco_grey': stucco_grey_px, 'stone_band': stone_band_px,
+    'runner_wool': runner_wool_px,
 }
 
 
 TEX_MEANS_DECLARED = {
     'stone_flags': STONE_RGB, 'plaster_pale': PLASTER_PALE_RGB,
     'stucco_grey': STUCCO_GREY_RGB, 'stone_band': STONE_BAND_RGB,
+    'runner_wool': RUNNER_MEAN_RGB,
 }
 TEX_MEAN_TOL = 0.005   # (D3) the area-weighted tile mean keeps its declared base colour
 
@@ -1045,21 +1119,21 @@ def gate_tex_means(means):
     """(D3) every procedural tile keeps its declared mean: the area-weighted px mean over the
     tile must sit within TEX_MEAN_TOL of the declared RGB - fail loud, publish the measured
     means in summary.json under tex.means."""
-    for name, declared in TEX_MEANS_DECLARED.items():
-        mean = means[name]
+    for name, mean in means.items():
+        declared = TEX_MEANS_DECLARED[name]   # KeyError = an undeclared tile, fail-loud
         if any(abs(mean[i] - declared[i]) > TEX_MEAN_TOL for i in range(3)):
             fail(f'texture {name} mean {tuple(round(c, 4) for c in mean)} drifts beyond '
                  f'{TEX_MEAN_TOL} from the declared {declared}')
 
 
-def write_texture(name, painter, tex_dir):
-    image = bpy.data.images.new(name, TEX_RES, TEX_RES, alpha=False)
-    pixels = [1.0] * (TEX_RES * TEX_RES * 4)
+def write_texture(name, painter, tex_dir, res=TEX_RES):
+    image = bpy.data.images.new(name, res, res, alpha=False)
+    pixels = [1.0] * (res * res * 4)
     sums = [0.0, 0.0, 0.0]
-    for y in range(TEX_RES):
-        for x in range(TEX_RES):
+    for y in range(res):
+        for x in range(res):
             rgb = painter(x, y)
-            index = 4 * (y * TEX_RES + x)
+            index = 4 * (y * res + x)
             clamped = [max(0.0, min(1.0, c)) for c in rgb]
             pixels[index:index + 3] = clamped
             for i in range(3):
@@ -1069,11 +1143,11 @@ def write_texture(name, painter, tex_dir):
     image.filepath_raw = path
     image.file_format = 'PNG'
     image.save()
-    mean = tuple(s / (TEX_RES * TEX_RES) for s in sums)
+    mean = tuple(s / (res * res) for s in sums)
     return image, path, mean
 
 
-def material(name, image):
+def material(name, image, roughness=0.92):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -1084,7 +1158,7 @@ def material(name, image):
     uvn.uv_map = 'uv'
     nt.links.new(uvn.outputs['UV'], tex.inputs['Vector'])
     nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = 0.92
+    bsdf.inputs['Roughness'].default_value = roughness
     bsdf.inputs['Specular IOR Level'].default_value = 0.3
     return mat
 
@@ -1128,6 +1202,24 @@ if abs(RESSAUT_PROUD - (G_ZC - ARCH_HALF - G_Z0)) > 1e-9:
     fail('the arch foot must land on the ressaut top edge (RESSAUT_PROUD == G_ZC - ARCH_HALF - G_Z0)')
 if abs(CORNICE_PROUD - (SHAFT_PROUD + CAPITAL_PROFILE[-1][0])) > 1e-9:
     fail('the ressaut soffit must equal the abacus top (CORNICE_PROUD == abacus proud)')
+
+# ---- (rg-improve «sash») the courtyard glazing bars: 11 windows x 7 members, exported-never-baked dress ---
+SASH_BAR_W = 0.06                 # mullions, rail, radials: 60 mm
+SASH_TRANSOM_W = 0.08             # the transom on the springing: 80 mm
+SASH_D = 0.03                     # 30 mm deep, standing 30 mm proud of the glass
+SASH_D0 = -NICHE_RECESS           # -0.22: the back edge ON the glass (no back face)
+SASH_D1 = SASH_D0 + SASH_D        # -0.19: the front
+SASH_MULLION_DX = NICHE_WIDTH / 6.0            # 0.30: three lights across
+SASH_RAIL_Y = (NICHE_SILL + NICHE_SPRING) / 2.0  # 1.25: two lights high
+SASH_FAN_R_OUT = NICHE_HALF_W - 0.005          # 0.895: the end corners 2 mm inside the 16-seg chord
+SASH_MEMBERS, SASH_FACES, SASH_TRIS = 7, 27, 56  # 9 member boxes x 3 faces (2 pentagon fronts); guarded in build_sash
+SQ2 = math.sqrt(2.0)
+SASH_HOST_DX = 0.10               # the host probe: the bay's WEST flank, 10 cm beyond the band, at the springing
+SASH_ELEMENT = 'sash'
+# the F5 scan list stays the floor dress (the tilted head-reveal chords' AABBs enclose the
+# recess and would flag the radials' ends); the sash rides its own containment belt
+# (gate_f5_sash) and this take/summary list:
+DRESS_TAKE_ELEMENTS = DRESS_ELEMENTS + (SASH_ELEMENT,)
 
 # ---- «the junction law» constants (the accepted verdict reply-2 §2, batch A) ------------------
 # The projected-relief form: quarter-round coves + chamfered springer blocks, never exported,
@@ -1197,6 +1289,12 @@ def author_schedule():
     # build_airlock_set's faces exactly).
     for name in AIRLOCK_ELEMENTS:
         schedule[name] = 1
+    # rg-improve «threshold»: the dress rows - export chain only, like the dress (the law);
+    # authored from this function's own plan_floor() enumeration (no second partition run)
+    if not BAKE:
+        schedule.update(dress_schedule(floor))
+        # rg-improve «sash»: 11 windows x SASH_FACES, export-only (the bake schedule byte-identical)
+        schedule['sash'] = len(NICHE_CENTRES) * SASH_FACES
     return schedule
 
 
@@ -1504,6 +1602,65 @@ def build_niche(b, plane, x_c, pane_tag=None):
         ta, tb = sorted((x_c + s * NICHE_HALF_W, x_c + s * NICHE_OUTER_R))
         b.face([P(ta, SILL_Y1, band_d), P(tb, SILL_Y1, band_d), P(tb, SILL_Y1, SILL_LEDGE_D), P(ta, SILL_Y1, SILL_LEDGE_D)],
                M_STUCCO, el, UP)
+
+
+def _sash_box(b, P, n2, nf, c0, c1, ax, half):
+    """One member: an oriented box c0 -> c1 (wall-plane (x, y)), half-width `half` across `ax`,
+    depth SASH_D0..SASH_D1. Three faces - the front (toward the room) and the two long flanks;
+    no back (it stands on the glass), no ends (they butt reveals or other members)."""
+    px, py = -ax[1], ax[0]
+    a0, a1 = (c0[0] - px * half, c0[1] - py * half), (c1[0] - px * half, c1[1] - py * half)
+    b0, b1 = (c0[0] + px * half, c0[1] + py * half), (c1[0] + px * half, c1[1] + py * half)
+    b.face([P(*a0, SASH_D1), P(*a1, SASH_D1), P(*b1, SASH_D1), P(*b0, SASH_D1)], M_PALE, SASH_ELEMENT, nf)
+    b.face([P(*a0, SASH_D0), P(*a1, SASH_D0), P(*a1, SASH_D1), P(*a0, SASH_D1)], M_PALE, SASH_ELEMENT, n2(-px, -py))
+    b.face([P(*b0, SASH_D0), P(*b1, SASH_D0), P(*b1, SASH_D1), P(*b0, SASH_D1)], M_PALE, SASH_ELEMENT, n2(px, py))
+
+
+def _sash_diagonal(b, P, n2, nf, x_c, s):
+    """The 45° fan bar on side s (+1 east / -1 west): the 60 mm bar clipped by the vertical radial's
+    flank (x = s*hb) and the transom top (y = spring + ht) - a convex pentagon front, the two notch
+    edges buried contacts (no faces), no glass sliver at the hub; outer end 2 mm inside the chord."""
+    hb, ht, k = SASH_BAR_W / 2.0, SASH_TRANSOM_W / 2.0, 1.0 / SQ2
+    X = lambda x: x_c + s * x
+    p1 = (X(hb), NICHE_SPRING + hb + hb * SQ2) # on the vertical bar's flank (1.6724)
+    p2 = (X(hb), NICHE_SPRING + ht) # the notch corner (0.03, 1.64)
+    p3 = (X(ht + hb * SQ2), NICHE_SPRING + ht) # on the transom top (0.0824, 1.64)
+    p4 = (X(k * (SASH_FAN_R_OUT + hb)), NICHE_SPRING + k * (SASH_FAN_R_OUT - hb)) # outer end, lower-outer edge
+    p5 = (X(k * (SASH_FAN_R_OUT - hb)), NICHE_SPRING + k * (SASH_FAN_R_OUT + hb)) # outer end, upper-inner edge
+    b.face([P(*p1, SASH_D1), P(*p2, SASH_D1), P(*p3, SASH_D1), P(*p4, SASH_D1), P(*p5, SASH_D1)], M_PALE, SASH_ELEMENT, nf)
+    b.face([P(*p3, SASH_D0), P(*p4, SASH_D0), P(*p4, SASH_D1), P(*p3, SASH_D1)], M_PALE, SASH_ELEMENT, n2(s * k, -k))
+    b.face([P(*p5, SASH_D0), P(*p1, SASH_D0), P(*p1, SASH_D1), P(*p5, SASH_D1)], M_PALE, SASH_ELEMENT, n2(-s * k, k))
+
+
+def build_sash(b, plane, x_c):
+    """(rg-improve «sash») the 7-member white sash inside one z=70 recess: transom on the springing,
+    3 x 2 lower field (the rail in 3 pieces between the mullions), 3-bar fan, no ring. Dress faces:
+    authored AFTER every roster face, under `if not BAKE` only, FLAT-clamped onto the bay's west flank
+    cell. Count guarded against SASH_FACES."""
+    P = plane.world
+    tn, nf = t_dir(plane, 1.0), plane.normal()
+    n2 = lambda px, py: (tn[0] * px, py, tn[2] * px)   # the head reveal's normal construction (L1551)
+    hb, ht = SASH_BAR_W / 2.0, SASH_TRANSOM_W / 2.0
+    box = lambda c0, c1, ax, half: _sash_box(b, P, n2, nf, c0, c1, ax, half)
+    n_before = len(b.roster)
+    box((x_c - NICHE_HALF_W, NICHE_SPRING), (x_c + NICHE_HALF_W, NICHE_SPRING), (1.0, 0.0), ht)      # transom
+    for s in (-1.0, 1.0):
+        box((x_c + s * SASH_MULLION_DX, NICHE_SILL), (x_c + s * SASH_MULLION_DX, NICHE_SPRING - ht), (0.0, 1.0), hb)  # mullions
+    for xa, xb in ((x_c - NICHE_HALF_W, x_c - SASH_MULLION_DX - hb),
+                   (x_c - SASH_MULLION_DX + hb, x_c + SASH_MULLION_DX - hb),
+                   (x_c + SASH_MULLION_DX + hb, x_c + NICHE_HALF_W)):
+        box((xa, SASH_RAIL_Y), (xb, SASH_RAIL_Y), (1.0, 0.0), hb)                                      # rail, 3 pieces
+    box((x_c, NICHE_SPRING + ht), (x_c, NICHE_SPRING + SASH_FAN_R_OUT), (0.0, 1.0), hb)             # the 90° radial, from the transom top
+    for s in (1.0, -1.0):
+        _sash_diagonal(b, P, n2, nf, x_c, s)                                                       # the 45°/135° radials, notched feet
+    if len(b.roster) - n_before != SASH_FACES:
+        fail(f'the sash emitted {len(b.roster) - n_before} faces, SASH_FACES = {SASH_FACES}')
+    dress_take(b, n_before, 'flat', None,
+               host=('wall.s', plane, (x_c - NICHE_OUTER_R - SASH_HOST_DX, NICHE_SPRING)))
+    # the payload that MUST reach finish per face: kind 'flat', clamp, and the EXPLICIT host
+    # (element, plane, probe) - the sash's host is probed beside the niche, never found under
+    # the face the way the floor dress finds its host. The explicit host marks the clamp=True
+    # FLAT class (host is not None), resolved against the roster at finish.
 
 
 # ---- the floor: one y = 0 partition over the T-shaped boundary --------------------------------
@@ -2079,6 +2236,9 @@ def finish(name, builder, materials, mode='shelf'):
                     (x + pad_px + fu * w_in) / LM_RES,
                     1.0 - (y + pad_px + fv * h_in) / LM_RES,
                 )
+        # rg-improve «threshold»: the dress adopts its hosts' WRITTEN lm maps - after the
+        # roster write, before any emission; it joins no cell (the hash cannot move)
+        dress = dress_write(builder, faces_uv, placed, pad_px, uv_lay, lm_lay)
         used = float(sum(wt * ht for _x, _y, wt, ht in placed.values()))
         min_cell = min(min(w, h) for w, h in cell_px)
         chart = [
@@ -2108,6 +2268,10 @@ def finish(name, builder, materials, mode='shelf'):
         # as it skips the strip. Direct reads: build_room always sets them (fail-loud).
         block['coveredCells'] = list(builder.lm_covered_cells)
         block['dimCells'] = list(builder.lm_dim_cells)
+        if dress['faces']:
+            # beside the canon, like coveredCells: never hashed; absent under BAKE, so the
+            # bake-side layout JSON stays byte-identical
+            block['dress'] = dress
         block['layoutHash'] = lm_layout_hash(block)
         # the layout-identity law's witness: BOTH chains print it (the job greps four lines,
         # one hash); the strip mode keeps no cells and prints nothing
@@ -2434,8 +2598,8 @@ def gate_f5_collision(b):
     colliders = [(_face_aabb(entry[0]), entry[3]) for entry in b.roster
                  if entry[3] in F5_COLLIDER_ELEMENTS]
     offenders = []
-    for entry in b.roster:
-        if entry[3] not in FAMILY_ELEMENTS:
+    for entry in b.roster + dress_entries(b):
+        if entry[3] not in FAMILY_ELEMENTS + DRESS_ELEMENTS:
             continue
         box = _face_aabb(entry[0])
         for cbox, el in colliders:
@@ -2991,6 +3155,444 @@ def belt_export_nodes(glb_path):
              f'exported {exported} vs committed {committed}')
 
 
+# ---- rg-improve «threshold»: the dress path (FLAT + PROJECTED adoption; the explicit-host FLAT-clamp class — «sash») ---
+def dress_entries(b):
+    """The dress faces in the gates' roster-entry shape. EVERY dress row returns - the
+    consumers filter for themselves (gate_f5_collision + the family-box line keep the
+    DRESS_ELEMENTS filter; the sash rides gate_f5_sash); FACING and COVERED see every
+    dress face (the review pass's fix: the sash no longer inherits the F5 exception)."""
+    return [(row[0], 'dress', None, row[1]) for row in getattr(b, 'dress', ())]
+
+
+def dress_take(b, n0, mode, host_idx, host=None):
+    """Move the faces authored since n0 OFF the lm roster onto b.dress (the roster, its cells
+    and the layout hash stay byte-identical). Legal only for the bmesh's tail: the dress is
+    built after build_room, so no roster index after n0 exists to desync.
+    host is not None marks the clamp=True FLAT class (rg-improve «sash»): the row carries the
+    EXPLICIT host payload (host element, plane, probe) - resolved against the roster at
+    finish (the unique on-plane footprint face), never found under the face."""
+    taken = b.roster[n0:]
+    if not taken:
+        fail('dress_take: nothing authored since n0')
+    for _face, _kind, _uid, element in taken:
+        if element not in DRESS_TAKE_ELEMENTS:
+            fail(f'dress_take: {element!r} is not a dress element')
+    del b.roster[n0:]
+    if host is None:
+        b.dress.extend((face, element, mode, host_idx) for face, _kind, _uid, element in taken)
+    else:
+        b.dress.extend((face, element, mode, host_idx, host)
+                       for face, _kind, _uid, element in taken)
+
+
+def dress_contains(poly2, p, eps):
+    """Inside the 2-D polygon OR within eps of its boundary (a seam foot belongs to its host)."""
+    x, y = p
+    inside = False
+    for (x0, y0), (x1, y1) in zip(poly2, poly2[1:] + poly2[:1]):
+        ex, ey = x1 - x0, y1 - y0
+        ee = ex * ex + ey * ey
+        if ee > 0.0:
+            t = min(max(((x - x0) * ex + (y - y0) * ey) / ee, 0.0), 1.0)
+            if math.hypot(x - (x0 + t * ex), y - (y0 + t * ey)) <= eps:
+                return True
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * ex / ey:
+            inside = not inside
+    return inside
+
+
+def dress_hosts(b, elements):
+    """The candidate host faces: (roster idx, [world (x, y, z) ...]) in roster order - the
+    floor for this head, a wall field for the sash (the same helper)."""
+    return [(idx, [tuple(to_w(v.co)) for v in entry[0].verts])
+            for idx, entry in enumerate(b.roster) if entry[3] in elements]
+
+
+def dress_host_at(hosts, p, drop_axis):
+    """The host under a foot: the lowest roster index whose footprint (drop_axis dropped)
+    contains it - deterministic on a seam; fail-loud if none."""
+    f2 = _drop(p, drop_axis)
+    for idx, verts in hosts:
+        if dress_contains([_drop(w, drop_axis) for w in verts], f2, DRESS_EPS_M):
+            return idx
+    fail(f'dress: no host face under the foot {p}')
+
+
+def dress_cuts(hosts, span_axis, s0, s1, band_axis, b0, b1):
+    """The cuts a PROJECTED strip needs along span_axis over (s0, s1), its band being (b0, b1)
+    on band_axis: every host edge of constant span coordinate crossing the band, strictly
+    inside the span. An edge sloped in the (span, band) plane under the strip fails loud
+    (the rectilinear split law; a polygon clip is not this round's)."""
+    cuts = set()
+    for _idx, verts in hosts:
+        for a, b in zip(verts, verts[1:] + verts[:1]):
+            sa, sb, ba, bb = a[span_axis], b[span_axis], a[band_axis], b[band_axis]
+            if min(ba, bb) >= b1 - DRESS_EPS_M or max(ba, bb) <= b0 + DRESS_EPS_M:
+                continue
+            if abs(sa - sb) <= DRESS_EPS_M:
+                if s0 + DRESS_EPS_M < sa < s1 - DRESS_EPS_M:
+                    cuts.add(round(sa, 6))
+            elif abs(ba - bb) > DRESS_EPS_M:
+                fail(f'dress: a sloped host edge under the strip: {a}-{b}')
+    return sorted(cuts)
+
+
+def _dress_axis(face):
+    n = to_w(face.normal)
+    return max(range(3), key=lambda i: abs(n[i]))
+
+
+def _drop(p, axis):
+    return tuple(p[i] for i in range(3) if i != axis)
+
+
+def _box_uv(p, axis):
+    """UV1's box projection: (x, z) on up/down faces, else y is ALWAYS v - the band texture's
+    bedding stays horizontal on every face of a stone; only its phase jumps at 45 deg."""
+    if axis == 1:
+        return (p[0], p[2])
+    return (p[2], p[1]) if axis == 0 else (p[0], p[1])
+
+
+def runner_uv1(p):
+    """The runner's UV1: u across the strip (the border at the u-edges), v along x per 2 m tile."""
+    return ((p[2] - RUNNER_Z[0]) / (RUNNER_Z[1] - RUNNER_Z[0]), p[0] / RUNNER_TILE_M)
+
+
+DRESS_UV1 = {'runner.strip': runner_uv1}   # every other dress element keeps the box law
+
+
+def _tri_read(poly2, uvs, i, j, k, p):
+    """The affine (barycentric) read of the host's lm map in the triangle (i, j, k) at p:
+    (uv, min barycentric) or None when the triangle is degenerate."""
+    a, b, c = poly2[i], poly2[j], poly2[k]
+    det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+    if abs(det) < 1e-12:
+        return None
+    lb = ((p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1])) / det
+    lc = ((b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1])) / det
+    la = 1.0 - lb - lc
+    return ((la * uvs[i][0] + lb * uvs[j][0] + lc * uvs[k][0],
+             la * uvs[i][1] + lb * uvs[j][1] + lc * uvs[k][1]), min(la, lb, lc))
+
+
+def _host_frame(face, lm_lay):
+    """The host's planar frame: its 2-D footprint (dominant axis dropped), its WRITTEN lm uvs,
+    and the max-area vertex triple (the affine read's basis)."""
+    axis = _dress_axis(face)
+    poly2 = [_drop(to_w(l.vert.co), axis) for l in face.loops]
+    uvs = [tuple(l[lm_lay].uv) for l in face.loops]
+    n = len(poly2)
+    best, tri = 0.0, None
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                a, b, c = poly2[i], poly2[j], poly2[k]
+                area = abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]))
+                if area > best:
+                    best, tri = area, (i, j, k)
+    if tri is None:
+        fail('dress: a degenerate host face')
+    return axis, poly2, uvs, tri
+
+
+def _on_plane(face, plane, eps):
+    """Every vertex of the face lies on the plane's zero-depth line (the explicit host's own
+    plane) - the sash host test (H4)."""
+    for v in face.verts:
+        w = to_w(v.co)
+        if abs((w[0] if plane.axis == 'x' else w[2]) - plane.offset) > eps:
+            return False
+    return True
+
+
+def _plane_footprint_contains(face, plane, probe):
+    """The face's planar POLYGON (the plane's own (t, y) coords) contains the probe - the
+    design's footprint selector. Polygon containment, not the AABB: the field pieces around
+    the niche head-arc and the pilaster capital stack four overlapping AABBs over the probe
+    while exactly one polygon holds it (the dress law's own boundary tolerance applies)."""
+    pts = []
+    for v in face.verts:
+        w = to_w(v.co)
+        if plane.axis == 'z':
+            pts.append((w[0], w[1]))
+        elif plane.axis == 'x':
+            pts.append((w[2], w[1]))
+        else:
+            pts.append((w[0], w[2]))
+    return dress_contains(pts, probe, DRESS_EPS_M)
+
+
+def gate_f5_sash(b):
+    """(rg-improve «sash») the sash's own containment belt: every sash vertex inside its own
+    window's opening box [x_c±NICHE_HALF_W] x [NICHE_SILL, NICHE_PEAK] x [SASH_D0, SASH_D1]
+    (the d coordinate is the vertex's DEPTH on the window's wall plane) - the bars never
+    leave the recess, never touch the pane's cell. The sash is deliberately OUT of
+    DRESS_ELEMENTS (the F5 scan list: the tilted head-reveal chords' AABBs enclose the
+    recess and would flag the radials' ends), so this belt replaces the scan. The eps is
+    1e-5, not 1e-6: the bars sit ON the box boundaries by design (the transom ends at the
+    jambs, the backs on the glass) and their float32 storage error is up to ~1.9e-6 in x /
+    ~3.8e-6 in d at these magnitudes - the same arithmetic class the runner head's probe
+    ruling fixed at 1e-5 (the orchestrator's RULING 1); a real egress is >= 2 mm away."""
+    offenders = []
+    for row in getattr(b, 'dress', ()):
+        if row[1] != SASH_ELEMENT or len(row) <= 4:
+            continue
+        host_element, plane, probe = row[4]
+        x_c = probe[0] + NICHE_OUTER_R + SASH_HOST_DX
+        eps = 1e-5
+        for v in row[0].verts:
+            w = to_w(v.co)
+            d = (w[2] if plane.axis == 'z' else w[0]) - plane.offset
+            if (abs(w[0] - x_c) > NICHE_HALF_W + eps or w[1] < NICHE_SILL - eps
+                    or w[1] > NICHE_PEAK + eps
+                    or d < SASH_D0 - eps or d > SASH_D1 + eps):
+                offenders.append([round(c, 4) for c in w])
+    return offenders
+
+
+def dress_write(builder, faces_uv, placed, pad_px, uv_lay, lm_lay):
+    """THE ADOPTION (both modes), inside finish after the roster write: every dress loop's lm
+    uv = its host face's own written lm map at the loop's foot (affine over the planar host,
+    read barycentrically - 'inside the host's own UV2 triangle'). PROJECTED asserts the foot
+    inside the host (the split law) and a landing <= DRESS_EPS_PX outside the host cell;
+    FLAT reports its clamp distance; then EVERY written uv is clamped exactly into the host
+    cell's inner rect (C6) - the «real cell» law holds byte-for-byte. Each loop is also
+    checked against an independent fan-triangle read (<= DRESS_EPS_UV). UV1 = _box_uv."""
+    dress = getattr(builder, 'dress', ())
+    report = {'faces': len(dress), 'loops': 0, 'hosts': 0, 'maxDevUv': 0.0, 'maxOutPx': 0.0,
+              'maxClampPx': 0.0, 'hostsByElement': {}}
+    frames = {}
+    sash_hosts = {}   # the explicit host payload -> (host roster idx, u0, du, v0, dv)
+    sash_shots = {}   # the explicit host payload -> (host idx, overshoot_u, overshoot_v), authoring order
+    for row in dress:
+        face, element, mode, host_idx = row[0], row[1], row[2], row[3]
+        host = row[4] if len(row) > 4 else None
+        if host is not None:
+            # rg-improve «sash» (H4): the explicit-host FLAT-clamp write. The host is the
+            # UNIQUE roster face of host_element on host_plane whose planar footprint
+            # contains the probe (fail-loud on 0 or >= 2 hits); the write IS the shelf write
+            # run with the host's own (u0, du, v0, dv)/placed minus pad, the dress vertex's
+            # planar (pu, pv) taken on the host plane with the SAME planar param the host's
+            # shelf write used (project over the host face's own normal), then (fu, fv)
+            # clamped to [0, 1]. maxDevUv is NOT asserted for this group (the bars overshoot
+            # in u by design, onto the flank's niche-side edge column); the per-window
+            # overshoot is recorded and printed in RG_SASH.
+            host_element, host_plane, probe = host
+            report['hostsByElement'].setdefault(element, set()).add(host_element)
+            if host not in sash_hosts:
+                # The host is the UNIQUE roster face on host_plane (the payload's first slot
+                # is the PLANE's name - the roster has no element literally named 'wall.s';
+                # the wall field faces carry 'wall.field') whose planar footprint contains
+                # the probe - fail-loud on 0 or >= 2 hits (the design's own selector).
+                hits = [i for i, (entry, _uv) in enumerate(faces_uv)
+                        if _on_plane(entry[0], host_plane, 1e-6)
+                        and _plane_footprint_contains(entry[0], host_plane, probe)]
+                if len(hits) != 1:
+                    detail = [(entry[3], [(round(to_w(v.co)[0], 3), round(to_w(v.co)[1], 3))
+                                          for v in entry[0].verts])
+                              for entry, _uv in (faces_uv[i] for i in hits)]
+                    fail(f'sash host at {probe} on {host_element}: {len(hits)} faces '
+                         f'contain the probe (need exactly 1): {detail}')
+                h_idx = hits[0]
+                h_us = [p[0] for p in faces_uv[h_idx][1]]
+                h_vs = [p[1] for p in faces_uv[h_idx][1]]
+                u0, v0 = min(h_us), min(h_vs)
+                du = (max(h_us) - u0) or 1.0
+                dv = (max(h_vs) - v0) or 1.0
+                sash_hosts[host] = (h_idx, u0, du, v0, dv)
+            h_idx, u0, du, v0, dv = sash_hosts[host]
+            host_face = faces_uv[h_idx][0][0]
+            x, y, wt, ht = placed[h_idx]
+            w_in, h_in = wt - 2 * pad_px, ht - 2 * pad_px
+            ov_u, ov_v = 0.0, 0.0
+            for loop in face.loops:
+                pu, pv = project(host_face.normal, loop.vert.co)   # the host's own planar param
+                fu_raw = (pu - u0) / du
+                fv_raw = (pv - v0) / dv
+                ov_u = max(ov_u, fu_raw - 1.0, -fu_raw)
+                ov_v = max(ov_v, fv_raw - 1.0, -fv_raw)
+                fu = min(1.0, max(0.0, fu_raw))
+                fv = min(1.0, max(0.0, fv_raw))
+                loop[lm_lay].uv = ((x + pad_px + fu * w_in) / LM_RES,
+                                   1.0 - (y + pad_px + fv * h_in) / LM_RES)
+                uv1 = DRESS_UV1.get(element)
+                if uv1 is None:
+                    pu2, pv2 = _box_uv(tuple(to_w(loop.vert.co)), _dress_axis(face))
+                    loop[uv_lay].uv = (pu2 / UV_TILE_M, pv2 / UV_TILE_M)
+                else:
+                    loop[uv_lay].uv = uv1(tuple(to_w(loop.vert.co)))
+                report['loops'] += 1
+            prev = sash_shots.get(host)
+            sash_shots[host] = (h_idx if prev is None else prev[0],
+                                max(ov_u, prev[1]) if prev is not None else ov_u,
+                                max(ov_v, prev[2]) if prev is not None else ov_v)
+            continue
+        if host_idx not in frames:
+            frames[host_idx] = _host_frame(faces_uv[host_idx][0][0], lm_lay)
+        axis, poly2, uvs, tri = frames[host_idx]
+        host_element = faces_uv[host_idx][0][3]
+        report['hostsByElement'].setdefault(element, set()).add(host_element)
+        x, y, wt, ht = placed[host_idx]
+        inner = (x + pad_px, y + pad_px, x + wt - pad_px, y + ht - pad_px)
+        face_axis = _dress_axis(face)
+        for loop in face.loops:
+            p = tuple(to_w(loop.vert.co))
+            f2 = _drop(p, axis)
+            if mode == 'projected' and not dress_contains(poly2, f2, DRESS_EPS_M):
+                fail(f'dress {element}: a PROJECTED foot {f2} lies outside host #{host_idx} '
+                     f'({host_element}) - split the segment at the host boundary')
+            read = _tri_read(poly2, uvs, tri[0], tri[1], tri[2], f2)[0]
+            fans = [r for r in (_tri_read(poly2, uvs, 0, i, i + 1, f2)
+                                for i in range(1, len(poly2) - 1)) if r is not None]
+            fan = max(fans, key=lambda r: r[1])[0]
+            dev = max(abs(read[0] - fan[0]), abs(read[1] - fan[1]))
+            report['maxDevUv'] = max(report['maxDevUv'], dev)
+            if dev > DRESS_EPS_UV:
+                fail(f'dress {element}: host #{host_idx} reads disagree by {dev:.2e} uv')
+            u_px, v_px = read[0] * LM_RES, (1.0 - read[1]) * LM_RES
+            out = max(inner[0] - u_px, u_px - inner[2], inner[1] - v_px, v_px - inner[3], 0.0)
+            if mode == 'projected':
+                report['maxOutPx'] = max(report['maxOutPx'], out)
+                if out > DRESS_EPS_PX:
+                    fail(f'dress {element}: a PROJECTED loop lands {out:.4f} px outside '
+                         f'host #{host_idx} cell {inner}')
+            else:
+                report['maxClampPx'] = max(report['maxClampPx'], out)
+            u_px = min(max(u_px, inner[0]), inner[2])
+            v_px = min(max(v_px, inner[1]), inner[3])
+            loop[lm_lay].uv = (u_px / LM_RES, 1.0 - v_px / LM_RES)
+            uv1 = DRESS_UV1.get(element)
+            if uv1 is None:
+                pu, pv = _box_uv(p, face_axis)
+                loop[uv_lay].uv = (pu / UV_TILE_M, pv / UV_TILE_M)
+            else:
+                loop[uv_lay].uv = uv1(p)
+            report['loops'] += 1
+    # the hosts union: the floor dress's frames and the sash's explicit hosts are disjoint
+    # sets (a floor host carries no payload, a sash row always does)
+    report['hosts'] = len(frames) + len(sash_hosts)
+    report['hostsByElement'] = {k: sorted(v)
+                                for k, v in sorted(report['hostsByElement'].items())}
+    if dress:
+        print(f"RG_DRESS faces={report['faces']} loops={report['loops']} "
+              f"hosts={report['hosts']} maxDevUv={report['maxDevUv']:.2e} "
+              f"maxOutPx={report['maxOutPx']:.4f} maxClampPx={report['maxClampPx']:.4f}",
+              flush=True)
+    print('RG_DRESS_HOSTS ' + json.dumps(report['hostsByElement'], sort_keys=True),
+          flush=True)
+    if sash_shots:
+        shots = []
+        for host, (h_idx, ov_u, ov_v) in sash_shots.items():
+            u0, du, v0, dv = sash_hosts[host][1:]
+            slot = faces_uv[h_idx][0][0].material_index
+            shots.append((h_idx, slot, tuple(placed[h_idx]), (u0, du, v0, dv),
+                          round(ov_u, 6), round(ov_v, 6)))
+        print(f'RG_SASH windows={len(sash_shots)} members={SASH_MEMBERS} '
+              f'faces={SASH_FACES * len(sash_shots)} tris={SASH_TRIS * len(sash_shots)} '
+              f'hosts={shots}', flush=True)
+    return report
+
+
+def build_threshold_slab(b, hosts):
+    """The mouth's threshold slab (PROJECTED): x THRESHOLD_X, z THRESHOLD_Z (RAIL_STOP clear
+    of both skirtings), 20 mm proud, 45-deg bevels to the floor on all four sides, no bottom;
+    pre-split in z at every host boundary (dress_cuts): 3 faces per segment + 2 end bevels."""
+    x0, x1 = THRESHOLD_X
+    z0, z1 = THRESHOLD_Z
+    h, bv = THRESHOLD_H, THRESHOLD_BEVEL
+    zs = [z0] + dress_cuts(hosts, 2, z0, z1, 0, x0, x1) + [z1]
+    for za, zb in zip(zs, zs[1:]):
+        ta = za + bv if za == z0 else za
+        tb = zb - bv if zb == z1 else zb
+        host = dress_host_at(hosts, ((x0 + x1) / 2.0, 0.0, (za + zb) / 2.0), FLOOR_AXIS)
+        n0 = len(b.roster)
+        b.face([(x0 + bv, h, ta), (x1 - bv, h, ta), (x1 - bv, h, tb), (x0 + bv, h, tb)],
+               M_BAND, 'threshold.slab', UP)
+        b.face([(x0, 0.0, za), (x0 + bv, h, ta), (x0 + bv, h, tb), (x0, 0.0, zb)],
+               M_BAND, 'threshold.slab', (-h, bv, 0.0))
+        b.face([(x1, 0.0, za), (x1, 0.0, zb), (x1 - bv, h, tb), (x1 - bv, h, ta)],
+               M_BAND, 'threshold.slab', (h, bv, 0.0))
+        if za == z0:
+            b.face([(x0, 0.0, z0), (x1, 0.0, z0), (x1 - bv, h, z0 + bv), (x0 + bv, h, z0 + bv)],
+                   M_BAND, 'threshold.slab', (0.0, bv, -h))
+        if zb == z1:
+            b.face([(x0, 0.0, z1), (x0 + bv, h, z1 - bv), (x1 - bv, h, z1 - bv), (x1, 0.0, z1)],
+                   M_BAND, 'threshold.slab', (0.0, bv, h))
+        dress_take(b, n0, 'projected', host)
+
+
+def build_guard_stone(b, hosts, cx, cz):
+    """One granite guard stone (FLAT): a GUARD_SEGS lathe over GUARD_PROFILE + the apex fan,
+    smooth, NO bottom cap (the base ring sits on the floor) - 80 faces = 144 tris."""
+    host = dress_host_at(hosts, (cx, 0.0, cz), FLOOR_AXIS)
+    n0 = len(b.roster)
+    rings = [[(cx + r * math.sin(TAU * k / GUARD_SEGS), y, cz + r * math.cos(TAU * k / GUARD_SEGS))
+              for k in range(GUARD_SEGS)] for r, y in GUARD_PROFILE]
+    for lo, hi in zip(rings, rings[1:]):
+        for k in range(GUARD_SEGS):
+            kn = (k + 1) % GUARD_SEGS
+            mx, mz = (lo[k][0] + hi[kn][0]) / 2.0, (lo[k][2] + hi[kn][2]) / 2.0
+            b.face([lo[k], lo[kn], hi[kn], hi[k]], M_BAND, 'threshold.guard',
+                   (mx - cx, 0.0, mz - cz), smooth=True)
+    top, apex = rings[-1], (cx, GUARD_APEX_Y, cz)
+    for k in range(GUARD_SEGS):
+        kn = (k + 1) % GUARD_SEGS
+        mx, mz = (top[k][0] + top[kn][0]) / 2.0, (top[k][2] + top[kn][2]) / 2.0
+        b.face([top[k], top[kn], apex], M_BAND, 'threshold.guard',
+               (mx - cx, 1.0, mz - cz), smooth=True)
+    dress_take(b, n0, 'flat', host)
+
+
+def build_runner(b, hosts):
+    """The ceremonial runner (PROJECTED): one quad per host face crossed along x, split by
+    dress_cuts; its long edges ride the door lines PORTAL_Z0/PORTAL_Z1, so every segment sits
+    on ONE host; RUNNER_LIFT proud, top faces only. Returns the segment count (printed)."""
+    x0, x1 = RUNNER_X
+    z0, z1 = RUNNER_Z
+    y = RUNNER_LIFT
+    xs = [x0] + dress_cuts(hosts, 0, x0, x1, 2, z0, z1) + [x1]
+    for xa, xb in zip(xs, xs[1:]):
+        host = dress_host_at(hosts, ((xa + xb) / 2.0, 0.0, (z0 + z1) / 2.0), FLOOR_AXIS)
+        n0 = len(b.roster)
+        b.face([(xa, y, z0), (xb, y, z0), (xb, y, z1), (xa, y, z1)], M_RUNNER, 'runner.strip', UP)
+        dress_take(b, n0, 'projected', host)
+    print(f'RG_RUNNER segments={len(xs) - 1} cuts={[round(c, 3) for c in xs[1:-1]]}', flush=True)
+    return len(xs) - 1
+
+
+def build_threshold_dress(b):
+    """The round's first dress batch - export chain only, called AFTER build_room (the dress is
+    the bmesh's tail). Returns the per-element counts for the summary."""
+    if GUARD_CLEAR != PROUD_MAX:
+        fail('GUARD_CLEAR must equal PROUD_MAX (the mouth corner clearance law)')
+    b.dress = []
+    hosts = dress_hosts(b, FLOOR_ELEMENTS)
+    build_threshold_slab(b, hosts)
+    for cz in GUARD_Z:
+        build_guard_stone(b, hosts, GUARD_X, cz)
+    build_runner(b, hosts)   # the round's second dress batch, the same tail
+    # rg-improve «sash»: the third dress batch, the same tail (after EVERY roster face; the
+    # z=70 wall only - the panes' wall; the z=76 backs stay blind)
+    for x_c in NICHE_CENTRES:
+        build_sash(b, WALL_S, x_c)
+    counts = {}
+    for row in b.dress:
+        counts[row[1]] = counts.get(row[1], 0) + 1
+    return counts
+
+
+def dress_schedule(floor):
+    """The dress rows, authored from the plan BEFORE geometry (author_schedule's own
+    plan_floor() list gives the slab's cuts) - export chain only, like the dress."""
+    x0, x1 = THRESHOLD_X
+    z0, z1 = THRESHOLD_Z
+    hosts = [(k, [(xx, 0.0, zz) for xx, zz in poly]) for k, (poly, _mat) in enumerate(floor)]
+    segments = len(dress_cuts(hosts, 2, z0, z1, 0, x0, x1)) + 1
+    return {'threshold.slab': 3 * segments + 2, 'threshold.guard': len(GUARD_Z) * GUARD_FACES,
+            'runner.strip': len(dress_cuts(hosts, 0, RUNNER_X[0], RUNNER_X[1], 2, RUNNER_Z[0], RUNNER_Z[1])) + 1}
+
+
 def main():
     stage = stage_dir()
     tex_dir = os.path.join(stage, 'tex')
@@ -3001,6 +3603,8 @@ def main():
     schedule = author_schedule()
     b = Builder()
     build_room(b)
+    # rg-improve «threshold»: the dress is the bmesh's TAIL, export chain only (the dress law)
+    dress_counts = build_threshold_dress(b) if not BAKE else {}
 
     # bmesh lazily computes face normals — update BEFORE the authored-data gates read them.
     b.bm.normal_update()
@@ -3022,8 +3626,12 @@ def main():
             fail('F5 COLLISION offenders: ' + json.dumps(collisions[:8]))
         # the family boxes ride the sconce belt AFTER the instances exist (the bmesh
         # frees at finish - the faces are dead by then, the boxes are the snapshot)
-        family_boxes = [(_face_aabb(entry[0]), entry[3]) for entry in b.roster
-                        if entry[3] in FAMILY_ELEMENTS]
+        family_boxes = [(_face_aabb(entry[0]), entry[3]) for entry in b.roster + dress_entries(b)
+                        if entry[3] in FAMILY_ELEMENTS + DRESS_ELEMENTS]
+        # rg-improve «sash»: the bars' own containment belt (the F5 scan list excludes them)
+        sash_offenders = gate_f5_sash(b)
+        if sash_offenders:
+            fail('F5 SASH offenders: ' + json.dumps(sash_offenders[:8]))
 
     img_stone, png_stone, mean_stone = write_texture('stone_flags', stone_flags_px, tex_dir)
     img_pale, png_pale, mean_pale = write_texture('plaster_pale', plaster_pale_px, tex_dir)
@@ -3032,6 +3640,19 @@ def main():
     # (D3) the declared-mean law: fail loud on drift, publish the measured means.
     tex_means = {'stone_flags': mean_stone, 'plaster_pale': mean_pale,
                  'stucco_grey': mean_stucco, 'stone_band': mean_band}
+    if not BAKE:
+        # rg-improve «runner»: the fifth tile, export chain only (the bake scene keeps 4)
+        img_runner, _png_runner, mean_runner = write_texture(
+            'runner_wool', runner_wool_px, tex_dir, res=RUNNER_RES)
+        tex_means['runner_wool'] = mean_runner
+        print(f'RG_RUNNER_TEX res={RUNNER_RES} mean={tuple(round(c, 6) for c in mean_runner)} '
+              f'declared={tuple(round(c, 6) for c in RUNNER_MEAN_RGB)}', flush=True)
+        # the design's stricter mean assert (the gate's own tolerance is TEX_MEAN_TOL): the
+        # zero-mean weave leaves the area-weighted mean the exact band blend, so it must hold
+        # to 1e-6 - any drift is a bug (a clamped px, a float slip), not a colour choice.
+        if any(abs(mean_runner[i] - RUNNER_MEAN_RGB[i]) > 1e-6 for i in range(3)):
+            fail(f'runner_wool mean {tuple(round(c, 9) for c in mean_runner)} drifts beyond '
+                 f'1e-6 from the declared {tuple(round(c, 9) for c in RUNNER_MEAN_RGB)}')
     gate_tex_means(tex_means)
     mat_stone = material('stone_flags', img_stone)
     mat_pale = material('plaster_pale', img_pale)
@@ -3061,6 +3682,10 @@ def main():
     shell_slots.append(mat_shade)
     # RG-F6: the airlock shade (the 8th shell slot; the box's reveal/soffit faces ride it).
     shell_slots.append(flat_material('stucco_shade_airlock', M_STUCCO_SHADE_AIRLOCK_RGB, 0.92))
+    if not BAKE:
+        # rg-improve «runner»: the 9th shell slot - export chain only (the dress law; the bake
+        # chain keeps its committed 8 slots, no bake face carries this index)
+        shell_slots.append(material('runner_wool', img_runner, roughness=RUNNER_ROUGHNESS))
     me_shell, t_shell, lm_shell = finish(
         'shell', b, shell_slots, mode='shelf')
 
@@ -3125,8 +3750,9 @@ def main():
     meshes = {
         # RG-F5: the shell's 7th primitive is the 'stucco_shade' slot (export chain only -
         # the bake chain returns before this point). RG-F6 adds the 8th: the airlock's
-        # 'stucco_shade_airlock' slot (the same exported-only law).
-        'shell': {'triangles': t_shell, 'instances': 1, 'primitives': 8},
+        # 'stucco_shade_airlock' slot (the same exported-only law). rg-improve «runner»
+        # adds the 9th: the 'runner_wool' PROJECTED dress strip (the same law).
+        'shell': {'triangles': t_shell, 'instances': 1, 'primitives': 9},
         'sconce': {'triangles': t_sconce, 'instances': SCONCE_COUNT, 'primitives': 2},
     }
     lm_block = dict(lm_shell)
@@ -3144,6 +3770,7 @@ def main():
         'drawsNaive': sum(m['primitives'] * m['instances'] for m in meshes.values()),
         'drawsUniquePrimitives': sum(m['primitives'] for m in meshes.values()),
         'schedule': schedule,
+        'dress': dress_counts,
         'patches': dict(lm_block['patches']),
         'gates': {'facing': 0, 'covered': 0, 'scheduleCheck': 'equal'},
         'declared': {
@@ -3170,6 +3797,13 @@ def main():
             'panelInset': PANEL_INSET,
             'railStop': RAIL_STOP,
             'doorRailStop': DOOR_RAIL_STOP,
+            # rg-improve «sash»: the glazing bars' declared rows (the witness gates read these)
+            'sashMembers': SASH_MEMBERS,
+            'sashTrisPerWindow': SASH_TRIS,
+            'sashBarW': SASH_BAR_W,
+            'sashTransomW': SASH_TRANSOM_W,
+            'sashDepth': SASH_D,
+            'sashHostDx': SASH_HOST_DX,
         },
         'lm': lm_block,
     }

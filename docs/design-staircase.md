@@ -90,8 +90,8 @@ All values declared, marked `[measure r15/r17]` where bpy or the bake decides.
 | bounds Z | +70 … +76 (6 m wide) | −86 … −62 (24 m deep; north tract, east end) |
 | bounds Y | 0 … 3.6 (ground-floor rooms ≈3–4 m, declared) | 0 … 20 (stair-hall height ≈20 m declared; under the cornice) |
 | landing | — | Y ≈ +10 (first-floor landing, declared) |
-| floor materials | stone flags, painted plaster, sconce bronze | grey granite columns, white marble, gilt stucco (sourced: materials; stylized) |
-| Windows | Eleven courtyard-side niche backs at z=70 are declared painted daylight panes under artistic-license row 52; opposite backs remain blind. Axial-photo verification remains outstanding. | two tiers on the Neva side + mirrored portholes opposite (sourced) |
+| floor materials | stone flags (1 m, the 4 m tile) with stone-band border, arch bands and the threshold; a crimson wool runner 1.6 m wide on the axis x 4.85–43.2, 5 mm proud (rg-improve round 1 — declared, AL-RG-runner; exported-never-baked); the threshold slab + two granite guard stones at the mouth (the same round); limewash plaster, white stucco, sconce iron | grey granite columns, white marble, gilt stucco (sourced: materials; stylized) |
+| Windows | Eleven courtyard-side niche backs at z=70 are declared painted daylight panes under artistic-license row 60 (row 52 moved), behind a declared white sash — transom + 3 × 2 field + 3-bar fan, 56 tris/window (row «Courtyard sash»); opposite backs remain blind. Axial-photo verification remains outstanding. | two tiers on the Neva side + mirrored portholes opposite (sourced) |
 | hero meshes (≤3) | shell+vaults (1), sconce set (2), end portal (3) | shell+flights+balustrade (1), twin-column gallery + portal with niches (2), chandelier (3) |
 | rail length | ~44 m | ~48 m (two flights + half-landing) |
 | stops | G0 arch mouth · G1 mid · G2 east door | J0 ground entry · J1 mid first flight · J2 mezzanine turn · J3 upper flight · J4 landing |
@@ -101,6 +101,7 @@ All values declared, marked `[measure r15/r17]` where bpy or the bake decides.
 
 Orientation note (derived; **plan check closed r19** — the direction is attested verbatim by two independent sources: saint-petersburg.com, «The rooms of the Neva Enfilade, which runs west from the Jordan Staircase» (hermitage-museum state rooms page), and the hermitagemuseum.org 1917 virtual-visit order (Jordan Gallery on the ground floor → Small Dining-Room); both place the staircase at the **east end of the north wing's Neva front**, so the windows face **north onto the Neva/Palace-Embankment**): the sourced "two tiers of windows on the Neva" plus the enfilade order Jordan Staircase → Forehall → Nicholas Hall → Concert Hall → Malachite Room → Small Dining-Room, which *runs west away from* the staircase. Earlier planning notes said "west", which the enfilade derivation contradicts — resolved in the derivation's favour. A measured plan (РГИА ф. 485 / Albertina) would still settle exact proportions; the r15 bpy build followed this derived orientation and no source contradicts it. Where the window tiers face, the two-tiers fact is sourced (en.wiki, citing Budberg 1969 p. 198; hermitagemuseum.org).
 The arch passage itself (X −4…+4, Z +63.5…+87.5, the 24 m wing depth) is part of the gallery room's model: a vault the visitor walks through before turning east. Derived from the massing (wing depth 24); declared walkable volume.
+The floor's furnishing is dress geometry on the adopted host lightmap (FLAT/PROJECTED); it carries no cells, moves no hash, casts no baked shadow until a future borrowed-hardware bake.
 
 
 ## 2.3 Windows, the dome and the arch plane

@@ -9,8 +9,15 @@
 // tools/common.mjs signatures — geometrySummary(json) whose meshes are an ARRAY, writeGlb(json,
 // bin) returning a Buffer, GLTF_TRANSFORM cmd/args — and its optimise(ctx) matches the driver's
 // call shape ({ roomId, stage, out }). Logic unchanged.
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import {
@@ -53,7 +60,7 @@ export const ROOM = {
   },
 };
 
-const TEXTURES = ['stone_flags', 'plaster_pale', 'stucco_grey', 'stone_band'];
+const TEXTURES = ['stone_flags', 'plaster_pale', 'stucco_grey', 'stone_band', 'runner_wool'];
 // textureBytesMax 1.0 MB = r17 lightmaps 0.6 MB + this atlas <= 0.4 MB. Hard gate here.
 const ATLAS_BYTES_MAX = 400_000;
 // RG-E1 kit: the merged shell (shell geometry + 24 inline pilasters + folded doorcase + ribs
@@ -72,12 +79,14 @@ const GLOW_STRENGTH = 6;
 // the export chain — the pane ('the hour on the glass') and the door card's 'stairlight':
 // each must carry its authored emissiveFactor and NO KHR_materials_emissive_strength (the
 // authored strength is exactly 1.0 = the glTF DEFAULT, which the exporter legitimately
-// omits); the census fails loud on any deviation. The constants publish 10 rows:
-// 8 shell + 2 sconce.
+// omits); the census fails loud on any deviation. rg-improve «runner» adds the textured
+// 'runner_wool' row (the 9th shell slot; the PROJECTED dress strip; exported-never-baked,
+// one 128² ETC1S tile). The constants publish 11 rows: 9 shell + 2 sconce.
 const EXPECTED_MATERIALS = [
   'iron_dark',
   'pane',
   'plaster_pale',
+  'runner_wool',
   'sconce_glow',
   'stone_band',
   'stone_flags',
@@ -93,7 +102,7 @@ const STAIRLIGHT_MATERIAL = 'stairlight';
 // be ABSENT (the exporter legitimately omits it; the jordan chips' precedent).
 const PANE_EXPORT_EMISSION = [0.82, 0.86, 0.92];
 const STAIRLIGHT_EXPORT_EMISSION = [1.0, 0.8, 0.58];
-const MATERIALS_SHELL = 8;
+const MATERIALS_SHELL = 9;
 const MATERIALS_SCONCE = 2;
 const TOKTX_ARGS = [
   '--t2',
@@ -144,16 +153,22 @@ function gateFlatEmission(name, material, rgb) {
 
 function encodeTextures(stage, texOut) {
   const bytes = {};
+  const staged = join(stage, 'tex-staged');
+  mkdirSync(staged, { recursive: true });
   for (const name of TEXTURES) {
     const png = join(stage, 'tex', `${name}.png`);
-    const ktx = join(texOut, `${name}.ktx2`);
+    const ktx = join(staged, `${name}.ktx2`);
     if (!existsSync(png)) fail(`missing bpy texture ${png}`);
     run('toktx', [...TOKTX_ARGS, ktx, png]);
     bytes[name] = statSync(ktx).size;
   }
   const total = Object.values(bytes).reduce((sum, n) => sum + n, 0);
+  console.log(`RG_TEX_BYTES ${JSON.stringify(bytes)} total=${total}`); // the runner's rung is read here
   if (total > ATLAS_BYTES_MAX) {
     fail(`albedo atlas ${total} B exceeds ${ATLAS_BYTES_MAX} B (r17 lightmaps need the rest)`);
+  }
+  for (const name of TEXTURES) {
+    copyFileSync(join(staged, `${name}.ktx2`), join(texOut, `${name}.ktx2`));
   }
   return bytes;
 }
@@ -206,20 +221,34 @@ function rewriteImages(json) {
 // shape @gltf-transform's meshopt preread cannot digest raw; each is normalised the SAME way
 // (bufferView.buffer := 0) before the NodeIO — with the meshopt decoder — reads and decodes
 // the real TEXCOORD_1 accessors. The digests cover count + the full decoded float payload.
+// The belt reads TEXCOORD_1 accessors and material NAMES only, and it runs BEFORE
+// encodeTextures (the review F4 fix: no gate failure may leave the published set half-new) —
+// so a fresh glb can name a tex/*.ktx2 that is not on disk yet (the runner's tile, rg-improve
+// round 1). The normalised temp copies therefore carry NO images/textures and NO material
+// texture references: the reader opens nothing external, resolves nothing by URI.
 function uv2BeltNormalize(glb) {
   const { json, bin } = parseGlb(glb);
   for (const view of json.bufferViews ?? []) view.buffer = 0;
+  delete json.images;
+  delete json.textures;
+  for (const material of json.materials ?? []) {
+    if (material.pbrMetallicRoughness) delete material.pbrMetallicRoughness.baseColorTexture;
+    delete material.normalTexture;
+    delete material.emissiveTexture;
+    delete material.occlusionTexture;
+  }
   return writeGlb(json, bin);
 }
 
-async function uv2Digests(glbPath) {
+async function uv2Streams(glbPath) {
   const io = new NodeIO()
     .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, KHRTextureBasisu])
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(glbPath);
-  const rows = [];
+  const meshes = [];
   for (const mesh of doc.getRoot().listMeshes()) {
     const prims = mesh.listPrimitives();
+    const rows = [];
     for (let i = 0; i < prims.length; i++) {
       const accessor = prims[i].getAttribute('TEXCOORD_1');
       if (!accessor) {
@@ -227,39 +256,109 @@ async function uv2Digests(glbPath) {
       }
       const arr = accessor.getArray();
       if (!arr) fail(`${mesh.getName()}#${i}: TEXCOORD_1 did not decode`);
-      const digest = createHash('sha256')
-        .update(Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength))
-        .digest('hex');
-      rows.push(`${mesh.getName()}#${i}:${accessor.getCount()}:${digest}`);
+      rows.push({
+        name: `${mesh.getName()}#${i}`,
+        material: prims[i].getMaterial()?.getName() ?? '',
+        count: accessor.getCount(),
+        bytes: Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength),
+      });
     }
+    meshes.push({ mesh: mesh.getName(), prims: rows });
   }
-  return rows;
+  return meshes;
 }
 
 async function gateUv2Identity(glb, glbPath, out) {
   if (!existsSync(glbPath)) {
     fail(`the UV2 belt cannot run: no committed published glb at ${glbPath}`);
   }
-  // both temp glbs sit in `out` so the external tex/*.ktx2 references resolve for the reader
+  // both temp glbs sit in `out` (their normalized copies reference no external files — see
+  // uv2BeltNormalize)
   const committedPath = join(out, '.uv2-belt-committed.glb.tmp');
   const freshPath = join(out, '.uv2-belt-fresh.glb.tmp');
   try {
     writeFileSync(committedPath, uv2BeltNormalize(readFileSync(glbPath)));
     writeFileSync(freshPath, uv2BeltNormalize(glb));
     const [committed, fresh] = await Promise.all([
-      uv2Digests(committedPath),
-      uv2Digests(freshPath),
+      uv2Streams(committedPath),
+      uv2Streams(freshPath),
     ]);
-    if (committed.join('\n') !== fresh.join('\n')) {
-      const detail = committed
-        .map((row, i) => (row === fresh[i] ? null : `${row} -> ${fresh[i]}`))
-        .filter(Boolean)
-        .join('; ');
-      fail(`UV2 drift against the committed published glb (TEXCOORD_1 must hold): ${detail}`);
+    // The dress law's slice (the owner's word, 2026-12-07), keyed PER MESH (rg-improve
+    // «runner»): the belt walks each committed MESH's primitives by index against the
+    // same-named fresh mesh's primitives — the committed TEXCOORD_1 bytes stay a byte PREFIX
+    // of the fresh stream and a committed primitive count never shrinks. Primitives BEYOND
+    // the committed count are the dress's own appended tail and are never compared (their
+    // evidence is the in-process RG_DRESS line + the RG_DRESS_IDENTITY artifact probe).
+    // The belt alone no longer proves «nothing lit was added»: a grown committed primitive
+    // is absorbed silently (printed) — the loop closes through layoutHash + the plates'
+    // byte-check (the rg-furnish records' law).
+    if (committed.length !== fresh.length) {
+      fail(
+        `UV2 drift against the committed published glb (TEXCOORD_1 must hold): the mesh count moved ${committed.length} -> ${fresh.length}`,
+      );
     }
-    console.log(
-      `gltf: uv2 identity belt ok ${fresh.length} primitive(s), TEXCOORD_1 byte-identical`,
-    );
+    const appended = [];
+    const grown = [];
+    for (let m = 0; m < committed.length; m++) {
+      const cMesh = committed[m];
+      const fMesh = fresh[m];
+      if (cMesh.mesh !== fMesh.mesh) {
+        fail(
+          `UV2 drift against the committed published glb (TEXCOORD_1 must hold): the mesh order moved: ${cMesh.mesh} -> ${fMesh.mesh}`,
+        );
+      }
+      if (fMesh.prims.length < cMesh.prims.length) {
+        fail(
+          `UV2 drift against the committed published glb (TEXCOORD_1 must hold): ${cMesh.mesh} lost primitives (${cMesh.prims.length} -> ${fMesh.prims.length}) — the belt never shrinks`,
+        );
+      }
+      for (let i = 0; i < cMesh.prims.length; i++) {
+        const c = cMesh.prims[i];
+        const f = fMesh.prims[i];
+        if (c.name !== f.name) {
+          fail(
+            `UV2 drift against the committed published glb (TEXCOORD_1 must hold): the primitive order moved: ${c.name} -> ${f.name}`,
+          );
+        }
+        if (f.count < c.count) {
+          fail(
+            `UV2 drift against the committed published glb (TEXCOORD_1 must hold): ${c.name} lost vertices (${c.count} -> ${f.count}) — the belt never shrinks`,
+          );
+        }
+        if (!c.bytes.equals(f.bytes.subarray(0, c.bytes.length))) {
+          fail(
+            `UV2 drift against the committed published glb (TEXCOORD_1 must hold): ${c.name}: the committed TEXCOORD_1 prefix moved (the roster's vertices hold byte-exactly)`,
+          );
+        }
+        if (f.count > c.count) {
+          appended.push(`${c.name} +${f.count - c.count} vertices`);
+          // A committed primitive that GREW (rg-improve «sash»: the shell's plaster_pale
+          // primitive 0 carries the sash tail) - the landed per-mesh prefix law absorbs the
+          // growth silently; make it visible beside the appended print.
+          grown.push({ name: c.material, delta: f.count - c.count });
+        }
+      }
+      // Appended primitives: the dress's own tail, printed — never compared.
+      const tail = fMesh.prims.slice(cMesh.prims.length);
+      if (tail.length > 0) {
+        console.log(
+          `RG_UV2_BELT appended primitives=[${tail.map((p) => p.material).join(', ')}] vertices=${tail.reduce((n, p) => n + p.count, 0)}`,
+        );
+      }
+    }
+    if (grown.length > 0) {
+      console.log(`RG_UV2_BELT grown primitives=${JSON.stringify(grown)}`);
+    }
+    const committedPrims = committed.reduce((n, mesh) => n + mesh.prims.length, 0);
+    if (appended.length > 0) {
+      console.log(
+        `gltf: uv2 identity belt ok (the dress law's slice) ${committedPrims} primitive(s), TEXCOORD_1 prefix byte-identical; appended (the dress tail, evidence: RG_DRESS + RG_DRESS_IDENTITY): ${appended.join(', ')}`,
+      );
+    } else {
+      console.log(
+        `gltf: uv2 identity belt ok ${committedPrims} primitive(s), TEXCOORD_1 byte-identical`,
+      );
+    }
   } finally {
     for (const path of [committedPath, freshPath]) {
       if (existsSync(path)) unlinkSync(path);
@@ -361,6 +460,16 @@ export async function optimise({ roomId, stage, out }) {
   if (!existsSync(raw)) fail(`missing ${raw}; run the bpy step first`);
   if (!existsSync(summaryPath)) fail(`missing ${summaryPath}; run the bpy step first`);
   const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
+  // rg-improve «sash»: the witness gates (the refined recipe H2) - the dress dict and the
+  // declared row must carry the sash's counts before anything publishes. Nodes stay 15
+  // (belt_export_nodes stays byte-exact on the bpy side); nothing else moves here.
+  const SASH = { windows: 11, facesPerWindow: 27, trisPerWindow: 56 };
+  if (summary.dress?.sash !== SASH.windows * SASH.facesPerWindow) {
+    fail(`sash dress faces ${summary.dress?.sash} !== 297`);
+  }
+  if (summary.declared.sashTrisPerWindow !== SASH.trisPerWindow) {
+    fail('sash tris per window drifted');
+  }
   const finalGlbPath = compress(stage, raw);
   // gltf-transform's GLB writer declares buffer 0 = the whole chunk (fallback regions + the
   // compressed chunks, ext offsets absolute in buffer 0) plus a trailing {fallback:true}
@@ -381,7 +490,9 @@ export async function optimise({ roomId, stage, out }) {
   // the UV2 belt reads the COMMITTED file at the published path BEFORE this write overwrites
   // it (D3): TEXCOORD_1 must decode byte-identical or nothing publishes. The belt runs BEFORE
   // encodeTextures writes any ktx2 into the published out/tex (the review F4 fix): no gate
-  // failure may leave the published set half-new.
+  // failure may leave the published set half-new. (the review pass B's fix: encodeTextures
+  // stages the full set and copies into out/tex only after the size check — the half-new
+  // window closed.)
   await gateUv2Identity(glb, glbPath, out);
   const textureBytes = encodeTextures(stage, texOut);
   writeFileSync(glbPath, glb);
