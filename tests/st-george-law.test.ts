@@ -145,7 +145,7 @@ function independentlySeen(face: Face): boolean {
 }
 
 describe('st-george P7 byte pins', () => {
-  it('adds the cornice while preserving the dais dressing (91/92/102)', () => {
+  it('adds the cornice and the throne wall while preserving the dais dressing (91/92/102/103)', () => {
     const law = buildLaw();
     expect(law.classes).toHaveLength(22);
     const dais = law.classes.find((group) => group.id === 'throne-dais');
