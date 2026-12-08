@@ -661,7 +661,7 @@ export const CORNICE = {
   licence: 'AL-SG-5',
   slot: 5 /* balcony-gilt */,
   crown: { depthWidth: 1 / 40, heightFraction: 0.03 },
-  bed: { depthWidth: 1 / 80, heightFraction: 0.02 },
+  bed: { depthWidth: 1 / 80 }, // the bed's height derives from bottomFraction (crown.heightFraction is the only live one; the reviewer's dead-field finding, fixed at the close)
   bottomFraction: 0.05,
   windowHeadClearanceMin: 0.1,
   lowestY: 19.5,
