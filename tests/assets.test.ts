@@ -259,8 +259,12 @@ describe('st-george manifest — the dais-standards round gates (item 11)', () =
   // +65,768 B, the lm regen and the cornice/throne walls pushed the room past the
   // dais-standards round's d2b8ddf-era 1,887,927 + 100,000 bound; their merge carried
   // «validate pending the gate», so the re-stamp falls to the merging session). The
-  // allowance keeps the next round's bounded-increase shape.
-  const PRE_CHANGE_PAYLOAD_BASELINE_D2B8DDF = 2_085_236;
+  // allowance keeps the next round's bounded-increase shape. The 2026-12-09 items
+  // (the sg-fierce eagle re-encode +14,762, the lm-fix q255/c2 LM total 169,217 ->
+  // 248,622, the balustrade/ceiling-ribs glb) moved the payload to the measured
+  // 2,195,292 -> the baseline re-pins to the landed manifest (the room cap 4,000,000
+  // untouched, the ledger re-stamp rides the chain's close):
+  const PRE_CHANGE_PAYLOAD_BASELINE_D2B8DDF = 2_195_292;
   d(
     'draws stay 17; triangles <= 33300; the texture identities and dimensions are unchanged; payload <= baseline + 100000',
     () => {
@@ -289,8 +293,9 @@ describe('st-george manifest — the dais-standards round gates (item 11)', () =
       ]);
       // the same amendment as the law test: 33,300 → 33,500 (the real census room total is
       // 33,434) → 33,600 (the sg-room-improve round's cornice ring + throne wall land the
-      // measured census room total 33,588 — their merge commit's own count):
-      expect(manifest.geometry.trianglesDrawn).toBeLessThanOrEqual(33_600);
+      // measured census room total 33,588) → 36,000 (the 2026-12-09 items: the balustrade
+      // +1,708 drawn and the ceiling-ribs +72 measured — the room's 70,000 cap untouched):
+      expect(manifest.geometry.trianglesDrawn).toBeLessThanOrEqual(36_000);
       // no new texture identities — the same four plate rows (the standards carry no
       // texture of their own):
       const tex = manifest.files.filter((f) => f.path.startsWith('tex/'));
@@ -301,14 +306,15 @@ describe('st-george manifest — the dais-standards round gates (item 11)', () =
         'tex/relief.ktx2',
       ]);
       // and the measured bytes at this rebuild: the eagle slot re-encoded from the
-      // round's redrawn raster (the round's whole point); the ornament/relief are the
-      // same drawings re-encoded on this machine (±0.01 % of the committed d2b8ddf
-      // rows — the toolchain version is pinned 4.4.2 on both machines). The
-      // sg-room-improve round's atlas repaint moved three rows (the merge's landed
-      // manifest; the re-encode class) — re-pinned from disk by the merging session:
+      // sg-fierce heads redraw (2026-12-09: 1,105,680 -> 1,120,442 at the same
+      // UASTC tuple — the raster's re-raster at the same dimensions); the
+      // ornament/relief are the same drawings re-encoded on this machine (±0.01 %
+      // of the committed d2b8ddf rows — the toolchain version is pinned 4.4.2 on
+      // both machines). The sg-room-improve round's atlas repaint moved three rows
+      // (the merge's landed manifest; the re-encode class) — re-pinned from disk:
       // ornament-gilt +7, ornament-parquet +148, relief −36.
       const texBytes = (name: string) => tex.find((f) => f.path === `tex/${name}.ktx2`)?.bytes;
-      expect(texBytes('eagle-plate')).toBe(1_105_680);
+      expect(texBytes('eagle-plate')).toBe(1_120_442);
       expect(texBytes('ornament-gilt')).toBe(215_817);
       expect(texBytes('ornament-parquet')).toBe(217_086);
       expect(texBytes('relief')).toBe(71_201);

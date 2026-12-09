@@ -171,9 +171,13 @@ describe('chandeliers (S2)', () => {
   it('the bake rows (text pins)', () => {
     const bake = read('tools/bpy/bake.py');
     expect(bake).toMatch(/'chandelier-flame': {'day': 0.0, 'dusk': 1.0, 'nightChandeliers': 12.0}/);
-    // [brief-104 chain re-seed, B ruling] the measured wp row (ceil(104 x peak)/100; peaks
-    // 36.1222/7.9149/2.3763, the combined AL-SG-5/6 chart measured 2026-12-07).
-    expect(bake).toMatch(/'st-george': {'day': 37.57, 'dusk': 8.24, 'nightChandeliers': 2.48}/);
+    // [111-lm-fix, 2026-12-09] the band law's measured white points (the bake's
+    // lmBand rows reproduced by pass 2; the S2 re-pin obligation landed — the
+    // committed values moved to the measured 30.753…/6.8496…/2.0498, with the
+    // band's re-pin comment beside them).
+    expect(bake).toMatch(
+      /'st-george': {'day': 30\.753376922607423, 'dusk': 6\.849593200683594, 'nightChandeliers': 2\.0497754859924315}/,
+    );
   });
 });
 
@@ -234,19 +238,18 @@ describe('the borrowed cells (rg-f5)', () => {
     expect(row('glazing-bars').lightmap.host).toBe('walls');
   });
   it('the chart plan carries no patches for the borrowed faces', () => {
-    // The receivers' 1,247 patches alone: the canvas is the stage-1 law's own (the
-    // 4,470 borrowed micro-faces never enter the demand) — by design, the throne
-    // seat-back's removal (round 27) leaves its 6 patches out of the LM demand,
-    // the sg-room round added the chair's 42 and the valance's 24 (+66), and the
-    // cornice ring adds 48 (8 boxes × 6 faces).
-    // AL-SG-6 adds 96 (84 order +12 niche); receivers now 1,247, canvas measured
-    // after packing.
-    expect(law.lighting.lmChart.patchCount).toBe(1247);
-    expect(law.lighting.lmChart.canvasM).toBeCloseTo(143.14336708169694, 12);
+    // The receivers' patches alone: the canvas is the law's own bisected canvas (the
+    // 4,470+ borrowed micro-faces never enter the demand). AL-SG-6 added 96 (84
+    // order + 12 niche); AL-SG-7 (2026-12-09) moved the refined rails' own cells
+    // +12 (24 boxes - the two slabs' 12) and added the ADOPTED balusters (0
+    // patches); AL-SG-8 added the ADOPTED ceiling-ribs (0 patches) — the census
+    // 1,247 -> 1,259, the canvas measured after packing 143.143 -> 148.606.
+    expect(law.lighting.lmChart.patchCount).toBe(1259);
+    expect(law.lighting.lmChart.canvasM).toBeCloseTo(148.60614995162769, 12);
     const own = law.classes
       .filter((c) => c.lightmap !== 'adopted')
       .reduce((n, c) => n + c.instances.reduce((m, i) => m + i.faces.length, 0), 0);
-    expect(own).toBe(1247);
+    expect(own).toBe(1259);
   });
 });
 
@@ -258,8 +261,13 @@ describe('S4 flip (lands with commit c)', () => {
     expect(py).not.toContain("LM_RES = LM['shellRes']");
     const { ROOM } = await import('../../tools/gltf/st-george.mjs');
     expect(ROOM.lightmaps.res).toBe(2048);
-    // [brief-104 chain re-seed, B ruling] the measured descriptor row mirrors bake.py's WHITE_POINT.
-    expect(ROOM.lightmaps.intensity).toEqual({ day: 37.57, dusk: 8.24, nightChandeliers: 2.48 });
+    // [111-lm-fix, 2026-12-09] the descriptor row mirrors bake.py's WHITE_POINT
+    // (the band's measured wps; the lightmapsRow agreement gate compares them).
+    expect(ROOM.lightmaps.intensity).toEqual({
+      day: 30.753376922607423,
+      dusk: 6.849593200683594,
+      nightChandeliers: 2.0497754859924315,
+    });
   });
   it('the probe is <= 8,000 B', () => {
     const probe = readFileSync(new URL('public/assets/st-george/probe/dusk.ktx2', ROOT));

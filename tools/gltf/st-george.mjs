@@ -45,11 +45,16 @@ export const ROOM = {
   lightmaps: {
     states: ['day', 'dusk', 'nightChandeliers'],
     res: 2048,
-    // [B re-seed, brief-104 chain] ceil(104 x measured peak)/100 per state (peaks 36.1222 / 7.9149 /
-    // 2.3763 measured 2026-12-07, the combined AL-SG-5/6 chart); mirrors bake.py
+    // [S2 re-pin, 111-lm-fix, 2026-12-09] the band law's MEASURED white points per state
+    // (day 30.753376922607423 / dusk 6.849593200683594 / night 2.0497754859924315, the
+    // lmBand evidence rows from the round's bake pass 1); mirrors bake.py
     // WHITE_POINT['st-george'] (the lightmapsRow agreement gate compares state by state);
     // gains stay 2/2/2.
-    intensity: { day: 37.57, dusk: 8.24, nightChandeliers: 2.48 },
+    intensity: {
+      day: 30.753376922607423,
+      dusk: 6.849593200683594,
+      nightChandeliers: 2.0497754859924315,
+    },
   },
 };
 
@@ -232,7 +237,7 @@ function gateGeometry(json, summary) {
   return { byName, draws };
 }
 
-export function optimise({ roomId, stage, out }) {
+export async function optimise({ roomId, stage, out }) {
   // tool availability + pinned versions are checked by tools/asset.mjs stepGltf before this runs.
   if (roomId !== ROOM.id) fail(`optimise received room ${roomId}`);
   const raw = join(stage, `${roomId}.glb`);
@@ -268,6 +273,11 @@ export function optimise({ roomId, stage, out }) {
   const { byName, draws } = gateGeometry(json, summary);
   const bin2 = repackBin(json, bin);
   const glb = writeGlb(json, bin2);
+  // B1: inspect the exact final repack, including both raw quantized UV sets.
+  // Refuse before replacing the published GLB or recording a new summary.
+  const { gateFinalUvSpread } = await import('./st-george-final-uv.mjs');
+  const finalUvProof = await gateFinalUvSpread(glb);
+
   const payloadBytes = glb.length + Object.values(textureBytes).reduce((t, n) => t + n, 0);
   if (payloadBytes > ROOM.budget.payloadBytesMax) {
     fail(`payload ${payloadBytes} B exceeds ${ROOM.budget.payloadBytesMax}`);
@@ -275,7 +285,8 @@ export function optimise({ roomId, stage, out }) {
   const glbPath = join(out, `${roomId}.glb`);
   writeFileSync(glbPath, glb);
   // F1 §(a): certify the FINAL repacked glb (never an intermediate sN.glb).
-  summary.uvSpread = { ...uvProof, glbSha256: sha256(glb) };
+  summary.uvSpread = { ...uvProof, glbSha256: sha256(glb), final: finalUvProof };
+
   writeFileSync(summaryPath, `${JSON.stringify(summary)}\n`);
   console.log(`st-george-gltf: ${glbPath} ${glb.length} B sha256 ${sha256(glb)}`);
   for (const name of textures)

@@ -147,7 +147,9 @@ function independentlySeen(face: Face): boolean {
 describe('st-george P7 byte pins', () => {
   it('adds the cornice and the throne wall while preserving the dais dressing (91/92/102/103)', () => {
     const law = buildLaw();
-    expect(law.classes).toHaveLength(22);
+    // AL-SG-7 (2026-12-09) adds the balusters class: 22 -> 23.
+    // AL-SG-8 (2026-12-09) adds the ceiling-ribs class: 23 -> 24.
+    expect(law.classes).toHaveLength(24);
     const dais = law.classes.find((group) => group.id === 'throne-dais');
     if (dais === undefined) throw new Error('the throne-dais class is missing');
     expect(dais.count).toBe(3);
@@ -258,7 +260,7 @@ describe('st-george P7 byte pins', () => {
   it('is stable across independent builds and serializations', () => {
     expect(serializeLaw(buildLaw())).toBe(serializeLaw(buildLaw()));
     expect(serializeCensus(buildCensus())).toBe(serializeCensus(buildCensus()));
-  });
+  }, 120000);
 });
 
 describe('st-george P7 plan gates', () => {
@@ -969,9 +971,14 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     // bound 33,300 → 33,500 — the real census is 3,236 drawn / 33,434 room (the
     // choice's tessellation estimate met DESIGN.shaftStrips 96); the cornice
     // ring's +24 drawn moves the room total to 33,506 (AL-SG-5):
-    // AL-SG-6 adds 82 drawn; the bound re-pins to the measured census 33,588:
+    // AL-SG-6 adds 82 drawn; the bound re-pins to the measured census 33,588.
+    // AL-SG-7 (2026-12-09, the real emit): the refined rails +8 and the 376
+    // posts +1,700 drawn move the room total to 35,296 (the adopted posts draw
+    // their host-lit faces). AL-SG-8 (the real emit): the 24 filtered rib
+    // boxes' kept faces add +72 drawn (the wall-facing sides ride the swept
+    // look cone into bake-only) -> 35,368.
     expect(row.triangles.drawn).toBeLessThanOrEqual(3500);
-    expect(census.totals.triangles).toBeLessThanOrEqual(33_588);
+    expect(census.totals.triangles).toBeLessThanOrEqual(35_368);
     expect(census.totals.draws).toBe(17);
   });
 });

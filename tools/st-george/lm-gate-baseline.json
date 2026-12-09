@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "definitions": "E[state,opponent] = per-state P99 amplified relative linear chroma MAE over the walls+ceiling+column-shafts classes (buildClassMask direct join; layout y maps directly to PNG rows), units = ratio (the probe measure() amplifiedRelativeLinearChromaMAE, stored-linear denominator). B = the byte sum of the three published lm files. Gain = 2 (the sitting dial) in the multiplier. E_limit = E_fixed + max(0.10*E_fixed, 0.005); B_limit = min(480000, ceil(1.02*B_fixed_total)).",
+  "perState": {
+    "day": {
+      "RG_P99": 24.067860200301457,
+      "BG_P99": 33.54913846102628
+    },
+    "dusk": {
+      "RG_P99": 18.265581868489587,
+      "BG_P99": 18.151421981811524
+    },
+    "nightChandeliers": {
+      "RG_P99": 3.123601372884358,
+      "BG_P99": 3.0560089008471603
+    }
+  },
+  "lmBytesTotal": 248622,
+  "sourceHashes": {
+    "day": "c84b4faf2606f7b9c225b120e321aed2dbb04367a7f7403a2b6eed2c3520d9f3",
+    "dusk": "045163ef7a2bd1960730a1609c25c7050b7376f7f4b7b6fca5b0e1aa62284960",
+    "nightChandeliers": "41d6ba6a9454587e25de193bb268904ebd4c69adaddd6b094434649e8be547f5"
+  },
+  "wpSource": "public/assets/st-george/manifest.json lightmaps.intensity",
+  "gain": 2
+}

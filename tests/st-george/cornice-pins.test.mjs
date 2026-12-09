@@ -37,10 +37,12 @@ describe('cornice AL-SG-5', () => {
       caps: { drawnTriangles: 400, draws: 0 },
     });
     const ids = law.classes.map((c) => c.id);
+    // AL-SG-7 (2026-12-09): the balusters class pushes before the cornice;
+    // AL-SG-8: the ceiling-ribs push immediately after it.
     expect(ids.slice(ids.indexOf('cornice') - 1, ids.indexOf('cornice') + 2)).toEqual([
-      'balcony-rails',
+      'balusters',
       'cornice',
-      'throne-dais',
+      'ceiling-ribs',
     ]);
     expect(group.instances.map((i) => i.id)).toEqual(rows.map((r) => r[0]));
     group.instances.forEach((i, n) => {
@@ -108,11 +110,12 @@ describe('cornice AL-SG-5', () => {
     const own = law.classes
       .filter((c) => c.lightmap !== 'adopted')
       .reduce((n, c) => n + c.instances.reduce((m, i) => m + i.faces.length, 0), 0);
-    expect(own).toBe(1247);
-    expect(law.lighting.lmChart.patchCount).toBe(1247);
-    // the measured emit's canvas (the cornice's 48 + AL-SG-6's 96 patches moved it
-    // off the stage-1 124.35)
-    expect(law.lighting.lmChart.canvasM).toBe(143.14336708169694);
+    // AL-SG-7/8 (the 2026-12-09 measured emit): the refined rails' +12 own cells
+    // and the two adopted classes moved the census: own 1,247 -> 1,259,
+    // canvasM 143.143 -> 148.606 (the pad-dominated placed demand), drawn 33,588 -> 35,368.
+    expect(own).toBe(1259);
+    expect(law.lighting.lmChart.patchCount).toBe(1259);
+    expect(law.lighting.lmChart.canvasM).toBe(148.60614995162769);
     const census = M.buildCensus(law);
     expect(census.rows.find((r) => r.id === 'cornice')).toMatchObject({
       count: 8,
@@ -122,7 +125,7 @@ describe('cornice AL-SG-5', () => {
       materialSlots: [5],
       flags: { licence: 'AL-SG-5', census: 'provisional', caps: { drawnTriangles: 400, draws: 0 } },
     });
-    expect(census.totals.triangles).toBe(33588);
+    expect(census.totals.triangles).toBe(35368);
     expect(census.totals.draws).toBe(17);
     expect(24 / 400).toBeLessThanOrEqual(census.maximumCapFraction);
   });

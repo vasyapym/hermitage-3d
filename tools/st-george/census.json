@@ -14,15 +14,15 @@
   ],
   "drawRule": "merge exported patches by material slot; no per-instance draws",
   "lightmap": {
-    "canvasM": 143.14336708169694,
-    "exportedArea": 4834.636914035602,
+    "canvasM": 148.60614995162769,
+    "exportedArea": 4919.05096611887,
     "finalAtlasSize": 2048,
-    "patchCount": 1247,
+    "patchCount": 1259,
     "shellAtlasSize": 1024,
     "shellScale": 0.5,
-    "texelsPerMetreFinal": 14.307334260421124,
-    "texelsPerMetreShell": 7.153667130210562,
-    "totalPatchArea": 6231.851654121269
+    "texelsPerMetreFinal": 13.781394650669828,
+    "texelsPerMetreShell": 6.890697325334914,
+    "totalPatchArea": 6161.53790412127
   },
   "maximumCapFraction": 0.85,
   "rows": [
@@ -43,8 +43,8 @@
       "id": "walls",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         0
@@ -75,8 +75,8 @@
       "id": "floor",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         6
@@ -107,8 +107,8 @@
       "id": "ceiling",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         7
@@ -139,8 +139,8 @@
       "id": "column-bases",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         1
@@ -171,8 +171,8 @@
       "id": "column-shafts",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         1
@@ -203,8 +203,8 @@
       "id": "column-capitals",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         2
@@ -235,8 +235,8 @@
       "id": "windows",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         3
@@ -388,8 +388,8 @@
       "id": "balconies",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         4
@@ -404,9 +404,9 @@
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 8,
-      "count": 2,
-      "exportedFaces": 4,
+      "bakeOnlyFaces": 16,
+      "count": 4,
+      "exportedFaces": 8,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -420,18 +420,58 @@
       "id": "balcony-rails",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         5
       ],
-      "placedCount": 2,
+      "placedCount": 4,
       "triangles": {
-        "bakeOnly": 16,
+        "bakeOnly": 32,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 8,
-        "unique": 8
+        "drawn": 16,
+        "unique": 16
+      },
+      "visibility": "mixed"
+    },
+    {
+      "bakeOnlyFaces": 1406,
+      "count": 376,
+      "exportedFaces": 850,
+      "flags": {
+        "UNSOURCED": false,
+        "bands": "pending-three-state-bake",
+        "caps": {
+          "drawnTriangles": 4000,
+          "draws": 0
+        },
+        "census": "provisional",
+        "deadCells": "pending-atlas-pack",
+        "encoderParity": "pending-encoder",
+        "ghostSplit": "pending-three-state-bake",
+        "junctionRelief": "pending-three-state-bake",
+        "licence": "AL-SG-7 (pending the sitting): open gilt balustrade on the committed rail line; post module W/160 at L/188 centres; design under I/A, L observed",
+        "paneOrientation": "not-applicable",
+        "winding": "checked-from-ordered-vertices"
+      },
+      "id": "balusters",
+      "lightmap": {
+        "adopted": true,
+        "host": "balcony-rails",
+        "islandClass": "adopted host cells (rg-f5 pattern); no atlas cells of their own",
+        "texelsPerMetreFinal": 0,
+        "texelsPerMetreShell": 0
+      },
+      "materialSlots": [
+        5
+      ],
+      "placedCount": 376,
+      "triangles": {
+        "bakeOnly": 2812,
+        "basis": "no instancing credit; explicit patch tessellation",
+        "drawn": 1700,
+        "unique": 1700
       },
       "visibility": "mixed"
     },
@@ -458,8 +498,8 @@
       "id": "cornice",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         5
@@ -470,6 +510,46 @@
         "basis": "no instancing credit; explicit patch tessellation",
         "drawn": 24,
         "unique": 24
+      },
+      "visibility": "mixed"
+    },
+    {
+      "bakeOnlyFaces": 36,
+      "count": 24,
+      "exportedFaces": 36,
+      "flags": {
+        "UNSOURCED": false,
+        "bands": "pending-three-state-bake",
+        "caps": {
+          "drawnTriangles": 288,
+          "draws": 0
+        },
+        "census": "provisional",
+        "deadCells": "pending-atlas-pack",
+        "encoderParity": "pending-encoder",
+        "ghostSplit": "pending-three-state-bake",
+        "junctionRelief": "pending-three-state-bake",
+        "licence": "AL-SG-8 (pending the sitting): the cornice crown section carried across the ceiling as the galleries’ coffer band and two long ribs, filtered 0.5 m clear of the emitted ornament plate; design under A/I, L observed",
+        "paneOrientation": "not-applicable",
+        "winding": "checked-from-ordered-vertices"
+      },
+      "id": "ceiling-ribs",
+      "lightmap": {
+        "adopted": true,
+        "host": "ceiling",
+        "islandClass": "adopted host cells (rg-f5 pattern); no atlas cells of their own",
+        "texelsPerMetreFinal": 0,
+        "texelsPerMetreShell": 0
+      },
+      "materialSlots": [
+        5
+      ],
+      "placedCount": 24,
+      "triangles": {
+        "bakeOnly": 72,
+        "basis": "no instancing credit; explicit patch tessellation",
+        "drawn": 72,
+        "unique": 72
       },
       "visibility": "mixed"
     },
@@ -490,8 +570,8 @@
       "id": "throne-dais",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         10,
@@ -523,8 +603,8 @@
       "id": "throne-seat",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         11,
@@ -556,8 +636,8 @@
       "id": "canopy",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         11,
@@ -589,8 +669,8 @@
       "id": "eagle-plate",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         14
@@ -621,8 +701,8 @@
       "id": "relief-plate",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         13
@@ -659,8 +739,8 @@
       "id": "throne-wall",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         1,
@@ -700,8 +780,8 @@
       "id": "throne-wall-niche",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         4,
@@ -733,8 +813,8 @@
       "id": "ceiling-ornament",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         8
@@ -765,8 +845,8 @@
       "id": "parquet-ornament",
       "lightmap": {
         "islandClass": "one planar patch; packed by later bake stage",
-        "texelsPerMetreFinal": 14.307334260421124,
-        "texelsPerMetreShell": 7.153667130210562
+        "texelsPerMetreFinal": 13.781394650669828,
+        "texelsPerMetreShell": 6.890697325334914
       },
       "materialSlots": [
         9
@@ -796,11 +876,11 @@
     "probe": 6800
   },
   "totals": {
-    "bakeOnlyTriangles": 56566,
+    "bakeOnlyTriangles": 59466,
     "draws": 17,
-    "payloadBytes": 2588448,
+    "payloadBytes": 2631168,
     "textureBytes": 1716800,
-    "triangles": 33588,
-    "uniqueTriangles": 33588
+    "triangles": 35368,
+    "uniqueTriangles": 35368
   }
 }

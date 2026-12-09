@@ -3,38 +3,38 @@
   "files": [
     {
       "path": "lm/day.ktx2",
-      "bytes": 49483,
-      "sha256": "86e4af1222be6c0b07900692ec876d18331c43f1cdda79537f32842ff2db17e9",
+      "bytes": 74437,
+      "sha256": "c84b4faf2606f7b9c225b120e321aed2dbb04367a7f7403a2b6eed2c3520d9f3",
       "kind": "ktx2"
     },
     {
       "path": "lm/dusk.ktx2",
-      "bytes": 48447,
-      "sha256": "4e011340ac54152c725815ee9fc1a59c0646e5aee302d477d8728353fdbe8f8b",
+      "bytes": 65553,
+      "sha256": "045163ef7a2bd1960730a1609c25c7050b7376f7f4b7b6fca5b0e1aa62284960",
       "kind": "ktx2"
     },
     {
       "path": "lm/night.ktx2",
-      "bytes": 71287,
-      "sha256": "a186251bfa511720598603207f1f8a32aee5cd76031023d726d359f5d9756191",
+      "bytes": 108632,
+      "sha256": "41d6ba6a9454587e25de193bb268904ebd4c69adaddd6b094434649e8be547f5",
       "kind": "ktx2"
     },
     {
       "path": "probe/dusk.ktx2",
-      "bytes": 7667,
-      "sha256": "747df3aeb996db0701690847d7b4820126fbe8f6909763e3997ab969b0cb1f9f",
+      "bytes": 7760,
+      "sha256": "e2d76d8e22fbd8a1a89c6420bdf3ffa7b2ef6c9451ee543c4aa2d4fa4eabd750",
       "kind": "ktx2"
     },
     {
       "path": "st-george.glb",
-      "bytes": 298568,
-      "sha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762",
+      "bytes": 314364,
+      "sha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d",
       "kind": "glb"
     },
     {
       "path": "tex/eagle-plate.ktx2",
-      "bytes": 1105680,
-      "sha256": "e0c6bf5b28124649425f820c3c242bb5bf5a21951988b2a0fc669ba36d5f59f2",
+      "bytes": 1120442,
+      "sha256": "374693aa38d14f3d40ff73c07a7d3453807833142862e30ab98586a00e07ee18",
       "kind": "ktx2"
     },
     {
@@ -92,7 +92,7 @@
         "name": "balcony-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 32
+        "triangles": 1812
       },
       {
         "name": "parquet",
@@ -161,8 +161,8 @@
         "triangles": 922
       }
     ],
-    "trianglesUnique": 33588,
-    "trianglesDrawn": 33588,
+    "trianglesUnique": 35368,
+    "trianglesDrawn": 35368,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
@@ -177,9 +177,9 @@
     ],
     "res": 2048,
     "intensity": {
-      "day": 37.57,
-      "dusk": 8.24,
-      "nightChandeliers": 2.48
+      "day": 30.753376922607423,
+      "dusk": 6.849593200683594,
+      "nightChandeliers": 2.0497754859924315
     }
   },
   "budget": {
@@ -217,7 +217,7 @@
         "collapsed": 0
       },
       "balcony-gilt": {
-        "triangles": 32,
+        "triangles": 1812,
         "collapsed": 0
       },
       "parquet": {
@@ -265,9 +265,267 @@
         "collapsed": 0
       }
     },
-    "triangles": 33588,
+    "triangles": 35368,
     "collapsed": 0,
-    "stageSha256": "6335107a94b71d323a63b23e376586cdc954cf587f759ef635310b0ed2b8b277",
-    "glbSha256": "1c4246c148444e600ba9fb1c48b952338b4242be98ed378442aa60193b4dd762"
+    "stageSha256": "aafac9171b4e27fe1d2bed01aa72e0200e8cfbc4953aa43268a1c12776424f2b",
+    "glbSha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d",
+    "final": {
+      "triangles": 35368,
+      "collapsed": 0,
+      "texcoord0Collapsed": 0,
+      "texcoord1Collapsed": 0,
+      "ambiguous": 744,
+      "meshes": {
+        "wall-marble": {
+          "triangles": 1110,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "column-marble": {
+          "triangles": 27112,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "capital-gilt": {
+          "triangles": 132,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "window-light": {
+          "triangles": 64,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "balcony-stone": {
+          "triangles": 24,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "balcony-gilt": {
+          "triangles": 1812,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "parquet": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ceiling": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ornament-gilt": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ornament-parquet": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-stone": {
+          "triangles": 50,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-cloth": {
+          "triangles": 44,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-gilt": {
+          "triangles": 32,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "relief": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "eagle-plate": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "chandelier-gilt": {
+          "triangles": 4054,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "chandelier-flame": {
+          "triangles": 922,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        }
+      },
+      "perClass": {
+        "walls": {
+          "triangles": 6,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "floor": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ceiling": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "column-bases": {
+          "triangles": 216,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "column-shafts": {
+          "triangles": 26880,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "column-capitals": {
+          "triangles": 108,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "windows": {
+          "triangles": 64,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "chandeliers": {
+          "triangles": 1764,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "dais-standards": {
+          "triangles": 3236,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "glazing-bars": {
+          "triangles": 1104,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "balconies": {
+          "triangles": 8,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "balcony-rails": {
+          "triangles": 584,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "cornice": {
+          "triangles": 24,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-dais": {
+          "triangles": 12,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-seat": {
+          "triangles": 30,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "canopy": {
+          "triangles": 34,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "eagle-plate": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "relief-plate": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-wall": {
+          "triangles": 76,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "throne-wall-niche": {
+          "triangles": 6,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ceiling-ornament": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "parquet-ornament": {
+          "triangles": 2,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "balusters": {
+          "triangles": 1132,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        },
+        "ceiling-ribs": {
+          "triangles": 72,
+          "collapsed": 0,
+          "texcoord0Collapsed": 0,
+          "texcoord1Collapsed": 0
+        }
+      },
+      "glbSha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d"
+    }
   }
 }

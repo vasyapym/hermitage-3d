@@ -666,6 +666,27 @@ export const CORNICE = {
   windowHeadClearanceMin: 0.1,
   lowestY: 19.5,
 };
+
+export const BALUSTRADE = {
+  slot: 5, // balcony-gilt — the committed rail's own slot
+  postsPerSide: 188,
+  // W rides CONSTANTS.W.value here (the module has no bare W binding; the cornice
+  // const uses unit fractions for the same reason).
+  postWidth: CONSTANTS.W.value / 160,
+  railWidth: CONSTANTS.W.value / 120,
+  railHeightFraction: 0.01,
+  licence:
+    'AL-SG-7 (pending the sitting): open gilt balustrade on the committed rail line; post module W/160 at L/188 centres; design under I/A, L observed',
+};
+
+export const CEILING_RIBS = {
+  slot: 5, // balcony-gilt — the cornice ring's slot; ring and ribs are one system
+  widthWidth: 1 / 40, // × W = 0.425 — the crown's depth as the rib's plan width
+  depth: 0.3, // the crown's height; the soffit lands on the crown/bed junction 19.70
+  plateClearance: 0.5, // the omission band around the EMITTED ornament plate, x and z
+  licence:
+    'AL-SG-8 (pending the sitting): the cornice crown section carried across the ceiling as the galleries’ coffer band and two long ribs, filtered 0.5 m clear of the emitted ornament plate; design under A/I, L observed',
+};
 export const CHANDELIER = {
   // Five fixtures (the licence's pre-authorized fallback): the eagle-sightline pin measured
   // chandelier-5 (bay 10) only 0.2347 m clear of the H0 sightline to the relief's top edge
@@ -1231,13 +1252,21 @@ export function buildLaw() {
     const deckY = FLOOR_Y + height * DESIGN.balconyHeight;
     const deckTop = deckY + height * DESIGN.balconyThickness;
     balconies.push(boxInstance(`balcony-${side}`, [X0, deckY, lowZ], [x1, deckTop, highZ], 4));
-    const railHalf = (W * DESIGN.railingThicknessWidth) / 2;
+    const railHalf = BALUSTRADE.railWidth / 2;
+    const railHeight = height * BALUSTRADE.railHeightFraction;
+    const railTop = deckTop + height * DESIGN.railingHeight;
     railings.push(
       boxInstance(
-        `balcony-rail-${side}`,
+        `balcony-baserail-${side}`,
         [X0, deckTop, innerZ - railHalf],
-        [x1, deckTop + height * DESIGN.railingHeight, innerZ + railHalf],
-        5,
+        [x1, deckTop + railHeight, innerZ + railHalf],
+        BALUSTRADE.slot,
+      ),
+      boxInstance(
+        `balcony-handrail-${side}`,
+        [X0, railTop - railHeight, innerZ - railHalf],
+        [x1, railTop, innerZ + railHalf],
+        BALUSTRADE.slot,
       ),
     );
   }
@@ -1289,6 +1318,62 @@ export function buildLaw() {
   classes.push(elementClass('balconies', 'I', balconies));
   classes.push(elementClass('balcony-rails', 'I', railings));
   {
+    const postPitch = L / BALUSTRADE.postsPerSide;
+    const postHalf = BALUSTRADE.postWidth / 2;
+    const deckTop = FLOOR_Y + height * (DESIGN.balconyHeight + DESIGN.balconyThickness);
+    const yBase1 = deckTop + height * BALUSTRADE.railHeightFraction;
+    const yHand0 = deckTop + height * DESIGN.railingHeight - height * BALUSTRADE.railHeightFraction;
+    const posts = [-1, 1]
+      .flatMap((side) => {
+        const innerZ = AXIS_Z + side * W * DESIGN.balconyInnerWidth;
+        return Array.from({ length: BALUSTRADE.postsPerSide }, (_, k) => {
+          const x = X0 + (k + 0.5) * postPitch;
+          return boxInstance(
+            `baluster-${side}-${k}`,
+            [x - postHalf, yBase1, innerZ - postHalf],
+            [x + postHalf, yHand0, innerZ + postHalf],
+            BALUSTRADE.slot,
+          );
+        });
+      })
+      .map((box) => ({
+        ...box,
+        faces: instancesOf(box.faces, { backfaceCull: 'eye-plane' }),
+      }));
+    classes.push(
+      elementClass('balusters', 'I', posts, {
+        licence: BALUSTRADE.licence,
+        formSource: 'DETAIL',
+        backfaceCull: 'eye-plane',
+        censusStatus: 'provisional',
+        lightmap: 'adopted',
+        lightmapHost: 'balcony-rails',
+        islandClass: 'adopted host cells (rg-f5 pattern); no atlas cells of their own',
+        caps: { drawnTriangles: 4000, draws: 0 },
+      }),
+    );
+  }
+  /*
+   * The ornament plate instance is constructed HERE, before the ceiling-ribs emit
+   * below: the ribs' omission filter keys on THIS emitted instance's xz rect (the
+   * design's no-constant rule), and the ceiling-ornament class pushes the same
+   * object further down. The metre constants are the ornament block's own.
+   */
+  const ornamentX0 = X0 + pitch / 4;
+  const ornamentX1 = x1 - pitch / 4;
+  const ornamentZ0 = z0 + W / 5;
+  const ornamentZ1 = z1 - W / 5;
+  const ceilingOrnamentPlate = plateInstance(
+    'ceiling-ornament',
+    [
+      [ornamentX0, CEILING_Y - inset, ornamentZ1],
+      [ornamentX0, CEILING_Y - inset, ornamentZ0],
+      [ornamentX1, CEILING_Y - inset, ornamentZ0],
+      [ornamentX1, CEILING_Y - inset, ornamentZ1],
+    ],
+    8,
+  );
+  {
     const dC = W * CORNICE.crown.depthWidth;
     const dB = W * CORNICE.bed.depthWidth;
     const yTop = CEILING_Y;
@@ -1325,6 +1410,136 @@ export function buildLaw() {
         backfaceCull: 'eye-plane',
         censusStatus: 'provisional',
         caps: { drawnTriangles: 400, draws: 0 },
+      }),
+    );
+  }
+
+  /*
+   * AL-SG-8 (115-ceiling-ribs-ruling): the crown's section carried across the
+   * ceiling. The original 35-candidate grid (2 long ribs + 11 bay lines × 3
+   * segments) filtered against the EMITTED ornament plate's xz rect — the hoisted
+   * plate instance above is the object the ceiling-ornament class pushes; no
+   * constant stands in for P. A candidate emits only if it stands >= 0.5 m clear
+   * of P in plan (at least one axis); a long rib not clear in z splits 0.5 m
+   * clear of P in x. The rungs' bay lines are the midpoints of CONSECUTIVE
+   * entries of the emitted stations array — never a re-derived uniform grid.
+   */
+  {
+    const rh = (W * CEILING_RIBS.widthWidth) / 2;
+    const dC = W * CORNICE.crown.depthWidth;
+    const yS = CEILING_Y - CEILING_RIBS.depth;
+    const yT = CEILING_Y;
+    if (Math.abs(yS - (CEILING_Y - height * CORNICE.crown.heightFraction)) > 1e-9)
+      refuse('ceiling-ribs: the soffit is not the crown/bed junction');
+    const xF0 = X0 + dC;
+    const xF1 = x1 - dC;
+    const zF0 = z0 + dC;
+    const zF1 = z1 - dC;
+    const zGs = AXIS_Z - W * DESIGN.balconyInnerWidth;
+    const zGn = AXIS_Z + W * DESIGN.balconyInnerWidth;
+    const pv = ceilingOrnamentPlate.vertices;
+    const P = {
+      x0: Math.min(...pv.map((v) => v[0])),
+      x1: Math.max(...pv.map((v) => v[0])),
+      z0: Math.min(...pv.map((v) => v[2])),
+      z1: Math.max(...pv.map((v) => v[2])),
+    };
+    // axisClear: the candidate's [a0, a1] stands >= plateClearance clear of P's
+    // [p0, p1] on this axis (no touch, no overlap within the band).
+    const axisClear = (a0, a1, p0, p1) =>
+      a1 < p0 - CEILING_RIBS.plateClearance + 1e-9 || a0 > p1 + CEILING_RIBS.plateClearance - 1e-9;
+    const candidates = [];
+    for (const [side, zG] of [
+      ['s', zGs],
+      ['n', zGn],
+    ]) {
+      const z0g = zG - rh;
+      const z1g = zG + rh;
+      if (axisClear(z0g, z1g, P.z0, P.z1)) {
+        candidates.push({ id: `rib-long-${side}`, min: [xF0, yS, z0g], max: [xF1, yT, z1g] });
+      } else {
+        // split 0.5 m clear of P in x; retain positive-length in-field pieces.
+        const gap0 = P.x0 - CEILING_RIBS.plateClearance;
+        const gap1 = P.x1 + CEILING_RIBS.plateClearance;
+        const westEnd = Math.min(gap0, xF1);
+        if (westEnd - xF0 > 1e-9)
+          candidates.push({
+            id: `rib-long-${side}-w`,
+            min: [xF0, yS, z0g],
+            max: [westEnd, yT, z1g],
+          });
+        const eastStart = Math.max(gap1, xF0);
+        if (xF1 - eastStart > 1e-9)
+          candidates.push({
+            id: `rib-long-${side}-e`,
+            min: [eastStart, yS, z0g],
+            max: [xF1, yT, z1g],
+          });
+      }
+    }
+    for (let k = 1; k < stations.length; k += 1) {
+      const bk = (stations[k - 1] + stations[k]) / 2;
+      const nn = String(k).padStart(2, '0');
+      const x0r = bk - rh;
+      const x1r = bk + rh;
+      for (const [name, za, zb] of [
+        ['s', zF0, zGs - rh],
+        ['nave', zGs + rh, zGn - rh],
+        ['n', zGn + rh, zF1],
+      ]) {
+        if (zb - za <= 1e-9) continue;
+        if (!(axisClear(za, zb, P.z0, P.z1) || axisClear(x0r, x1r, P.x0, P.x1))) continue;
+        candidates.push({ id: `rung-${name}-${nn}`, min: [x0r, yS, za], max: [x1r, yT, zb] });
+      }
+    }
+    // The FACES rule: drop the +y face (against the ceiling plane) and every face
+    // lying on a butt plane (the long ribs' ±x end-crown faces; the rungs' ±z
+    // faces at the crowns and the long ribs). The box face ids name their planes;
+    // each dropped face's plane identity is asserted below, so the id filter and
+    // the geometry cannot drift apart.
+    const dropSide = (faceId, instanceId) => {
+      const side = faceId.slice(faceId.lastIndexOf('/') + 1);
+      if (side === 'top') return true;
+      if (instanceId.startsWith('rib-long-')) return side === 'east' || side === 'west';
+      return side === 'north' || side === 'south';
+    };
+    const instances = candidates.map((cand) => {
+      const box = boxInstance(cand.id, cand.min, cand.max, CEILING_RIBS.slot);
+      const planeOf = (side) => {
+        if (side === 'top') return [1, yT];
+        if (side === 'bottom') return [1, yS];
+        if (side === 'west') return [0, cand.min[0]];
+        if (side === 'east') return [0, cand.max[0]];
+        if (side === 'south') return [2, cand.min[2]];
+        if (side === 'north') return [2, cand.max[2]];
+        return null;
+      };
+      for (const fc of box.faces) {
+        const side = fc.id.slice(fc.id.lastIndexOf('/') + 1);
+        const plane = planeOf(side);
+        if (!plane) refuse(`ceiling-ribs: ${fc.id} has no plane mapping`);
+        const [axis, val] = plane;
+        if (!fc.vertices.every((v) => Math.abs(v[axis] - val) <= 1e-9))
+          refuse(`ceiling-ribs: ${fc.id} does not lie on its ${side} plane`);
+      }
+      return {
+        ...box,
+        faces: instancesOf(
+          box.faces.filter((fc) => !dropSide(fc.id, cand.id)),
+          { backfaceCull: 'eye-plane' },
+        ),
+      };
+    });
+    classes.push(
+      elementClass('ceiling-ribs', 'L', instances, {
+        licence: CEILING_RIBS.licence,
+        formSource: 'design AL-SG-8 (crown section carried; L reading unconfirmed)',
+        backfaceCull: 'eye-plane',
+        censusStatus: 'provisional',
+        lightmap: 'adopted',
+        lightmapHost: 'ceiling',
+        islandClass: 'adopted host cells (rg-f5 pattern); no atlas cells of their own',
+        caps: { drawnTriangles: 288, draws: 0 },
       }),
     );
   }
@@ -1684,29 +1899,15 @@ export function buildLaw() {
   /*
    * One shared ornament layout, two palettes; no state symbols in this drawing.
    * Inset one quarter-bay at each end and one fifth-width at each side.
+   * The metre constants and the ceiling plate instance are constructed above the
+   * cornice block (the ceiling-ribs filter keys on the plate instance); the
+   * parquet plate below reuses the same consts.
    */
-  const ornamentX0 = X0 + pitch / 4;
-  const ornamentX1 = x1 - pitch / 4;
-  const ornamentZ0 = z0 + W / 5;
-  const ornamentZ1 = z1 - W / 5;
   classes.push(
-    elementClass(
-      'ceiling-ornament',
-      'D',
-      [
-        plateInstance(
-          'ceiling-ornament',
-          [
-            [ornamentX0, CEILING_Y - inset, ornamentZ1],
-            [ornamentX0, CEILING_Y - inset, ornamentZ0],
-            [ornamentX1, CEILING_Y - inset, ornamentZ0],
-            [ornamentX1, CEILING_Y - inset, ornamentZ1],
-          ],
-          8,
-        ),
-      ],
-      { drawing: 'shared-ornament', palette: 'gilt' },
-    ),
+    elementClass('ceiling-ornament', 'D', [ceilingOrnamentPlate], {
+      drawing: 'shared-ornament',
+      palette: 'gilt',
+    }),
   );
   classes.push(
     elementClass(

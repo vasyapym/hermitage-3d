@@ -141,6 +141,8 @@ async function stepManifest(tc) {
     if (summary.uvSpread.glbSha256 !== sha256(readFileSync(join(paths.out, 'st-george.glb'))))
       fail('manifest: uvSpread.glbSha256 != the published st-george.glb — a stale stage summary');
     uvSpread = summary.uvSpread;
+    const { assertFinalUvProof } = await import('./gltf/st-george-final-uv.mjs');
+    assertFinalUvProof(uvSpread.final, sha256(readFileSync(join(paths.out, 'st-george.glb'))));
   }
   const m = writeManifest(mod.ROOM, paths.out, tc, {
     ...(lm ? { lm } : {}),

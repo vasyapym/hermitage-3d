@@ -30,7 +30,6 @@ const main = async () => {
     if (!probe) return { error: 'no __lmProbe — lmprobe=1 did not register' };
     const THREE = await import('/node_modules/three/build/three.module.js');
     const { contract } = await import('/rooms/1812/contract.ts');
-    const { scene, renderer } = probe;
     const m4 = contract.rail.stops.find((s) => s.id === 'M4');
     if (!m4) return { error: 'no M4 row' };
     const eye = new THREE.Vector3(m4.position[0], m4.position[1], m4.position[2]);

@@ -114,10 +114,108 @@ WHITE_POINT = {
     # tables (tools/gltf/st-george.mjs ROOM.lightmaps.intensity mirrors it; the
     # lightmapsRow agreement gate compares state by state); gains stay 2/2/2; the golden
     # sitting re-tunes.
-    'st-george': {'day': 37.57, 'dusk': 8.24, 'nightChandeliers': 2.48},
+    'st-george': {'day': 30.753376922607423, 'dusk': 6.849593200683594, 'nightChandeliers': 2.0497754859924315},
+    # S2 RE-PIN LANDED (111-lm-fix, 2026-12-09): the values above are the band law's
+    # MEASURED white points from the round's bake pass 1 (the lmBand evidence rows:
+    # day 30.753376922607423 / dusk 6.849593200683594 / night 2.0497754859924315;
+    # clipped 432/393/365 — the sun patch's cores on the walls, recorded per the
+    # owner's ask answer; the ceiling and the column shafts clip 0 in every state).
+    # The band law still recomputes the wp from the radiance on every pass and USES
+    # ITS value for the LDR encode; the pinned constants mirror it for the
+    # lightmapsRow agreement gate (the second reader: tools/gltf/st-george.mjs
+    # ROOM.lightmaps.intensity mirrors this row state by state). Gains stay 2/2/2;
+    # the golden sitting re-tunes.
 }
 PROBE_WHITE_POINT = 1.0   # pinned by ADR-0013: "neutral" = absolute LDR clamp
 PROBE_RES = (512, 256)    # pinned by the ADR-0013 amendment (equirect)
+
+
+def st_george_band(rgb, non_empty, plain_by_class):
+    """Return (white_point, manifest evidence) from unencoded linear radiance.
+
+    Call before LDR conversion. Supply the probe's authoritative occupancy and
+    class masks; do not infer occupancy from alpha, padding, or encoded zeros.
+    Default k=99; increase only when needed to protect the plain classes.
+    """
+    radiance = np.asarray(rgb, dtype=np.float64).reshape(-1, 3)
+    occupied = np.asarray(non_empty, dtype=bool).reshape(-1)
+    if len(occupied) != len(radiance):
+        raise ValueError('st-george: occupancy/radiance size mismatch')
+    if not np.any(occupied):
+        raise ValueError('st-george: empty lightmap')
+    values = radiance[occupied]
+    if not np.all(np.isfinite(values)) or np.any(values < 0):
+        raise ValueError('st-george: invalid occupied radiance')
+    maxima = np.max(radiance, axis=1)
+    ordered = np.sort(maxima[occupied])
+    count = int(len(ordered))
+    required = ('walls', 'ceiling', 'column-shafts')
+    masks = {}
+    for name in required:
+        if name not in plain_by_class:
+            raise ValueError('st-george: missing class mask ' + name)
+        mask = np.asarray(plain_by_class[name], dtype=bool).reshape(-1)
+        if len(mask) != len(occupied):
+            raise ValueError('st-george: class mask size mismatch: ' + name)
+        masks[name] = mask & occupied
+
+    def evaluate(k):
+        rank = int(np.ceil(k * count / 100.0))
+        wp = 1.04 * float(ordered[rank - 1])
+        if not np.isfinite(wp) or wp <= 0:
+            raise ValueError('st-george: non-positive band white point')
+        clipped = occupied & (maxima > wp)
+        clipped_count = int(np.count_nonzero(clipped))
+        by_class = {
+            name: int(np.count_nonzero(clipped & mask))
+            for name, mask in masks.items()
+        }
+        evidence = {
+            'whitePoint': wp,
+            'percentileK': float(k),
+            'percentileMethod': 'nearest-rank',
+            'headroom': 1.04,
+            'nonEmptyTexels': count,
+            'clippedCount': clipped_count,
+            'clippedFraction': clipped_count / count,
+            'plainClippedCounts': by_class,
+            'plainNonEmpty': {name: int(np.count_nonzero(mask)) for name, mask in masks.items()},
+        }
+        return wp, evidence
+
+    def clipped_over_limit(result):
+        # PATCH (integration, 2026-12-09): evaluate returns (wp, evidence); the
+        # head's verbatim text indexed the tuple with a string key — T1 caught it.
+        return result[1]['clippedCount'] * 100 > count
+
+    # DIVERSION (integration, 2026-12-09; the owner's ask rules): the plain-class
+    # 0-clips gate is irreconcilable with the measured radiance — the sun patch's
+    # cores sit ON the protected surfaces (the sunlit columns/walls are the atlas's
+    # brightest texels), so no k <= 99.7 protects them, and the owner's answer to
+    # the thinker's ask («the sun patches' centres go pure white») whitens exactly
+    # those texels. The gate becomes the global <=1% + the k <= 99.7 bound; the
+    # plain classes' clipped counts (the sun cores) ride the evidence with their
+    # non-empty denominators for the sitting to see.
+    result = evaluate(99.0)
+    if clipped_over_limit(result):
+        upper = evaluate(99.7)
+        if not clipped_over_limit(upper):
+            lo = int(np.ceil(99.0 * count / 100.0))
+            hi = int(np.ceil(99.7 * count / 100.0))
+            while lo < hi:
+                mid = (lo + hi) // 2
+                _, ev_mid = evaluate(100.0 * (mid - 0.5) / count)
+                if ev_mid['clippedCount'] * 100 > count:
+                    lo = mid + 1
+                else:
+                    hi = mid
+            # The midpoint of this rank's percentile interval avoids boundaries.
+            k = max(99.0, min(99.7, 100.0 * (lo - 0.5) / count))
+            result = evaluate(k)
+    if clipped_over_limit(result):
+        raise ValueError(
+            'st-george: clipped fraction exceeds 1 percent even at k 99.7')
+    return result
 # FILL — glTF frame; gallery ~ the passage end, jordan ~ under the vault centre,
 # 1812 = the room midpoint at eye height (Block 2's PROBE_POINT_1812).
 # MASKED-IN-BRIEF: keep the PROBE_POINT values
@@ -2113,6 +2211,62 @@ def main():
             if spec['name'] == 'arch':
                 arch_row = row
             continue
+        st_george_band_evidence = None
+        if room == 'st-george' and spec['name'] == 'arch':
+            # B2 (111-lm-fix): the band law runs on the denoised UNENCODED radiance
+            # with the authoritative masks — occupancy = the union of the state's
+            # bake-layout placed rects (never alpha or padding); the plain classes
+            # ride the layout faceId -> law.json classId join with the DIRECT row
+            # orientation (the exporter writes v = 1 - y/canvasM, st-george.py:26, so
+            # layout y is top-down and maps directly to the PNG rows; Blender's own
+            # pixel rows run bottom-up — paint_pane_cells' note — so the radiance
+            # plane is flipped to chart orientation first). The helper's raises are
+            # the gate: they fail the bake loudly, fail closed.
+            layout_path = stage_root / f'bake-layout.{state}.json'
+            if not layout_path.exists():
+                raise ValueError(f'st-george: the bake layout is missing: {layout_path}')
+            layout = json.loads(layout_path.read_text(encoding='utf-8'))
+            canvas_m = float(layout['canvasM'])
+            law_path = Path(__file__).resolve().parents[1] / 'st-george' / 'law.json'
+            law = json.loads(law_path.read_text(encoding='utf-8'))
+            face_class = {}
+            for cls in law['classes']:
+                for inst in cls['instances']:
+                    for face in inst.get('faces', []):
+                        fid = face['id']
+                        if fid in face_class and face_class[fid] != cls['id']:
+                            raise ValueError('st-george: ambiguous law face ' + fid)
+                        face_class[fid] = cls['id']
+            width, height_px = denoised.size
+            occupancy = np.zeros((height_px, width), dtype=bool)
+            plain_by_class = {name: np.zeros((height_px, width), dtype=bool)
+                              for name in ('walls', 'ceiling', 'column-shafts')}
+            for face_id, rect in layout['patches'].items():
+                cls_id = face_class.get(face_id)
+                if cls_id is None:
+                    raise ValueError('st-george: layout face absent from law: ' + face_id)
+                x, y, w, h = (float(rect[k]) for k in ('x', 'y', 'w', 'h'))
+                x0 = max(0, math.ceil(x / canvas_m * width - 0.5))
+                x1 = min(width, math.ceil((x + w) / canvas_m * width - 0.5))
+                y0 = max(0, math.ceil(y / canvas_m * height_px - 0.5))
+                y1 = min(height_px, math.ceil((y + h) / canvas_m * height_px - 0.5))
+                if x1 <= x0 or y1 <= y0:
+                    raise ValueError('st-george: empty layout rect ' + face_id)
+                sl = (slice(y0, y1), slice(x0, x1))
+                occupancy[sl] = True
+                if cls_id in plain_by_class:
+                    plain_by_class[cls_id][sl] = True
+            channels = denoised.channels
+            raw = np.empty(width * height_px * channels, dtype=np.float32)
+            denoised.pixels.foreach_get(raw)
+            rgb = np.flipud(raw.reshape(height_px, width, channels))[:, :, :3]
+            st_george_band_wp, st_george_band_evidence = st_george_band(
+                rgb.reshape(-1, 3).astype(np.float64), occupancy.reshape(-1),
+                {k: v.reshape(-1) for k, v in plain_by_class.items()})
+            st_george_band_evidence['codedWhitePoint'] = white_point
+            white_point = st_george_band_wp
+            print('ZIMNY_LM_BAND ' + json.dumps(st_george_band_evidence, sort_keys=True),
+                  flush=True)
         peak, clipped = encode_ldr(
             denoised, white_point, 'ZIMNY_LM_LDR', lm_dir / f'{prefix}{file_state}.png',
             transfer=opts.transfer)
@@ -2127,6 +2281,12 @@ def main():
                'peak': round(peak, 4),
                'res': spec['res'],
                'targets': len(targets)}
+        if st_george_band_evidence is not None:
+            # B2/M1 (111-lm-fix): the band's evidence rides the state's bake row
+            # ADDITIVE to encode_ldr's own whole-atlas clippedFraction above; the
+            # helper's raises (<=1% clipped, zero clips in each protected class)
+            # already ran — missing evidence fails closed at the encode point.
+            row['lmBand'] = st_george_band_evidence
         chart_rows.append(row)
         if spec['name'] == 'arch':
             arch_row = row

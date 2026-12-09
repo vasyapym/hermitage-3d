@@ -190,6 +190,13 @@ describe('P6 — the manifest mirrors the contract', () => {
         stageSha256: string;
         glbSha256: string;
         meshes: Record<string, { triangles: number; collapsed: number }>;
+        final: {
+          triangles: number;
+          collapsed: number;
+          glbSha256: string;
+          meshes: Record<string, { triangles: number; collapsed: number }>;
+          perClass: Record<string, { triangles: number; collapsed: number }>;
+        };
       };
     };
     expect(manifest.budget).toEqual(georgeContract.budget);
@@ -208,7 +215,7 @@ describe('P6 — the manifest mirrors the contract', () => {
     }
     // the published geometry grew +106 with the combined AL-SG-5/6 chain (the law's own
     // 33,588 drawn pin; the manifest's measured evidence row re-pinned with it)
-    expect(manifest.uvSpread.triangles).toBe(33588);
+    expect(manifest.uvSpread.triangles).toBe(35368);
     expect(manifest.uvSpread.collapsed).toBe(0);
     expect(manifest.uvSpread.stageSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(Object.keys(manifest.uvSpread.meshes)).toHaveLength(17);
@@ -216,6 +223,17 @@ describe('P6 — the manifest mirrors the contract', () => {
     const glb = manifest.files.find((r) => r.kind === 'glb');
     expect(glb).toBeDefined();
     expect(manifest.uvSpread.glbSha256).toBe(glb?.sha256);
+    const final = manifest.uvSpread.final;
+    expect(final).toBeDefined();
+    expect(final.triangles).toBe(35368);
+    expect(final.collapsed).toBe(0);
+    expect(final.glbSha256).toBe(glb?.sha256);
+    expect(Object.keys(final.meshes)).toHaveLength(17);
+    expect(Object.values(final.meshes).every((r) => r.collapsed === 0)).toBe(true);
+    // AL-SG-7/8: the class census is 24 (the balusters + the ceiling-ribs).
+    expect(Object.keys(final.perClass)).toHaveLength(24);
+    expect(Object.values(final.perClass).every((r) => r.collapsed === 0)).toBe(true);
+    expect(Object.values(final.perClass).reduce((n, r) => n + r.triangles, 0)).toBe(35368);
   });
 });
 

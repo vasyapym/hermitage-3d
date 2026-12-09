@@ -551,13 +551,31 @@ def _pick_host(centroid, host_class):
     """The adopted face's host face id: the nearest host-class plane (ties keep law
     order). The chandeliers' faces land on the ceiling quad (<= 3.05 m under it), the
     glazing bars on their pane-side wall (<= 0.08 m off it); anything farther refuses
-    loud — a drifted host law must never adopt silently."""
+    loud — a drifted host law must never adopt silently.
+    AL-SG-7 (the balustrade fix): the nearest PLANE is not enough when the host
+    class carries faces of several orientations — the posts sit 0.07 m off the
+    base rail's vertical SOUTH face, whose 47x0.1 frame cannot contain their
+    projection, and the gutter clamp collapsed every post face to the patch edge
+    (564 point-collapsed UV1 triangles at the stage gate). The pick therefore
+    prefers, among the host faces within the distance bound, the face whose patch
+    frame CONTAINS the centroid's projection (the rail top / handrail bottom
+    directly above and below the post — the design's own rule); the nearest face
+    remains the fallback, and the distance bound still refuses loud."""
     best = None
+    best_contained = None
     for face_id, _vertices, _normal in HOST_FACES[host_class]:
         frame = ADOPT_FRAMES[face_id]
         distance = abs(_dot(_sub(centroid, frame['p0']), frame['normal']))
         if best is None or distance < best[0]:
             best = (distance, face_id)
+        feet = _adopt_feet((centroid,), face_id)[0]
+        du_contained = frame['du_min'] - 1e-9 <= feet[0] <= frame['du_min'] + frame['w_m'] + 1e-9
+        dv_contained = frame['dv_min'] - 1e-9 <= feet[1] <= frame['dv_min'] + frame['h_m'] + 1e-9
+        if du_contained and dv_contained:
+            if best_contained is None or distance < best_contained[0]:
+                best_contained = (distance, face_id)
+    if best_contained is not None and best_contained[0] <= ADOPT_HOST_MAX_M:
+        return best_contained[1]
     if best is None or best[0] > ADOPT_HOST_MAX_M:
         refuse('the adopted face at (%.3f, %.3f, %.3f) has no %s host within %.2f m'
                % (centroid[0], centroid[1], centroid[2], host_class, ADOPT_HOST_MAX_M))
@@ -589,8 +607,20 @@ def _adopt_uv(host_face_id, du, dv):
     u0, u1 = patch.x / CHART.canvas_m, (patch.x + frame['w_m']) / CHART.canvas_m
     v0 = 1.0 - (patch.y + frame['h_m']) / CHART.canvas_m
     v1 = 1.0 - patch.y / CHART.canvas_m
-    return (min(max(value[0], u0 + texel), u1 - texel),
-            min(max(value[1], v0 + texel), v1 - texel))
+    # The gutter law: 1 texel inside the host's mapped bbox. AL-SG-7 fix: a face
+    # whose mapped extent is thinner than TWO texels (the balustrade's 0.1417 m
+    # rails at the 148.6 m canvas = 0.95 texels) cannot hold a 1-texel margin
+    # from both ends — the bounds invert and every loop collapses to one edge
+    # (the 564-collapsed stage-gate refusal). patch.uv() already clamps its own
+    # (s, t) into the content area, so the values are inside [u0, u1] x [v0, v1]
+    # by construction: when either extent is sub-2-texel, clamp to the bare bbox
+    # (the island's own padding absorbs the bleed) and keep the 1-texel gutter
+    # for every face that can hold it.
+    if (u1 - u0) >= 2 * texel and (v1 - v0) >= 2 * texel:
+        return (min(max(value[0], u0 + texel), u1 - texel),
+                min(max(value[1], v0 + texel), v1 - texel))
+    return (min(max(value[0], u0), u1),
+            min(max(value[1], v0), v1))
 
 
 def _finish(obj, bm):

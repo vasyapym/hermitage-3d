@@ -5,61 +5,95 @@
       "blender": "Blender 4.2.23 LTS",
       "charts": [
         {
-          "clippedFraction": 0,
+          "clippedFraction": 0.0001,
           "emitters": 1,
-          "exrSha256": "447f2a40196afe59e828817b6623a3ce41995df57e3a1fa9eb975c12a0283e97",
+          "exrSha256": "ad6408f3958d192e220042126d2639907f861641bd0d52d93845b0a46e8e7550",
+          "lmBand": {
+            "clippedCount": 432,
+            "clippedFraction": 0.0002073399294948249,
+            "codedWhitePoint": 30.753376922607423,
+            "headroom": 1.04,
+            "nonEmptyTexels": 2083535,
+            "percentileK": 99,
+            "percentileMethod": "nearest-rank",
+            "plainClippedCounts": {
+              "ceiling": 0,
+              "column-shafts": 0,
+              "walls": 432
+            },
+            "plainNonEmpty": {
+              "ceiling": 151632,
+              "column-shafts": 535104,
+              "walls": 243432
+            },
+            "whitePoint": 30.753376922607423
+          },
           "name": "arch",
           "objects": 17,
           "pad": 2,
-          "peak": 36.1222,
+          "peak": 35.8497,
           "res": 2048,
           "targets": 17
         }
       ],
-      "clippedFraction": 0,
+      "clippedFraction": 0.0001,
       "command": "node tools/bake.mjs st-george day",
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": null,
       "margin": 2,
-      "peak": 36.1222,
+      "peak": 35.8497,
       "probe": null,
       "res": 2048,
       "samples": 128,
-      "seconds": 216.2,
+      "seconds": 303.2,
       "state": "day",
-      "whitePoint": 37.57,
-      "artifacts": [
-        {
-          "rel": "lm/day.ktx2",
-          "bytes": 49483,
-          "sha256": "86e4af1222be6c0b07900692ec876d18331c43f1cdda79537f32842ff2db17e9"
-        }
-      ]
+      "whitePoint": 30.753376922607423,
+      "artifacts": []
     },
     "dusk": {
       "blender": "Blender 4.2.23 LTS",
       "charts": [
         {
-          "clippedFraction": 0,
+          "clippedFraction": 0.0001,
           "emitters": 3,
-          "exrSha256": "0b3230c65eedbf85c4408cd0966b1d92f93dcf3c714c27678411225be08cbff4",
+          "exrSha256": "56e8f23c5e40e20f745bd2c488413262fa837d543801409fb7c5ebfbefbb098c",
+          "lmBand": {
+            "clippedCount": 393,
+            "clippedFraction": 0.00018862174141543098,
+            "codedWhitePoint": 6.849593200683594,
+            "headroom": 1.04,
+            "nonEmptyTexels": 2083535,
+            "percentileK": 99,
+            "percentileMethod": "nearest-rank",
+            "plainClippedCounts": {
+              "ceiling": 0,
+              "column-shafts": 0,
+              "walls": 393
+            },
+            "plainNonEmpty": {
+              "ceiling": 151632,
+              "column-shafts": 535104,
+              "walls": 243432
+            },
+            "whitePoint": 6.849593200683594
+          },
           "name": "arch",
           "objects": 15,
           "pad": 2,
-          "peak": 7.9149,
+          "peak": 8.0196,
           "res": 2048,
           "targets": 15
         }
       ],
-      "clippedFraction": 0,
+      "clippedFraction": 0.0001,
       "command": "node tools/bake.mjs st-george dusk",
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": false,
       "margin": 2,
-      "peak": 7.9149,
+      "peak": 8.0196,
       "probe": {
-        "clippedFraction": 0.0038,
-        "peak": 1.2959,
+        "clippedFraction": 0.0039,
+        "peak": 1.2979,
         "point": [
           114.5,
           11.65,
@@ -74,19 +108,14 @@
       },
       "res": 2048,
       "samples": 128,
-      "seconds": 279.5,
+      "seconds": 436.3,
       "state": "dusk",
-      "whitePoint": 8.24,
+      "whitePoint": 6.849593200683594,
       "artifacts": [
         {
-          "rel": "lm/dusk.ktx2",
-          "bytes": 48447,
-          "sha256": "4e011340ac54152c725815ee9fc1a59c0646e5aee302d477d8728353fdbe8f8b"
-        },
-        {
           "rel": "probe/dusk.ktx2",
-          "bytes": 7667,
-          "sha256": "747df3aeb996db0701690847d7b4820126fbe8f6909763e3997ab969b0cb1f9f"
+          "bytes": 7760,
+          "sha256": "e2d76d8e22fbd8a1a89c6420bdf3ffa7b2ef6c9451ee543c4aa2d4fa4eabd750"
         }
       ]
     },
@@ -94,36 +123,50 @@
       "blender": "Blender 4.2.23 LTS",
       "charts": [
         {
-          "clippedFraction": 0,
+          "clippedFraction": 0.0001,
           "emitters": 3,
-          "exrSha256": "4095c9c185f7fb362031b62c90945238fc9f6b2b4a8a158449a76197f5b2dd13",
+          "exrSha256": "aa8c5f3358e698d747689b867a488fb6497102867437c2f461b4787abe5e92a1",
+          "lmBand": {
+            "clippedCount": 365,
+            "clippedFraction": 0.00017518304228150716,
+            "codedWhitePoint": 2.0497754859924315,
+            "headroom": 1.04,
+            "nonEmptyTexels": 2083535,
+            "percentileK": 99,
+            "percentileMethod": "nearest-rank",
+            "plainClippedCounts": {
+              "ceiling": 0,
+              "column-shafts": 0,
+              "walls": 365
+            },
+            "plainNonEmpty": {
+              "ceiling": 151632,
+              "column-shafts": 535104,
+              "walls": 243432
+            },
+            "whitePoint": 2.0497754859924315
+          },
           "name": "arch",
           "objects": 15,
           "pad": 2,
-          "peak": 2.3763,
+          "peak": 2.4152,
           "res": 2048,
           "targets": 15
         }
       ],
-      "clippedFraction": 0,
+      "clippedFraction": 0.0001,
       "command": "node tools/bake.mjs st-george nightChandeliers",
       "denoiser": "OPENIMAGEDENOISE",
       "duskFixtures": null,
       "margin": 2,
-      "peak": 2.3763,
+      "peak": 2.4152,
       "probe": null,
       "res": 2048,
       "samples": 128,
-      "seconds": 253.7,
+      "seconds": 383.9,
       "state": "nightChandeliers",
-      "whitePoint": 2.48,
-      "artifacts": [
-        {
-          "rel": "lm/night.ktx2",
-          "bytes": 71287,
-          "sha256": "a186251bfa511720598603207f1f8a32aee5cd76031023d726d359f5d9756191"
-        }
-      ]
+      "whitePoint": 2.0497754859924315,
+      "artifacts": []
     }
   }
 }

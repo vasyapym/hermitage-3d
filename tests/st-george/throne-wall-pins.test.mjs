@@ -92,7 +92,8 @@ describe('throne wall AL-SG-6', () => {
         bakeOnlyFaces: k ? 9 : 46,
       });
     });
-    expect(census.totals.triangles).toBe(33588);
+    // AL-SG-7/8 (2026-12-09, the measured emit): the drawn total 33,588 -> 35,368.
+    expect(census.totals.triangles).toBe(35368);
     expect(census.totals.draws).toBe(17);
   });
   it('keeps all new boxes disjoint from the throne envelopes and protected rays', () => {
