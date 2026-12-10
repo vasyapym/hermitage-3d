@@ -307,14 +307,16 @@ describe('st-george manifest — the dais-standards round gates (item 11)', () =
       ]);
       // and the measured bytes at this rebuild: the eagle slot re-encoded from the
       // sg-fierce heads redraw (2026-12-09: 1,105,680 -> 1,120,442 at the same
-      // UASTC tuple — the raster's re-raster at the same dimensions); the
+      // UASTC tuple — the raster's re-raster at the same dimensions) and again
+      // from the sg-beak heads (the 2026-12-10 sitting-accepted redraw:
+      // 1,120,442 -> 1,127,753 at the same tuple); the
       // ornament/relief are the same drawings re-encoded on this machine (±0.01 %
       // of the committed d2b8ddf rows — the toolchain version is pinned 4.4.2 on
       // both machines). The sg-room-improve round's atlas repaint moved three rows
       // (the merge's landed manifest; the re-encode class) — re-pinned from disk:
       // ornament-gilt +7, ornament-parquet +148, relief −36.
       const texBytes = (name: string) => tex.find((f) => f.path === `tex/${name}.ktx2`)?.bytes;
-      expect(texBytes('eagle-plate')).toBe(1_120_442);
+      expect(texBytes('eagle-plate')).toBe(1_127_753);
       expect(texBytes('ornament-gilt')).toBe(215_817);
       expect(texBytes('ornament-parquet')).toBe(217_086);
       expect(texBytes('relief')).toBe(71_201);

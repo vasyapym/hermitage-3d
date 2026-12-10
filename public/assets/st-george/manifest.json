@@ -33,8 +33,8 @@
     },
     {
       "path": "tex/eagle-plate.ktx2",
-      "bytes": 1120442,
-      "sha256": "374693aa38d14f3d40ff73c07a7d3453807833142862e30ab98586a00e07ee18",
+      "bytes": 1127753,
+      "sha256": "bec7f9f097af8a1efc72ab107abbf8c979e9f6d951a80eb5d5d3e28002fe033a",
       "kind": "ktx2"
     },
     {
@@ -267,7 +267,7 @@
     },
     "triangles": 35368,
     "collapsed": 0,
-    "stageSha256": "aafac9171b4e27fe1d2bed01aa72e0200e8cfbc4953aa43268a1c12776424f2b",
+    "stageSha256": "0512729b10ad00df0f5370fba1dce7de916b04e77e259a0bee3924f440db90c1",
     "glbSha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d",
     "final": {
       "triangles": 35368,

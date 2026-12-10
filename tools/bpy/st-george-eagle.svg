@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1000">
-<title>St George's Hall eagle plate: the imperial double-headed eagle, chased gilt on crimson velvet - ten fanned primaries under three covert rows per wing, scalloped, tapered necks with hackle edges running into closed, deeply hooked heads, one crown drawn once and placed as three crowns at two sizes, the lance shield in the Order chain, sceptre viewer-left and orb viewer-right (face 1.4167 x 0.8333 m; x = +z viewer-right, y down)</title>
+<title>St George's Hall eagle plate: the imperial double-headed eagle, chased gilt on crimson velvet - ten fanned primaries under three covert rows per wing, scalloped, tapered necks with hackle edges running into open-beaked, hooked, tongued heads, one crown drawn once and placed as three crowns at two sizes, the lance shield in the Order chain, sceptre viewer-left and orb viewer-right (face 1.4167 x 0.8333 m; x = +z viewer-right, y down)</title>
 <defs>
 <radialGradient id="gg" cx="850" cy="520" r="980" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8E1C2E"/><stop offset="0.6" stop-color="#701226"/><stop offset="1" stop-color="#520A18"/></radialGradient>
 <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D98B"/><stop offset="0.5" stop-color="#D9B35A"/><stop offset="1" stop-color="#9C7628"/></linearGradient>
@@ -14,7 +14,7 @@
 <g id="c2"><path fill="#F3D98B" stroke="#5A3E12" stroke-width="9" stroke-linejoin="round" d="M0 0C-30 -20 -38 -96 -26 -128C-18 -152 18 -152 26 -128C38 -96 30 -20 0 0Z"/><path fill="none" stroke="#9C7628" stroke-width="6" d="M0 -30V-126"/></g>
 <!-- one talon, hooked from the origin to (32 54) -->
 <path id="cl" fill="#9C7628" stroke="#5A3E12" stroke-width="5" stroke-linejoin="round" d="M0 0C14 -10 32 -4 40 12C46 26 42 44 32 54C36 38 30 24 18 18C10 14 2 8 0 0Z"/>
-<!-- the imperial crown, base centre at the origin, 206 tall: dome, two hoops, the crimson mitre slit, pearl band, jewels, orb and cross; lines sized for the 0.5 and 0.72 uses (nothing under 9, so nothing under 4.5 at the small size) -->
+<!-- the imperial crown, base centre at the origin, 206 tall: dome, two hoops, the crimson mitre slit, pearl band, jewels, orb and cross; lines sized for the 0.45 and 0.72 uses (nothing under 9, so nothing under 4 at the small size) -->
 <g id="cr" stroke="#5A3E12" stroke-width="10" stroke-linejoin="round"><path fill="#D9B35A" d="M-74 -36C-66 -112 -30 -150 0 -150C30 -150 66 -112 74 -36Z"/><path fill="none" stroke="#9C7628" stroke-width="12" d="M-54 -42C-44 -94 -22 -128 0 -140M54 -42C44 -94 22 -128 0 -140"/><path fill="none" stroke="#6E1020" stroke-width="12" d="M0 -50V-134"/><path fill="#F3D98B" d="M-80 0L-84 -40Q0 -58 84 -40L80 0Z"/><path fill="none" stroke="#9C7628" stroke-width="9" d="M-70 -12Q0 -28 70 -12"/><g fill="#6E1020" stroke="none"><circle cx="-48" cy="-22" r="8"/><circle cy="-28" r="10"/><circle cx="48" cy="-22" r="8"/></g><g fill="#F3D98B" stroke="none"><circle cx="-66" cy="-44" r="7"/><circle cx="-44" cy="-48" r="7"/><circle cx="-22" cy="-51" r="7"/><circle cy="-52" r="7"/><circle cx="22" cy="-51" r="7"/><circle cx="44" cy="-48" r="7"/><circle cx="66" cy="-44" r="7"/></g><circle cy="-162" r="14" fill="#F3D98B"/><path fill="none" stroke-width="16" stroke-linecap="round" d="M0 -176V-200M-13 -188H13"/><path fill="none" stroke="#F3D98B" stroke-width="9" stroke-linecap="round" d="M0 -176V-200M-13 -188H13"/></g>
 <!-- the viewer-right wing about the hidden pivot (950 560): primaries 16 to 124 degrees with scaled lengths, the lowest drawn first so each upper quill lies over the next; greater coverts at r 215, median at r 125, lesser at r 30 on the body edge -->
 <g id="wg">
@@ -23,52 +23,21 @@
 <use href="#c" transform="translate(950 560) rotate(130) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(117) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(104) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(91) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(78) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(65) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(52) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(39) translate(0 -125) scale(0.8)"/><use href="#c" transform="translate(950 560) rotate(26) translate(0 -125) scale(0.8)"/>
 <use href="#c2" transform="translate(950 560) rotate(130) translate(0 -30) scale(0.8)"/><use href="#c2" transform="translate(950 560) rotate(110) translate(0 -30) scale(0.8)"/><use href="#c2" transform="translate(950 560) rotate(90) translate(0 -30) scale(0.8)"/><use href="#c2" transform="translate(950 560) rotate(70) translate(0 -30) scale(0.8)"/><use href="#c2" transform="translate(950 560) rotate(50) translate(0 -30) scale(0.8)"/><use href="#c2" transform="translate(950 560) rotate(30) translate(0 -30) scale(0.8)"/>
 </g>
-<!-- the viewer-right neck and head: the layer order is the gilt fill, the tone shades, the gape wedge, the 8-u form line over the shades, the brow and eye, the highlights, then the scallops and the crown; the root lies inside the body, which is drawn over it -->
-<g id="hd"><use href="#hs" fill="url(#gh)" stroke="none"/><path fill="#9C7628" stroke="none" d="M1072 272 L1124 282 L1155 274 L1152 296 C1148 310 1139 326 1134 334 C1131 326 1127 310 1126 298 C1108 295 1088 290 1070 286 Z"/><path fill="#9C7628" stroke="none" d="M1070 286 C1086 296 1102 310 1116 320 C1106 328 1088 328 1074 322 C1058 323 1042 317 1030 314 C1040 302 1056 292 1070 286 Z"/><path fill="#5A3E12" stroke="none" d="M1070 286 C1088 290 1108 295 1126 298 C1127 310 1131 326 1134 334 L1116 320 C1102 310 1086 296 1070 286 Z"/><use href="#hs" fill="none" stroke="#5A3E12" stroke-width="8" stroke-linejoin="round"/><path fill="none" stroke="#5A3E12" stroke-width="8" stroke-linecap="round" d="M1020 204 L1081 220"/><path fill="#5A3E12" stroke="none" d="M1034 212 L1070 221 C1062 231 1046 236 1038 230 C1033 226 1032 216 1034 212 Z"/><path fill="none" stroke="#F3D98B" stroke-width="7" stroke-linecap="round" d="M1098 238 C1114 240 1130 250 1142 264"/><path fill="none" stroke="#F3D98B" stroke-width="8" stroke-linecap="round" d="M906 324 L944 268"/><g transform="translate(907.564 324.323) rotate(29.207)"><path fill="none" stroke="#5A3E12" stroke-width="5" d="M0 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0"/></g><g transform="translate(920.317 301.511) rotate(29.207)"><path fill="none" stroke="#5A3E12" stroke-width="5" d="M0 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0"/></g><use href="#cr" transform="translate(1004 184) scale(0.5)"/></g>
+<!-- the viewer-right neck and head: the layer order is the gilt fill, the 8-u form line (it closes the gape tip to tip, hook tip to lower tip, on a shallow concave arc), the filled dark gape (its upper edge the tomium running into the hook's inside, its lower edge the dropped jaw's top; nothing shows through), the gilt tongue rising off the jaw inside the gape, the brow and eye, the highlights, then the scallops and the crown; the root lies inside the body, which is drawn over it -->
+<g id="hd"><use href="#hs" fill="url(#gh)" stroke="none"/><use href="#hs" fill="none" stroke="#5A3E12" stroke-width="8" stroke-linejoin="round"/><path fill="#5A3E12" stroke="none" d="M1028 281C1044 273 1064 267 1084 267C1097 267 1107 278 1116 291C1106 289 1093 291 1086 301Z"/><path fill="#F3D98B" stroke="none" d="M1042 287C1054 280 1073 278 1094 278C1088 285 1071 290 1054 292Z"/><path fill="none" stroke="#5A3E12" stroke-width="8" stroke-linecap="round" d="M1004 210L1049 221"/><circle cx="1030" cy="226" r="10" fill="#5A3E12"/><path fill="none" stroke="#F3D98B" stroke-width="6" stroke-linecap="round" d="M1064 240C1078 240 1092 248 1102 258"/><path fill="none" stroke="#F3D98B" stroke-width="8" stroke-linecap="round" d="M906 324 L944 268"/><g transform="translate(907.564 324.323) rotate(29.207)"><path fill="none" stroke="#5A3E12" stroke-width="5" d="M0 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0"/></g><g transform="translate(920.317 301.511) rotate(29.207)"><path fill="none" stroke="#5A3E12" stroke-width="5" d="M0 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0a11 11 0 0 0 22 0"/></g><use href="#cr" transform="translate(986 203) scale(0.45)"/></g>
 <!-- the viewer-right leg: scaled tarsus, the feathered thigh over it (filled, outlined only on its exposed arc from the body edge at (952 644) clockwise round to (902 712); the thigh/body join carries no line, by the one-outline law; the thigh sits clear of the Order links), the pad, three fore talons and one hind talon about (1020 790) -->
 <g id="lg"><path fill="none" stroke="#5A3E12" stroke-width="34" stroke-linecap="round" d="M950 700L1018 786"/><path fill="none" stroke="#D9B35A" stroke-width="24" stroke-linecap="round" d="M950 700L1018 786"/><path fill="none" stroke="#5A3E12" stroke-width="5" d="M960 722l16-12M972 738l16-12M984 754l16-12M996 770l16-12"/><ellipse cx="946" cy="688" rx="52" ry="44" fill="url(#gb)"/><path fill="none" stroke="#5A3E12" stroke-width="8" stroke-linecap="round" d="M952 644A52 44 0 1 1 902 712"/><path fill="none" stroke="#5A3E12" stroke-width="5" d="M906 682a15 15 0 0 0 30 0a15 15 0 0 0 30 0a15 15 0 0 0 30 0M916 710a15 15 0 0 0 30 0a15 15 0 0 0 30 0"/><path fill="none" stroke="#F3D98B" stroke-width="7" stroke-linecap="round" d="M908 670A42 36 0 0 1 938 650"/><circle cx="1020" cy="790" r="18" fill="#D9B35A" stroke="#5A3E12" stroke-width="5"/><use href="#cl" transform="translate(1020 790) rotate(125)"/><use href="#cl" transform="translate(1020 790) rotate(65)"/><use href="#cl" transform="translate(1020 790) rotate(25)"/><use href="#cl" transform="translate(1020 790) rotate(-15)"/></g>
 
-<linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="168" x2="0" y2="236" spreadMethod="pad">
-  <stop offset="0" stop-color="#F3D98B"/>
-  <stop offset="1" stop-color="#D9B35A"/>
+<linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="252" spreadMethod="pad">
+ <stop offset="0" stop-color="#F3D98B"/>
+ <stop offset="1" stop-color="#D9B35A"/>
 </linearGradient>
 
-<path id="hs" d="M948 258
-C948.785714 250.666667 937.666667 235 938 224
-C938.333333 213 939 201.333333 950 192
-C961 182.666667 986.333333 169.333333 1004 168
-C1021.666667 166.666667 1043.666667 177.333333 1056 184
-C1068 190 1080 198 1084 204
-C1084 210 1082 217 1081 222
-C1090 224 1114.666667 225 1126 232
-C1137.333333 239 1156 252.333333 1156 262
-C1156 274 1155 288 1152 296
-C1148 310 1139 326 1134 334
-C1131 326 1127 310 1126 298
-C1108 295 1088 290 1070 286
-C1086 296 1102 310 1116 320
-C1106 328 1088 328 1074 322
-C1058 323 1042 317 1030 314
-C1020 310 1011 302.5 1002 310
-C996 315 994.333333 326.666667 990 336
-C985.666667 345.333333 980.666667 355.333333 976 366
-C971.333333 376.666667 966.333333 389.333333 962 400
-C957.666667 410.666667 952 423.333333 950 430
-C948 436.666667 963.333333 438.333333 950 440
-C936.666667 441.666667 883 446.666667 870 440
-C857 433.333333 869.666667 419 872 400
-C874.333333 381 882.833333 338 884 326
-C885.166667 314 876.6875 331 879 328
-C881.3125 325 893.375 312 897.875 308
-C902.375 304 903.916667 307.333333 906 304
-C908.083333 300.666667 907.041667 293.333333 910.375 288
-C913.708333 282.666667 922.181548 275.333333 926 272
-C929.818452 268.666667 929.619047 270.333333 933.285714 268
-C936.952381 265.666667 947.214286 265.333333 948 258Z"/>
+<path id="hs" d="M948 258C947 249 942 240 942 229C942 208 966 191 992 191C1012 191 1034 199 1048 209C1051 213 1051 221 1049 226C1063 225 1078 227 1090 233C1104 240 1120 251 1120 266C1120 275 1119 284 1116 291C1106 289 1093 291 1086 301C1076 305 1058 305 1042 300C1030 296 1014 300 1002 310C996 315 994.333333 326.666667 990 336C985.666667 345.333333 980.666667 355.333333 976 366C971.333333 376.666667 966.333333 389.333333 962 400C957.666667 410.666667 952 423.333333 950 430C948 436.666667 963.333333 438.333333 950 440C936.666667 441.666667 883 446.666667 870 440C857 433.333333 869.666667 419 872 400C874.333333 381 882.833333 338 884 326C885.166667 314 876.6875 331 879 328C881.3125 325 893.375 312 897.875 308C902.375 304 903.916667 307.333333 906 304C908.083333 300.666667 907.041667 293.333333 910.375 288C913.708333 282.666667 922.181548 275.333333 926 272C929.818452 268.666667 929.619047 270.333333 933.285714 268C936.952381 265.666667 947.214286 265.333333 948 258Z"/>
 
 <mask id="nb" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1700" height="1000" style="mask-type:luminance">
-  <rect x="0" y="0" width="1700" height="1000" fill="#000000"/>
-  <path fill="none" stroke="#FFFFFF" stroke-width="10" d="M850 322C936 322 980 410 976 528C972 644 922 716 850 744C778 716 728 644 724 528C720 410 764 322 850 322Z"/>
+ <rect x="0" y="0" width="1700" height="1000" fill="#000000"/>
+ <path fill="none" stroke="#FFFFFF" stroke-width="10" d="M850 322C936 322 980 410 976 528C972 644 922 716 850 744C778 716 728 644 724 528C720 410 764 322 850 322Z"/>
 </mask>
 
 </defs>
