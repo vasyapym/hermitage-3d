@@ -375,6 +375,7 @@ MATERIAL_ROWS = (
     ('balcony-gilt', (0.800, 0.600, 0.260), 0.50, 0.50, None, 0.0),
     ('parquet', (0.300, 0.190, 0.100), 0.60, 0.0, None, 0.0),
     ('ceiling', (0.800, 0.800, 0.780), 0.50, 0.0, None, 0.0),
+    # the bake's albedo. The display balance lives in tools/gltf/st-george.mjs balanceOverhead(); do not cool this row.
     ('ornament-gilt', (0.550, 0.410, 0.150), 0.45, 0.15, None, 0.0),
     ('ornament-parquet', (0.300, 0.190, 0.100), 0.60, 0.0, None, 0.0),
     ('throne-stone', (0.620, 0.610, 0.580), 0.60, 0.0, None, 0.0),
@@ -387,6 +388,18 @@ MATERIAL_ROWS = (
     ('chandelier-gilt', (0.900, 0.700, 0.320), 0.35, 0.70, None, 0.0),
     ('chandelier-flame', (0.950, 0.900, 0.780), 0.50, 0.0, (1.000, 0.760, 0.420), 1.0),
 )
+
+# 129 — the floor's varnish (AL-SG row pending the sitting). Route B (C0/T2: these rows feed the
+# bake's Principled BSDF, so a glossier row would re-tint the bake's bounce, unasked): the rows KEEP
+# the bake's 0.60, and the display's 0.22 varnish lives in tools/gltf/st-george.mjs varnishFloor(),
+# beside balanceOverhead() (the ceiling row's idiom). The stored LM was baked with these rows at 0.60
+# and is not re-baked. The colour stays the bake's input — no edit without a re-bake (the 126 law).
+# One varnish: both rows agree.
+FLOOR_VARNISH_ROUGHNESS = 0.60 # the bake's value; the display's 0.22 is the exporter's varnishFloor()
+floor_rows = [r for r in MATERIAL_ROWS if r[0] in ('parquet', 'ornament-parquet')]
+assert len(floor_rows) == 2, 'floor rows: expected parquet + ornament-parquet'
+assert all(r[2] == FLOOR_VARNISH_ROUGHNESS and r[3] == 0.0 for r in floor_rows), 'the floor is one varnish, metallic 0'
+assert all(tuple(r[1]) == (0.300, 0.190, 0.100) for r in floor_rows), 'the floor colour is the bake input — no edit without a re-bake'
 
 
 # The record's step-4 plates: the ornament slots reference the rastered plates

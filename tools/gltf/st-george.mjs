@@ -25,6 +25,7 @@ import {
   sha256,
   writeGlb,
 } from '../common.mjs';
+import { assertPlateBinding, bindPlatesByMaterial } from './plate-law.mjs';
 import { gateUvSpread } from './st-george-uv.mjs';
 
 export const ROOM = {
@@ -159,16 +160,72 @@ function compress(stage, raw) {
   return stageFile(5);
 }
 
+// The overhead display balance (license row, pending): the ceiling plane cooled against the baked warm bounce.
+// st-george.py keeps the bake's albedo (0.800, 0.800, 0.780); a changed row refuses here: re-derive, never stack.
+const CEILING_AUTHORED = [0.8, 0.8, 0.78];
+const CEILING_BALANCED = [0.536, 0.74, 1.0];
+function balanceOverhead(json) {
+  const pbr = (json.materials ?? []).find((m) => m.name === 'ceiling')?.pbrMetallicRoughness;
+  const f = pbr?.baseColorFactor;
+  if (!f || pbr.baseColorTexture || CEILING_AUTHORED.some((v, i) => Math.abs(f[i] - v) > 0.005)) {
+    fail(
+      'ceiling: expected the authored factor ' +
+        CEILING_AUTHORED.join(', ') +
+        ' and no image, got ' +
+        JSON.stringify(f),
+    );
+  }
+  pbr.baseColorFactor = [...CEILING_BALANCED, f[3] ?? 1];
+}
+
+// The floor's varnish (129, AL-SG row pending the sitting): both parquet slots ride ONE display gloss
+// against the hold's PMREM env. Route B: the bpy rows feed the bake's Principled BSDF, so they keep the
+// bake's 0.60 (st-george.py's FLOOR_VARNISH_ROUGHNESS) and the display balance lives HERE — the ceiling
+// row's balanceOverhead idiom. The stored LM was baked with the rows at 0.60 and is not re-baked.
+// A balance for the eye, not a claim about the real lacquer.
+// The sitting's dial, both rows together: 0.30 softer, 0.40 a glow, 0.16 sharper.
+const FLOOR_VARNISH = 0.22;
+const FLOOR_VARNISH_SLOTS = ['parquet', 'ornament-parquet'];
+function varnishFloor(json) {
+  const floors = FLOOR_VARNISH_SLOTS.map((name) =>
+    (json.materials ?? []).find((m) => m.name === name),
+  );
+  if (floors.some((m) => !m)) {
+    fail(
+      'floor varnish: expected the materials ' +
+        FLOOR_VARNISH_SLOTS.join(' + ') +
+        ', got ' +
+        JSON.stringify((json.materials ?? []).map((m) => m.name)),
+    );
+  }
+  const pbrs = floors.map((m) => {
+    if (m.pbrMetallicRoughness === undefined) m.pbrMetallicRoughness = {};
+    return m.pbrMetallicRoughness;
+  });
+  // The bpy guard's twin: one varnish — the two floor materials equal, metallic 0.
+  const rough = pbrs[0].roughnessFactor ?? 1;
+  if (
+    pbrs.some((p) => (p.roughnessFactor ?? 1) !== rough) ||
+    pbrs.some((p) => (p.metallicFactor ?? 1) !== 0)
+  ) {
+    fail(
+      'floor varnish: the two floor materials must be one varnish (equal roughness, metallic 0), got ' +
+        JSON.stringify(pbrs),
+    );
+  }
+  for (const pbr of pbrs) pbr.roughnessFactor = FLOOR_VARNISH;
+}
+
 function rewriteImages(json, textures) {
   const images = json.images ?? [];
   if (images.length !== textures.length) {
     fail(`expected ${textures.length} images, got ${images.length}`);
   }
-  json.images = images.map((image, i) => {
-    const name =
-      textures.find((t) => image.name === t || (image.uri ?? '').includes(t)) ?? textures[i];
-    return { uri: `tex/${name}.ktx2`, mimeType: 'image/ktx2' };
-  });
+  const slotOfImage = bindPlatesByMaterial(json, textures, fail);
+  json.images = images.map((_, i) => ({
+    uri: `tex/${slotOfImage.get(i)}.ktx2`,
+    mimeType: 'image/ktx2',
+  }));
   for (const texture of json.textures ?? []) {
     if (texture.source === undefined) fail('texture without source');
     texture.extensions = { ...texture.extensions, KHR_texture_basisu: { source: texture.source } };
@@ -271,6 +328,9 @@ export async function optimise({ roomId, stage, out }) {
   if (textures.length > 0) rewriteImages(json, textures);
   gateConventions(json);
   const { byName, draws } = gateGeometry(json, summary);
+  balanceOverhead(json);
+  varnishFloor(json);
+  assertPlateBinding(json, fail);
   const bin2 = repackBin(json, bin);
   const glb = writeGlb(json, bin2);
   // B1: inspect the exact final repack, including both raw quantized UV sets.

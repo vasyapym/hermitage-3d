@@ -194,6 +194,72 @@ function patchedChunk(): string {
   return patchedChunkCache;
 }
 
+// Walls receiver (head 128): the wall-marble slot rebuilds its light from the SAME stored texels: a 4x4 box mean
+// at 2-texel pitch, interpolated, every read clamped to the face's own cells. Receiver remedy; stored defect open.
+export interface WallReceiver {
+  material: string; // the slot's material name
+  cells: Float32Array; // 4 x (lo.u, lo.v, hi.u, hi.v): own-cell bounds snapped to texel centres
+  texel: number; // 1 / chart size
+  minShare: number; // a state under this share of the blend takes one tap
+  tauAbs: number;
+  tauRel: number; // edge stop, stored linear units
+}
+const WALL_CACHE_KEY = `${CACHE_KEY}+wall9`;
+let wallReceiver: WallReceiver | null = null;
+let wallChunkCache: string | null = null;
+// Set just before a room's mount, cleared (null) just after: the mount captures it per material.
+export function setWallReceiver(spec: WallReceiver | null): void {
+  wallReceiver = spec;
+}
+// lmWallK: x texel, y minShare, z tauAbs, w tauRel. Taps sit on texel corners: each is an exact 2x2 mean.
+const WALL_DECLS = `${[
+  'uniform vec4 lmWallRect[ 4 ];',
+  'uniform vec4 lmWallK;',
+  '#define LMW_TAP( qx, qy, kw ) dv = textureLod( t, vec2( qx, qy ), 0.0 ).rgb - c; ad = abs( dv ); acc += dv * ( ( kw ) * clamp( 2.0 - max( ad.r, max( ad.g, ad.b ) ) * itau, 0.0, 1.0 ) );',
+  'vec3 lmWallTap( sampler2D t, vec2 p, vec4 rc ) {',
+  ' vec3 c = textureLod( t, p, 0.0 ).rgb;',
+  ' float itau = 1.0 / ( lmWallK.z + lmWallK.w * max( c.r, max( c.g, c.b ) ) );',
+  ' vec2 x = p / lmWallK.x;',
+  ' vec2 e = 2.0 * floor( 0.5 * x );',
+  ' vec2 k2 = 0.25 * ( x - e ); vec2 k0 = 0.5 - k2;',
+  ' vec2 q0 = clamp( ( e - 1.0 ) * lmWallK.x, rc.xy, rc.zw );',
+  ' vec2 q1 = clamp( ( e + 1.0 ) * lmWallK.x, rc.xy, rc.zw );',
+  ' vec2 q2 = clamp( ( e + 3.0 ) * lmWallK.x, rc.xy, rc.zw );',
+  ' vec3 acc = vec3( 0.0 ); vec3 dv; vec3 ad;',
+  ' LMW_TAP( q0.x, q0.y, k0.x * k0.y ) LMW_TAP( q1.x, q0.y, 0.5 * k0.y ) LMW_TAP( q2.x, q0.y, k2.x * k0.y )',
+  ' LMW_TAP( q0.x, q1.y, 0.5 * k0.x ) LMW_TAP( q1.x, q1.y, 0.25 ) LMW_TAP( q2.x, q1.y, 0.5 * k2.x )',
+  ' LMW_TAP( q0.x, q2.y, k0.x * k2.y ) LMW_TAP( q1.x, q2.y, 0.5 * k2.y ) LMW_TAP( q2.x, q2.y, k2.x * k2.y )',
+  ' return c + acc;',
+  '}',
+].join('\n')}\n`;
+const WALL_BLOCK = [
+  'vec4 lmwRc = vec4( 0.0, 0.0, 1.0, 1.0 ); float lmwHit = 0.0;',
+  'for ( int lmwI = 0; lmwI < 4; lmwI ++ ) {',
+  ' vec4 lmwR = lmWallRect[ lmwI ];',
+  ' vec2 lmwIn = step( lmwR.xy - 1.5 * lmWallK.x, vLightMapUv ) * step( vLightMapUv, lmwR.zw + 1.5 * lmWallK.x );',
+  ' lmwRc = mix( lmwRc, lmwR, lmwIn.x * lmwIn.y );',
+  ' lmwHit = max( lmwHit, lmwIn.x * lmwIn.y );',
+  '}',
+  'vec2 lmwUv = clamp( vLightMapUv, lmwRc.xy, lmwRc.zw );',
+  'vec4 lightMapTexel = vec4( 0.0, 0.0, 0.0, 1.0 );',
+  'vec4 lmTexelB = vec4( 0.0, 0.0, 0.0, 1.0 );',
+  'if ( lmwHit > 0.5 && lightMapIntensity > lmWallK.y * lmScale ) lightMapTexel.rgb = lmWallTap( lightMap, lmwUv, lmwRc );',
+  'else lightMapTexel.rgb = textureLod( lightMap, lmwUv, 0.0 ).rgb;',
+  'if ( lmwHit > 0.5 && lmScale > lmWallK.y * lightMapIntensity ) lmTexelB.rgb = lmWallTap( lmB, lmwUv, lmwRc );',
+  'else lmTexelB.rgb = textureLod( lmB, lmwUv, 0.0 ).rgb;',
+  'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity + lmTexelB.rgb * lmScale;',
+  'irradiance += lightMapIrradiance;',
+].join('\n');
+function patchedWallChunk(): string {
+  if (wallChunkCache !== null) return wallChunkCache;
+  patchedChunk(); // throws if three's stock block no longer matches
+  wallChunkCache = (THREE.ShaderChunk.lights_fragment_maps as string).replace(
+    STOCK_BLOCK,
+    WALL_BLOCK,
+  );
+  return wallChunkCache;
+}
+
 function blackTexel(): THREE.Texture {
   if (fallbackTexel === null) {
     fallbackTexel = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -456,8 +522,13 @@ export function applyChartedTechnique(
     };
   } else {
     // Technique A: state A on the stock slot; the patch adds the B fetch from the chart's lmB.
+    // The walls slot gets its own chunk and cache key: one extra program, every other program untouched.
     const chunk = patchedChunk();
+    let wallBound = 0;
     for (const [material, binding] of ofMaterial) {
+      const wall =
+        wallReceiver !== null && material.name === wallReceiver.material ? wallReceiver : null;
+      if (wall !== null) wallBound += 1;
       material.lightMap = blackTexel(); // bound for real on the first applyWeights frame
       material.lightMapIntensity = 0;
       material.onBeforeCompile = (shader) => {
@@ -466,10 +537,25 @@ export function applyChartedTechnique(
         }
         shader.uniforms.lmB = binding.lmB;
         shader.uniforms.lmScale = shared.lmScale;
-        shader.fragmentShader = UNIFORM_DECLS + shader.fragmentShader.replace(INCLUDE_LINE, chunk);
+        if (wall === null) {
+          shader.fragmentShader =
+            UNIFORM_DECLS + shader.fragmentShader.replace(INCLUDE_LINE, chunk);
+          return;
+        }
+        shader.uniforms.lmWallRect = { value: wall.cells };
+        shader.uniforms.lmWallK = {
+          value: new THREE.Vector4(wall.texel, wall.minShare, wall.tauAbs, wall.tauRel),
+        };
+        shader.fragmentShader =
+          UNIFORM_DECLS +
+          WALL_DECLS +
+          shader.fragmentShader.replace(INCLUDE_LINE, patchedWallChunk());
       };
-      material.customProgramCacheKey = () => CACHE_KEY;
+      material.customProgramCacheKey = () => (wall === null ? CACHE_KEY : WALL_CACHE_KEY);
       material.needsUpdate = true;
+    }
+    if (wallReceiver !== null && wallBound !== 1) {
+      throw new Error(`blend-gl: wall receiver bound ${wallBound} materials, expected 1`);
     }
     handle = {
       setStates(a, b) {

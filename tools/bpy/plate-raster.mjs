@@ -36,7 +36,9 @@ const SIZE = 2048;
 // The two palettes: the step-4 creative round's exact hexes (the vault's round-3
 // harvest, ornament-palettes.txt) — one drawing read twice. The rationale lines are
 // that round's own:
-//   p1 field ground: warm ivory beside the plafond's #E0DCD2 / light oak; the largest
+//   p1 field ground: the balanced ivory (display balance k 0.75, see st-george.mjs
+//      balanceOverhead) beside the balanced plane #c1dfff (sRGB 193,223,255 — the
+//      plafond's old neighbour was #E0DCD2); the largest
 //      area, kept light so the p2 lines read at grazing angle.
 //   p2 the one dark (fillets, fret strip, frames, mouldings, hearts): patinated bronze
 //      / ebonised walnut; the value anchor both plates are read from.
@@ -50,12 +52,12 @@ const SIZE = 2048;
 //      coffers read as panels behind the p2 moulding.
 const PALETTES = {
   gilt: {
-    p1: '#e6e0d3',
-    p2: '#5a4733',
-    p3: '#a98444',
-    p4: '#cdac6b',
-    p5: '#4e5a66',
-    p6: '#d9cbab',
+    p1: '#c0d8eb',
+    p2: '#4b4539',
+    p3: '#8d804c',
+    p4: '#aca677',
+    p5: '#415772',
+    p6: '#b6c4bf',
   },
   parquet: {
     p1: '#c4a77c',

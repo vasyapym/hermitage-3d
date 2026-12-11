@@ -316,11 +316,21 @@ describe('st-george manifest — the dais-standards round gates (item 11)', () =
       // of the committed d2b8ddf rows — the toolchain version is pinned 4.4.2 on
       // both machines). The sg-room-improve round's atlas repaint moved three rows
       // (the merge's landed manifest; the re-encode class) — re-pinned from disk:
-      // ornament-gilt +7, ornament-parquet +148, relief −36.
+      // ornament-gilt +7, ornament-parquet +148, relief −36. Head 126 (2026-12-11):
+      // the balanced gilt palette re-raster (display balance k 0.75, the same drawing)
+      // re-encoded ornament-gilt 215,817 -> 208,953 at the same 2048² UASTC tuple
+      // (the eagle/parquet/relief rows byte-held through the same encode run).
+      // Head 127 (2026-12-11): the accepted ceiling-ornament redraw (white-first, the
+      // key-fret border, the ribs' 47/12 pitch) re-rastered BOTH ornament plates from
+      // the same committed command (plate-raster.mjs ×2 palettes, the ×2 sha gate)
+      // and re-encoded ornament-gilt 208,953 -> 141,361 and ornament-parquet
+      // 217,086 -> 143,413 at the same 2048² tuples (the eagle/relief rows
+      // byte-held through the same encode run; the glb byte-held — the binding
+      // law lives in it and no stage input that could move it changed).
       const texBytes = (name: string) => tex.find((f) => f.path === `tex/${name}.ktx2`)?.bytes;
       expect(texBytes('eagle-plate')).toBe(1_126_716);
-      expect(texBytes('ornament-gilt')).toBe(215_817);
-      expect(texBytes('ornament-parquet')).toBe(217_086);
+      expect(texBytes('ornament-gilt')).toBe(141_361);
+      expect(texBytes('ornament-parquet')).toBe(143_413);
       expect(texBytes('relief')).toBe(71_201);
       // the payload increase over the pre-change d2b8ddf artifact stays <= 100000 B:
       const payload = manifest.files.reduce((t, f) => t + f.bytes, 0);

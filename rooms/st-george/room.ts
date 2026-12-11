@@ -10,7 +10,9 @@
  * never mounted twice. The ledger (§8.3 layer 1) registers payload bytes in load and releases
  * the whole scope in unmount.
  */
-import { applyTechnique, disposeTechnique } from '../../src/assets/blend-gl';
+
+import type { Object3D } from 'three';
+import { applyTechnique, disposeTechnique, setWallReceiver } from '../../src/assets/blend-gl';
 import { releaseOwnedEnvironment } from '../../src/assets/environment-slot';
 import { LIGHT_STATES } from '../../src/content/lightmap-look';
 import { stateOfPath } from '../../src/world/blend';
@@ -25,6 +27,7 @@ import type {
   StateId,
 } from '../../src/world/registry';
 import { contract } from './contract';
+import { wallReceiverFor } from './wall-receiver';
 
 let payload: RoomPayload | null = null;
 let whitePoint: LightmapIntensity | null = null;
@@ -53,15 +56,25 @@ export const room: RoomModule = {
     const env = await ctx.assets.mountEnvironment(contract.id, payload);
     ctx.scene.setEnvironment(env); // §5/ADR-0013: the probe is mounted once, inside the hold
     envHandle = env; // R24-ux: the identity this mount owns (environment-slot.ts)
-    applyTechnique(
-      ctx.lmMode,
-      contract.id,
-      object,
-      await stateTextures(ctx),
-      whitePoint,
-      ctx.renderer,
-      ctx.ledger,
-    );
+    // Walls receiver (head 128): the spec is set just before the mount and cleared just after —
+    // the mount captures it per material (root = the loaded st-george scene object this file hands in).
+    const wallSpec = wallReceiverFor(object as unknown as Object3D);
+    if (wallSpec === null)
+      console.warn('st-george: wall receiver not mounted; the wall keeps the stock light');
+    setWallReceiver(wallSpec);
+    try {
+      applyTechnique(
+        ctx.lmMode,
+        contract.id,
+        object,
+        await stateTextures(ctx),
+        whitePoint,
+        ctx.renderer,
+        ctx.ledger,
+      );
+    } finally {
+      setWallReceiver(null); // the spec never leaks into another room
+    }
     ctx.scene.add(object);
   },
   unmount(ctx) {

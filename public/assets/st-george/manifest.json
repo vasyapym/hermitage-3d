@@ -27,8 +27,8 @@
     },
     {
       "path": "st-george.glb",
-      "bytes": 314364,
-      "sha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d",
+      "bytes": 314292,
+      "sha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d",
       "kind": "glb"
     },
     {
@@ -39,14 +39,14 @@
     },
     {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 215817,
-      "sha256": "ccb5e8c7e487cfca4b3363e8f606365148d019ca906f2e597811f87db69d9aaa",
+      "bytes": 141361,
+      "sha256": "f80d9c88663d552c3ff1854ec77b1bfab3084e2fdabe1b2380791a7269032cb0",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 217086,
-      "sha256": "c97c79d7ea620f247f73e3cc41cbd8d8c0efc277ad7b2b9b3ce924fedeaba8c8",
+      "bytes": 143413,
+      "sha256": "31dc4ec4f3ade79165eff57f39ae676f163eeca8f94e3e83e51cf271f865859f",
       "kind": "ktx2"
     },
     {
@@ -268,7 +268,7 @@
     "triangles": 35368,
     "collapsed": 0,
     "stageSha256": "dd790accb46dd49e3bd262010d7076558a913205e94db12a08499133f91aa98a",
-    "glbSha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d",
+    "glbSha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d",
     "final": {
       "triangles": 35368,
       "collapsed": 0,
@@ -525,7 +525,7 @@
           "texcoord1Collapsed": 0
         }
       },
-      "glbSha256": "a00c7a44d0dc2803b50ef2fbb29a5cfeb7001264f0cf0513fb90b18b5d32f88d"
+      "glbSha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d"
     }
   }
 }
