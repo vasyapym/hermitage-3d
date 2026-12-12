@@ -60,7 +60,9 @@ export const COLUMN_BEARING = {
   // a roll recessed behind a projecting lip is invisible; the overhang is what reads. It also
   // stays shallow on purpose: a deeper overhang throws the high-sun shadow boundary onto the
   // sunlit fascia (dithered steps), while this one lands every boundary on the down-facing
-  // soffit ring and roll underside — faces that take no direct sun at any hour
+  // soffit ring and roll underside — faces that read dark from the walk (the «no direct sun
+  // at any hour» claim is withdrawn: a 6.6° low sun does graze a turned-under face that
+  // leans out; the shade stays, the sunlessness law does not)
   rollCrownY: 0.09, // the crown's height above the roll's bed
 } as const;
 
@@ -118,14 +120,14 @@ export const COLUMN_FESTOON = {
   frontProudM: 0.1, // the belly's front plane (2.95 + 0.1 = 3.05)
   underRiseM: 0.03, // the underside's rise from back to front — the dark turn under
   leaves: 5, // broad overlapping planes per face, turning toward the binding (the shoulder)
-  leafSpreadM: 2.0, // their in-plane half-spread (the outermost clears the shoulder's face)
+  leafSpreadM: 1.35, // their in-plane half-spread (the outermost clears the shoulder's face)
   leafWidthM: 0.7,
   leafHeightM: 0.16,
-  leafClearanceM: 0.03, // the leaf bottoms ride clear of the lower outline (it carries the sag)
+  leafClearanceM: 0.075, // the leaf bottoms ride clear of the lower outline (it carries the sag)
   leafTurnDeg: 10, // yaw graded toward the arris — the planes turn toward the binding
   leafTiltDeg: 10, // every second leaf tilts down: a value step on the patina, no bright dots
-  leafOffsetM: 0.02, // the leaf planes ride proud of the swag's front plane (3.05 → 3.07)
-  leafOffsetStepM: 0.03, // alternating depth — the overlap that gathers them
+  leafOffsetM: 0.04, // the leaf planes ride proud of the swag's front plane (3.05 → 3.09)
+  leafOffsetStepM: 0.015, // alternating depth — the overlap that gathers them
   shoulderM: 0.53, // the plain corner shoulder's plan size (2.535–3.065 on both axes)
   shoulderBottomY: 7.6, // it lands inside the return course's corner stone, above the floor
   shoulderTopY: 8.0, // it rises 0.03 over the ledge — the single shared return at each corner
@@ -201,12 +203,14 @@ export const COLUMN_FENCE = { sideM: 16.5, heightM: 1.5 } as const;
  * no beams, no new light: the night gain rides the vertex-colour ALPHA (the throat's
  * established per-vertex idiom) under ONE material-local shader hook, and ONE strength
  * serves the whole square. The curve is a local wash, not a foot-to-summit ramp: a dark
- * contact at the bronze seat (the shaft's onset row carries gain 0), the broadest return a
+ * contact at the granite seat (the roll and the shaft's onset — the shaft's onset row
+ * carries gain 0), the broadest return a
  * little above it (the peak station — the ONE added profile row, inside the shaft's
  * cylindrical lower third so its radius is exactly the base radius and the daylight read is
  * unchanged), then a progressive softening through stations the shaft already owns (the
  * falloff's slope drops at each), exactly 0 from the end station up. The bronze stays gain 0 —
- * the seat keeps its dark metal read.
+ * the seat is granite and keeps its dark stone read; the bronze is the reliefs, the
+ * capital, the drum and the festoon.
  */
 export const COLUMN_UPLIGHT = {
   /** The one strength for the square: emissiveIntensity = wNight · strength. */
@@ -263,7 +267,7 @@ export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
   return out;
 }
 
-/** The exact built count, part by part (the builder asserts it; the test pins 1,362). */
+/** The exact built count, part by part (the builder asserts it; the test pins 1,410). */
 export const COLUMN_PART_TRIANGLES = {
   plinth: COLUMN_PLINTH.steps * 12,
   pedestal: 12, // the body box — the bearing recut moved its top edge to the relief band's top

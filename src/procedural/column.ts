@@ -40,7 +40,7 @@ export type ColumnBuild = Readonly<{
 }>;
 
 /** The third slot, when present, is the part's night-gain law (vertex y → the alpha); every
- * part without one is unlit (alpha 0 — the bronze seat keeps its dark contact). */
+ * part without one is unlit (alpha 0 — the granite seat keeps its dark contact). */
 type Part = readonly [THREE.BufferGeometry, Rgb, ((y: number) => number)?];
 
 type Side = readonly [readonly [number, number], readonly [number, number]];
@@ -118,6 +118,12 @@ function sweepSquareBands(section: ReadonlyArray<readonly [number, number]>): TH
   return geometry;
 }
 
+/** The festoon's back contour (the lower outline's spine): 7.90 at the ends (|s| = spanHalf,
+ * under the shoulders), dropping to 7.66 at mid-span — the drop sits at the CENTRE and the
+ * contour rises into the corner shoulders, as the world law's own comment states. */
+const festoonBackY = (f: typeof COLUMN_FESTOON, s: number): number =>
+  f.endY - f.sagM * (1 - (s / f.spanHalfM) ** 2);
+
 /**
  * The oak festoon (the foot-of-column round, head 2): a shallow bronze swag hanging from the
  * lip's top edge on each pedestal face, both ends disappearing under the plain corner
@@ -131,14 +137,14 @@ function festoonBands(fest: typeof COLUMN_FESTOON, lipFace: number): THREE.Buffe
   const normal: number[] = [];
   const swagBack = lipFace + fest.backStandoffM;
   const swagFront = lipFace + fest.frontProudM;
-  const swagY = (s: number): number => fest.endY - fest.sagM * (s / fest.spanHalfM) ** 2;
   type V3 = [number, number, number];
   const rowAt = (j: number): [V3, V3, V3] => {
     const s = -fest.spanHalfM + (2 * fest.spanHalfM * j) / fest.stations;
-    const y = swagY(s);
+    const y = festoonBackY(fest, s);
     return [
       [s, y, swagBack], // the back-bottom edge (against the fascia)
-      [s, y + fest.underRiseM, swagFront], // the front-bottom edge — the lower outline
+      [s, y + fest.underRiseM, swagFront], // the front-bottom edge — the lower outline; the
+      // ONE place underRiseM is added: the back edge keeps festoonBackY
       [s, fest.topY, swagFront], // the front-top edge, flush under the lip's edge
     ];
   };
@@ -153,7 +159,9 @@ function festoonBands(fest: typeof COLUMN_FESTOON, lipFace: number): THREE.Buffe
     0,
     -(fest.frontProudM - fest.backStandoffM) / underLen,
     fest.underRiseM / underLen,
-  ]; // ⊥ the section, down-out: the gathered underside takes no direct sun at any hour
+  ]; // ⊥ the section, down-out: the gathered underside reads dark from the below-eye walk —
+  // the shade stays, but the «no direct sun at any hour» claim is withdrawn: the common
+  // normal (0, −0.919, 0.394) dots +0.29 with a face-on 6.6° low sun
   for (let k = 0; k < fest.stations; k++) {
     const a = rowAt(k);
     const c = rowAt(k + 1);
@@ -181,8 +189,7 @@ function festoonLeaf(
   leaf.rotateY((s / fest.spanHalfM) * fest.leafTurnDeg * (Math.PI / 180));
   leaf.translate(
     s,
-    fest.endY -
-      fest.sagM * (s / fest.spanHalfM) ** 2 + // the lower contour at the leaf's station
+    festoonBackY(fest, s) + // the corrected lower contour at the leaf's station
       fest.leafClearanceM +
       fest.leafHeightM / 2,
     lipFace + fest.frontProudM + fest.leafOffsetM + (index % 2) * fest.leafOffsetStepM,
@@ -263,7 +270,8 @@ export function buildColumn(): ColumnBuild {
   // edge closes on the return course's top edge, the fascia's head on the cap head below).
   // No intermediate tilted lit band: at a 6.6° sun every such band self-acnes in the shadow
   // map — the turn-under work lives on the down-facing bands and the roll's underside, which
-  // take no direct sun at any hour.
+  // read dark from the walk (the «no direct sun at any hour» claim is withdrawn — a 6.6° low
+  // sun does graze a turned-under face that leans out; the shade, not a sunlessness law).
   parts.push([
     sweepSquareBands([
       [pw / 2 - b.returnInsetM, lipBottomY],

@@ -154,6 +154,117 @@ describe('1 · the sourced chain', () => {
   });
 });
 
+describe('1b · the festoon hang, recorrected (the oak correction: the drop at mid-span)', () => {
+  const build = buildColumn();
+  const pos = build.mesh.geometry.getAttribute('position');
+
+  // The built south face (side 0 — no quarter rotation), read straight off the merged
+  // geometry: the lower back edge at z 2.98, the lower front edge at z 3.05. Only the south
+  // face's festoon can carry these (x, z) pairs — the other three faces' quarter rotations
+  // map them elsewhere.
+  const builtLowerY = (x: number, z: number): number => {
+    const ys: number[] = [];
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getX(i) - x) < 1e-4 && Math.abs(pos.getZ(i) - z) < 1e-4) {
+        ys.push(pos.getY(i));
+      }
+    }
+    expect(ys.length).toBeGreaterThan(0);
+    return Math.min(...ys); // the lower edge — the front-top row rides the same (x, z)
+  };
+
+  it('hangs the parabola the design wanted: 7.90 at the ends, 7.66 at mid-span', () => {
+    // The three stations x −2.70 / 0 / +2.70, within 0.00001 m — the inversion the review
+    // caught (the drop sitting at the ends) cannot pass these pins: they see WHICH station
+    // is lowest, not just that something clears the floor.
+    expect(builtLowerY(-2.7, 2.98)).toBeCloseTo(7.9, 5); // the back edge: the ends up
+    expect(builtLowerY(0, 2.98)).toBeCloseTo(7.66, 5); // …the drop sits at mid-span
+    expect(builtLowerY(2.7, 2.98)).toBeCloseTo(7.9, 5);
+    expect(builtLowerY(-2.7, 3.05)).toBeCloseTo(7.93, 5); // the lower outline = back + rise
+    expect(builtLowerY(0, 3.05)).toBeCloseTo(7.69, 5);
+    expect(builtLowerY(2.7, 3.05)).toBeCloseTo(7.93, 5);
+  });
+
+  it('refits the five leaves: every transformed corner ahead of the front, under the lip, over the outline', () => {
+    const f = COLUMN_FESTOON;
+    const lipFace = COLUMN_PEDESTAL.widthM / 2 + COLUMN_BEARING.lipProjectionM; // 2.95
+    const front = lipFace + f.frontProudM; // the swag's front curtain (3.05)
+    // The piecewise-linear lower outline (the front-bottom row across the 9 stations).
+    const frontBottomAt = (x: number): number => {
+      const step = (2 * f.spanHalfM) / f.stations;
+      const j = Math.min(f.stations - 1, Math.max(0, Math.floor((x + f.spanHalfM) / step)));
+      const s0 = -f.spanHalfM + step * j;
+      const y = (s: number) => f.endY - f.sagM * (1 - (s / f.spanHalfM) ** 2) + f.underRiseM;
+      return y(s0) + ((y(s0 + step) - y(s0)) * (x - s0)) / step;
+    };
+    // The law's five transformed quads — the same tilt → yaw → translate order festoonLeaf
+    // applies, re-derived from the constants so the pins stay the law, not the code path.
+    const quads: Array<Array<[number, number, number]>> = [];
+    for (let k = 0; k < f.leaves; k++) {
+      const s = -f.leafSpreadM + (2 * f.leafSpreadM * k) / (f.leaves - 1);
+      const backY = f.endY - f.sagM * (1 - (s / f.spanHalfM) ** 2);
+      const tx = k % 2 === 1 ? f.leafTiltDeg * RAD : 0; // the value step on the odd stations
+      const ty = (s / f.spanHalfM) * f.leafTurnDeg * RAD; // the yaw toward the binding
+      const z0 = lipFace + f.frontProudM + f.leafOffsetM + (k % 2) * f.leafOffsetStepM;
+      const hx = f.leafWidthM / 2;
+      const hy = f.leafHeightM / 2;
+      const corner = (lx: number, ly: number): [number, number, number] => {
+        const y1 = ly * Math.cos(tx); // rotateX about the leaf's centre (the plane at z 0)
+        const z1 = ly * Math.sin(tx);
+        return [
+          s + lx * Math.cos(ty) + z1 * Math.sin(ty), // then rotateY about the leaf's centre
+          backY + f.leafClearanceM + hy + y1,
+          z0 - lx * Math.sin(ty) + z1 * Math.cos(ty),
+        ];
+      };
+      quads.push([corner(-hx, -hy), corner(hx, -hy), corner(hx, hy), corner(-hx, hy)]);
+    }
+    // The built south-face leaf vertices (proud of the 3.05 curtain; the bands, the
+    // shoulders and the other three faces never enter this window).
+    const built: Array<[number, number, number]> = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      if (z > front + 0.004 && z < front + 0.2 && Math.abs(x) < f.leafSpreadM + 0.4) {
+        built.push([x, y, z]);
+      }
+    }
+    expect(built).toHaveLength(f.leaves * 6); // five leaf planes, two triangles each
+    const matched: Array<Array<[number, number, number]>> = [];
+    for (const quad of quads) {
+      const found: Array<[number, number, number]> = [];
+      for (const [ex, ey, ez] of quad) {
+        let best: [number, number, number] | undefined;
+        let bestD = Infinity;
+        for (const b of built) {
+          const d = Math.hypot(b[0] - ex, b[1] - ey, b[2] - ez);
+          if (d < bestD) {
+            bestD = d;
+            best = b;
+          }
+        }
+        expect(bestD).toBeLessThan(1e-5); // the built quad IS the law's transformed corners
+        found.push(best as [number, number, number]);
+      }
+      matched.push(found);
+      for (const [x, y, z] of found) {
+        expect(z).toBeGreaterThan(front); // strictly ahead of the front curtain
+        expect(y).toBeLessThan(f.topY); // below the lip's top edge (7.965)
+        expect(y).toBeGreaterThan(frontBottomAt(x)); // above the lower outline at its own x
+      }
+    }
+    // Adjacent x extents overlap — the leaves gather instead of stringing apart.
+    for (let k = 0; k + 1 < f.leaves; k++) {
+      const a = matched[k] as Array<[number, number, number]>;
+      const b = matched[k + 1] as Array<[number, number, number]>;
+      const lo = Math.max(Math.min(...a.map((c) => c[0])), Math.min(...b.map((c) => c[0])));
+      const hi = Math.min(Math.max(...a.map((c) => c[0])), Math.max(...b.map((c) => c[0])));
+      expect(hi - lo).toBeGreaterThan(0); // the shared x extent exists
+    }
+  });
+});
+
 describe('2 · one draw, one material, the exact count', () => {
   const build = buildColumn();
 
@@ -202,7 +313,7 @@ describe('2b · the granite uplight (the foot-of-column round, head 3)', () => {
       const y = pos.getY(i);
       expect(a).toBeCloseTo(columnNightGainAt(y), 6); // the alpha IS the law (Float32 exact)
       if (a > 0) {
-        expect(y).toBeGreaterThan(u.baseY); // the dark contact at the bronze seat
+        expect(y).toBeGreaterThan(u.baseY); // the dark contact at the granite seat
         expect(y).toBeLessThan(u.endY); // the wash is out above the end station
       }
       peak = Math.max(peak, a);
