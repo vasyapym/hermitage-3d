@@ -32,7 +32,17 @@ import type { RoomId } from '../world/registry';
 // the M3 integration ruling: the kit itself does NOT register — the resident never unmounts,
 // and a resident row would break the ledger-returns-to-boot law the smoke pins (0 at square).
 export type LedgerScope = RoomId | 'engine' | 'square';
-export type LedgerKind = 'glb' | 'ktx2' | 'texture' | 'material' | 'geometry' | 'renderTarget';
+/** The ledger's row kinds. 'plate' = head 133's optional wall-plate image bytes (the FILE
+ * bytes, registered in load, released with the scope; the uploaded texture's VRAM row stays
+ * 'texture' and lives on the plate/<state> label). */
+export type LedgerKind =
+  | 'glb'
+  | 'ktx2'
+  | 'plate'
+  | 'texture'
+  | 'material'
+  | 'geometry'
+  | 'renderTarget';
 export type LedgerRow = Readonly<{
   scope: LedgerScope;
   kind: LedgerKind;

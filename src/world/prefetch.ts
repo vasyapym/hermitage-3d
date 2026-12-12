@@ -68,10 +68,12 @@ export function noteManifest(
     if (row.kind === 'glb') {
       if (glbPath !== null) throw new Error(`noteManifest: ${roomId} has two glb rows`);
       glbPath = row.path;
-    } else {
+    } else if (row.kind !== 'plate') {
+      // Head 132: the optional plate rows are neither byte units nor decode units — the
+      // optional fetchPlateSet lane owns them, and no image is ever a KTX2 unit.
       if (files.has(row.path)) throw new Error(`noteManifest: ${roomId} repeats row ${row.path}`);
       files.set(row.path, 'pending');
-      if (isLightmapRow(row.path)) decodes.set(row.path, 'pending');
+      if (row.kind === 'ktx2' && isLightmapRow(row.path)) decodes.set(row.path, 'pending');
     }
   }
   if (glbPath === null) throw new Error(`noteManifest: ${roomId} has no glb row`);

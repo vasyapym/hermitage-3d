@@ -36,6 +36,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type { PrefetchUnit } from '../world/prefetch';
 import type {
   RoomAssetService,
+  RoomFileRow,
   RoomId,
   RoomLedger,
   RoomManifest,
@@ -58,6 +59,8 @@ export interface Loaders extends RoomAssetService {
 type RoomCache = {
   glb: ArrayBuffer | null;
   ktx2: Map<string, ArrayBuffer>;
+  /** Head 132: the optional wall-plate image bytes, keyed `sha256:path` (content-addressed). */
+  plates: Map<string, ArrayBuffer>;
   decoded: Map<string, RoomObject>;
 };
 
@@ -104,7 +107,12 @@ export function createLoaders(
   const cacheOf = (roomId: string): RoomCache => {
     const existing = cache.get(roomId);
     if (existing !== undefined) return existing;
-    const fresh: RoomCache = { glb: null, ktx2: new Map(), decoded: new Map() };
+    const fresh: RoomCache = {
+      glb: null,
+      ktx2: new Map(),
+      plates: new Map(),
+      decoded: new Map(),
+    };
     cache.set(roomId, fresh);
     return fresh;
   };
@@ -163,11 +171,13 @@ export function createLoaders(
     });
   };
   /** A cached row counts only when its size still matches the manifest — a mismatch re-fetches. */
-  const cachedRow = (
-    entry: RoomCache,
-    row: Readonly<{ path: string; bytes: number; kind: 'glb' | 'ktx2' }>,
-  ): ArrayBuffer | null => {
-    const hit = row.kind === 'glb' ? entry.glb : (entry.ktx2.get(row.path) ?? null);
+  const cachedRow = (entry: RoomCache, row: RoomFileRow): ArrayBuffer | null => {
+    const hit =
+      row.kind === 'glb'
+        ? entry.glb
+        : row.kind === 'plate'
+          ? (entry.plates.get(`${row.sha256}:${row.path}`) ?? null)
+          : (entry.ktx2.get(row.path) ?? null);
     if (hit === null) return null;
     return hit.byteLength === row.bytes ? hit : null;
   };
@@ -181,24 +191,70 @@ export function createLoaders(
       // that asked for progress gets progress even while a binding happens to be stale.
       const sink = onBytes ?? progressSink;
       const entry = cacheOf(manifest.id);
+      // Head 132: the optional plate triplet never rides the required fetch — the optional
+      // fetchPlateSet lane owns it (its failure can never reject the core room load).
       const rows = await Promise.all(
-        manifest.files.map(async (row) => {
-          const hit = cachedRow(entry, row);
-          if (hit !== null) {
-            sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
-            return [row, hit] as const;
-          }
-          const bytes = await fetchRow(manifest.id, row, signal, sink);
-          if (row.kind === 'glb') entry.glb = bytes;
-          else entry.ktx2.set(row.path, bytes);
-          return [row, bytes] as const;
-        }),
+        manifest.files
+          .filter((row) => row.kind !== 'plate')
+          .map(async (row) => {
+            const hit = cachedRow(entry, row);
+            if (hit !== null) {
+              sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
+              return [row, hit] as const;
+            }
+            const bytes = await fetchRow(manifest.id, row, signal, sink);
+            if (row.kind === 'glb') entry.glb = bytes;
+            else entry.ktx2.set(row.path, bytes);
+            return [row, bytes] as const;
+          }),
       );
       const glbRow = rows.find(([row]) => row.kind === 'glb');
       if (!glbRow) throw new Error(`fetchRoom: manifest ${manifest.id} has no glb row`);
       const ktx2Map = new Map<string, ArrayBuffer>();
       for (const [row, bytes] of rows) if (row.kind === 'ktx2') ktx2Map.set(row.path, bytes);
       return { glb: glbRow[1], ktx2: ktx2Map };
+    },
+    /**
+     * Head 132: the optional St George wall-plate triplet — lossless image bytes cached
+     * beside the three core atlases. Never rejects on fetchRoom's behalf; the caller
+     * (room.ts, head 133) treats a failure as "the wall keeps the stock light".
+     */
+    async fetchPlateSet(manifest, signal, onBytes) {
+      const sink = onBytes ?? progressSink;
+      const entry = cacheOf(manifest.id);
+      const plates = manifest.files.filter((row) => row.kind === 'plate');
+      const ext = plates[0]?.path.split('.').pop();
+      const want = ['lm/plate-day', 'lm/plate-dusk', 'lm/plate-night'].map((s) => `${s}.${ext}`);
+      if (
+        manifest.id !== 'st-george' ||
+        plates.length !== 3 ||
+        !plates.every((row) => row.path.endsWith(`.${ext}`) && want.includes(row.path))
+      )
+        throw new Error(`fetchPlateSet: ${manifest.id} has no complete plate set`);
+      const tasks = plates.map(async (row) => {
+        const key = `${row.sha256}:${row.path}`;
+        const hit = entry.plates.get(key);
+        if (hit !== undefined && hit.byteLength === row.bytes) {
+          sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
+          return [row.path, hit] as const;
+        }
+        const bytes = await fetchRow(manifest.id, row, signal, sink);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        const hex = [...new Uint8Array(digest)]
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+        if (hex !== row.sha256) throw new Error(`fetchPlateSet: sha256 mismatch ${row.path}`);
+        entry.plates.set(key, bytes);
+        return [row.path, bytes] as const;
+      });
+      const settled = await Promise.allSettled(tasks);
+      if (signal.aborted) throw signal.reason; // abort cancels the room, not a fallback
+      const out = new Map<string, ArrayBuffer>();
+      for (const result of settled) {
+        if (result.status === 'rejected') throw result.reason; // one failure rejects the set
+        out.set(result.value[0], result.value[1]);
+      }
+      return out;
     },
     /** §4: decode only the lm rows — the glb's own ktx2 albedos already decoded inside parse.
      * §4.6: a staged decode is consumed exactly once (removed on return — see the header law). */
@@ -207,7 +263,7 @@ export function createLoaders(
       const out = new Map<string, RoomObject>();
       await Promise.all(
         [...payload.ktx2]
-          .filter(([path]) => path.startsWith('lm/'))
+          .filter(([path]) => path.startsWith('lm/') && path.endsWith('.ktx2'))
           .map(async ([path, bytes]) => {
             const staged = entry.decoded.get(path);
             entry.decoded.delete(path); // consumed — never handed back twice
@@ -249,8 +305,16 @@ export function createLoaders(
         throw new Error(`stageUnit: ${unit.roomId} does not match manifest ${manifest.id}`);
       const entry = cacheOf(unit.roomId);
       if (unit.kind === 'decode') {
-        if (!unit.path.startsWith('lm/'))
-          throw new Error(`stageUnit: ${unit.path} is not an lm row`);
+        // Head 132: a decode unit is an lm KTX2 row — no path prefix alone establishes the
+        // container type, and a plate is never a decode unit.
+        const row = manifest.files.find((candidate) => candidate.path === unit.path);
+        if (
+          row === undefined ||
+          row.kind !== 'ktx2' ||
+          !unit.path.startsWith('lm/') ||
+          !unit.path.endsWith('.ktx2')
+        )
+          throw new Error(`stageUnit: ${unit.path} is not an lm KTX2 row`);
         if (entry.decoded.has(unit.path)) return;
         const bytes = entry.ktx2.get(unit.path);
         if (bytes === undefined)
@@ -263,6 +327,8 @@ export function createLoaders(
           ? manifest.files.find((candidate) => candidate.kind === 'glb')
           : manifest.files.find((candidate) => candidate.path === unit.path);
       if (row === undefined) throw new Error(`stageUnit: ${unit.roomId} has no row for this unit`);
+      if (row.kind === 'plate')
+        throw new Error(`stageUnit: ${row.path} is a plate — never a core byte unit`);
       if (cachedRow(entry, row) !== null) return;
       const bytes = await fetchRow(unit.roomId, row, undefined, null); // prefetch is never a visitor wait
       if (row.kind === 'glb') entry.glb = bytes;

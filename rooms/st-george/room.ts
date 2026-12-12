@@ -11,8 +11,13 @@
  * the whole scope in unmount.
  */
 
-import type { Object3D } from 'three';
-import { applyTechnique, disposeTechnique, setWallReceiver } from '../../src/assets/blend-gl';
+import type { Object3D, WebGLRenderer } from 'three';
+import {
+  applyTechnique,
+  disposeTechnique,
+  setWallPlate,
+  type WallPlate,
+} from '../../src/assets/blend-gl';
 import { releaseOwnedEnvironment } from '../../src/assets/environment-slot';
 import { LIGHT_STATES } from '../../src/content/lightmap-look';
 import { stateOfPath } from '../../src/world/blend';
@@ -27,24 +32,53 @@ import type {
   StateId,
 } from '../../src/world/registry';
 import { contract } from './contract';
-import { wallReceiverFor } from './wall-receiver';
+import {
+  closePlateLane,
+  disposeWallPlate,
+  loadPlateLane,
+  type PlateLane,
+  wallPlateFor,
+} from './wall-plate';
 
 let payload: RoomPayload | null = null;
 let whitePoint: LightmapIntensity | null = null;
 let object: RoomObject | null = null;
 /** R24-ux: the environment handle THIS mount created (per-load; the slot may be replaced). */
 let envHandle: RoomTexture | null = null;
+let plateLane: PlateLane | null = null; // settled in load, consumed by the mount
+let plateMount: WallPlate | null = null; // the uploaded plate this mount owns
 
 export const room: RoomModule = {
   contract,
   async load(ctx, manifest, signal) {
-    payload = await ctx.assets.fetchRoom(manifest, signal);
+    closePlateLane(plateLane);
+    plateLane = null; // a lane no mount consumed (a re-load after a cancel)
+    // Head 133: the core payload and the optional plate lane run concurrently on the SAME
+    // signal and both settle here, before mount. Abort cancels the room (never a fallback);
+    // a core error propagates; the lane never rejects.
+    const core = ctx.assets.fetchRoom(manifest, signal).then(
+      (v) => ({ ok: true as const, v }),
+      (e: unknown) => ({ ok: false as const, e }),
+    );
+    const [settled, lane] = await Promise.all([core, loadPlateLane(ctx.assets, manifest, signal)]);
+    if (signal.aborted) {
+      closePlateLane(lane);
+      throw signal.reason;
+    }
+    if (!settled.ok) {
+      closePlateLane(lane);
+      throw settled.e;
+    }
+    payload = settled.v;
+    plateLane = lane;
     const glbRow = manifest.files.find((row) => row.kind === 'glb');
     if (glbRow === undefined) throw new Error(`${contract.id}: manifest has no glb row`);
     ctx.ledger.register(contract.id, 'glb', payload.glb.byteLength, glbRow.path);
     for (const [path, bytes] of payload.ktx2) {
       ctx.ledger.register(contract.id, 'ktx2', bytes.byteLength, path);
     }
+    if (lane.ok)
+      for (const f of lane.files) ctx.ledger.register(contract.id, 'plate', f.bytes, f.path);
     whitePoint = manifestIntensity(manifest);
   },
   async mount(ctx) {
@@ -56,30 +90,64 @@ export const room: RoomModule = {
     const env = await ctx.assets.mountEnvironment(contract.id, payload);
     ctx.scene.setEnvironment(env); // §5/ADR-0013: the probe is mounted once, inside the hold
     envHandle = env; // R24-ux: the identity this mount owns (environment-slot.ts)
-    // Walls receiver (head 128): the spec is set just before the mount and cleared just after —
-    // the mount captures it per material (root = the loaded st-george scene object this file hands in).
-    const wallSpec = wallReceiverFor(object as unknown as Object3D);
-    if (wallSpec === null)
-      console.warn('st-george: wall receiver not mounted; the wall keeps the stock light');
-    setWallReceiver(wallSpec);
+    const textures = await stateTextures(ctx);
+    // Head 133: the plate mounts whole or not at all — the lane's verdict, then the mount proof
+    // on the runtime uv1; any miss takes the unchanged stock program for the whole slot with
+    // the ONE warning. Nothing swaps after mount.
+    const lane = plateLane;
+    plateLane = null;
+    let reason = `lmMode ${ctx.lmMode}`;
+    if (ctx.lmMode === 'a') {
+      if (lane === null || !lane.ok) reason = lane?.reason ?? 'no plate lane';
+      else {
+        plateMount = wallPlateFor(
+          object as unknown as Object3D,
+          lane,
+          ctx.renderer as unknown as WebGLRenderer,
+          ctx.ledger,
+          contract.id,
+        );
+        reason = 'mount proof failed';
+      }
+    }
+    if (plateMount === null) {
+      closePlateLane(lane);
+      console.warn(`st-george: wall plate not mounted (${reason}); the wall keeps the stock light`);
+    }
+    setWallPlate(plateMount);
     try {
       applyTechnique(
         ctx.lmMode,
         contract.id,
         object,
-        await stateTextures(ctx),
+        textures,
         whitePoint,
         ctx.renderer,
         ctx.ledger,
       );
+    } catch (e) {
+      disposeWallPlate(plateMount);
+      plateMount = null;
+      throw e;
     } finally {
-      setWallReceiver(null); // the spec never leaks into another room
+      setWallPlate(null); // the spec never leaks into another room
     }
     ctx.scene.add(object);
   },
   unmount(ctx) {
-    if (object === null) return;
+    // head 135 C: the pending-lane cleanup BEFORE the object-null return — a loaded-but-
+    // unmounted scope releases exactly once through this owning cancellation path
+    closePlateLane(plateLane);
+    plateLane = null;
+    if (object === null) {
+      ctx.ledger.release(contract.id);
+      return;
+    }
     disposeTechnique(contract.id);
+    disposeWallPlate(plateMount);
+    plateMount = null;
+    closePlateLane(plateLane);
+    plateLane = null; // ours alone: no material references the plate, disposeParsed never meets it; the ledger rows go with the scope release below
     // R24-ux: clear the slot ONLY if it still holds this mount's handle (interior
     // lifetimes overlap during a transit — the destination published already); the
     // resource is disposed regardless, exactly this mount's own (never early-return).

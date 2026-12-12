@@ -247,20 +247,105 @@ export function geometrySummary(json) {
   };
 }
 
+/** The St George wall plates: the three drawn walls' LM cells cut lossless per state. */
+export function isRoomPlate(id, rel) {
+  return id === 'st-george' && /^lm\/plate-(?:day|dusk|night)\.(?:webp|png)$/.test(rel);
+}
+
+// Head 135 B: the ONE exact St George LM selector, shared by buildManifest (the manifest
+// construction) and collectPayloadRows (the budget measurement). For each of
+// day/dusk/night: exactly one lm/<state>.ktx2 of kind ktx2; for the remedy: exactly one
+// lm/plate-<state>.<ext> of kind plate, one common webp-or-png extension, NO extra plate
+// paths. Actual lengths and SHA256s compared to the unique manifest entries, orphans
+// rejected, the actual lengths summed once. Throws ChainError on any invalid set — the
+// branch applies only to the complete authorized remedy; invalid sets fail, not stock.
+export const SG_LM_ATLAS = ['lm/day.ktx2', 'lm/dusk.ktx2', 'lm/night.ktx2'];
+export const SG_LM_STATES = { day: 'lm/plate-day', dusk: 'lm/plate-dusk', night: 'lm/plate-night' };
+export function sgLmRows(roomDir, room = { id: 'st-george' }, files) {
+  if (files === undefined) {
+    const manifest = JSON.parse(readFileSync(join(roomDir, 'manifest.json'), 'utf8'));
+    files = manifest.files ?? [];
+  }
+  const set = [];
+  for (const path of SG_LM_ATLAS) {
+    const f = files.find((x) => x.path === path);
+    if (!f || f.kind !== 'ktx2')
+      throw new ChainError(`${room.id} LM: the core atlas ${path} must be exactly one ktx2 row`);
+    if (files.filter((x) => x.path === path).length !== 1)
+      throw new ChainError(`${room.id} LM: duplicate atlas row ${path}`);
+    const actual = readFileSync(join(roomDir, path));
+    if (actual.length !== f.bytes || sha256(actual) !== f.sha256)
+      throw new ChainError(`${room.id} LM: atlas length/sha mismatch ${path}`);
+    set.push(f);
+  }
+  const plates = files.filter((f) => f.kind === 'plate');
+  if (plates.length > 0) {
+    if (plates.length !== 3)
+      throw new ChainError(
+        `${room.id} LM: expected exactly three plate rows, got ${plates.length}`,
+      );
+    const ext = plates[0].path.split('.').pop();
+    if (ext !== 'webp' && ext !== 'png')
+      throw new ChainError(`${room.id} LM: the plate extension must be webp or png, got ${ext}`);
+    if (!plates.every((f) => f.path.endsWith(`.${ext}`)))
+      throw new ChainError(`${room.id} LM: the plate rows must share one extension`);
+    const want = Object.values(SG_LM_STATES).map((stem) => `${stem}.${ext}`);
+    for (const path of want) {
+      const f = plates.find((x) => x.path === path);
+      if (!f) throw new ChainError(`${room.id} LM: missing table-bound plate ${path}`);
+      if (files.filter((x) => x.path === path).length !== 1)
+        throw new ChainError(`${room.id} LM: duplicate plate row ${path}`);
+      const actual = existsSync(join(roomDir, path)) ? readFileSync(join(roomDir, path)) : null;
+      if (!actual || actual.length !== f.bytes || sha256(actual) !== f.sha256)
+        throw new ChainError(`${room.id} LM: plate length/sha mismatch ${path}`);
+      set.push(f);
+    }
+    // orphan plates (any other lm/plate-* spelling) are rejected
+    const orphans = files.filter((f) => f.kind === 'plate' && !want.includes(f.path));
+    if (orphans.length > 0)
+      throw new ChainError(
+        `${room.id} LM: orphan plate rows ${orphans.map((f) => f.path).join(', ')}`,
+      );
+    // orphan PLATE FILES on disk without manifest rows are rejected too
+    for (const stem of Object.values(SG_LM_STATES))
+      for (const ext2 of ['webp', 'png']) {
+        const p = join(roomDir, `${stem}.${ext2}`);
+        if (existsSync(p) && !files.some((f) => f.path === `${stem}.${ext2}`))
+          throw new ChainError(`${room.id} LM: orphan plate file on disk ${stem}.${ext2}`);
+      }
+  }
+  return set;
+}
+
 // Manifest — design-staircase.md §8.1. Hashes every committed artifact of the room dir.
 export function buildManifest(room, roomDir, tc) {
   const files = walkFiles(roomDir)
     .filter((f) => f.rel !== 'manifest.json')
     .map((f) => {
-      const kind = f.rel.endsWith('.glb') ? 'glb' : f.rel.endsWith('.ktx2') ? 'ktx2' : null;
+      const kind = f.rel.endsWith('.glb')
+        ? 'glb'
+        : f.rel.endsWith('.ktx2')
+          ? 'ktx2'
+          : isRoomPlate(room.id, f.rel)
+            ? 'plate'
+            : null;
       if (!kind) throw new ChainError(`${room.id}: unexpected artifact ${f.rel}`);
       return { path: f.rel, bytes: f.bytes, sha256: sha256(readFileSync(f.abs)), kind };
     });
   const glbs = files.filter((f) => f.kind === 'glb');
   if (glbs.length !== 1)
     throw new ChainError(`${room.id}: expected exactly one .glb, found ${glbs.length}`);
+  // Head 135 B: the shared exact SG LM selector; the 480,000 limit binds the COMBINED set
+  // (the three atlases + the three plates), not the plates alone.
+  if (room.id === 'st-george') {
+    const lmBytes = sgLmRows(roomDir, room, files).reduce((t, f) => t + f.bytes, 0);
+    if (lmBytes > 480_000)
+      throw new ChainError(`${room.id}: the combined LM set sums ${lmBytes} > 480000`);
+  }
   const geometry = geometrySummary(parseGlbJson(readFileSync(join(roomDir, glbs[0].path))));
-  const textureBytes = files.filter((f) => f.kind === 'ktx2').reduce((t, f) => t + f.bytes, 0);
+  const textureBytes = files
+    .filter((f) => f.kind === 'ktx2' || f.kind === 'plate')
+    .reduce((t, f) => t + f.bytes, 0);
   const payloadBytes = files.reduce((t, f) => t + f.bytes, 0);
   const b = room.budget;
   const breaches = [
@@ -323,6 +408,39 @@ export function collectPayloadRows(publicDir = PUBLIC_DIR) {
       });
     } else {
       rows.push({ id, row: 'room', bytes, cap, ok: bytes <= cap });
+    }
+    // Head 135 B: the hard cap stays 480,000; the frozen comparator switches by the
+    // installed state (plates present → the remedy's own 480,000; nothing installed → the
+    // prior 253,595). The invalid set fails (the row carries the error), never stock.
+    if (id === 'st-george' && existsSync(join(dir, 'manifest.json'))) {
+      try {
+        const set = sgLmRows(dir);
+        const lmBytes = set.reduce((t, f) => t + f.bytes, 0);
+        const frozenCap = set.some((f) => f.kind === 'plate') ? 480_000 : 253_595;
+        rows.push({
+          id: 'st-george',
+          row: 'lm-hard-cap',
+          bytes: lmBytes,
+          cap: 480_000,
+          ok: lmBytes <= 480_000,
+        });
+        rows.push({
+          id: 'st-george',
+          row: 'lm-frozen-limit',
+          bytes: lmBytes,
+          cap: frozenCap,
+          ok: lmBytes <= frozenCap,
+        });
+      } catch (error) {
+        rows.push({
+          id: 'st-george',
+          row: 'lm-hard-cap',
+          bytes: 0,
+          cap: 480_000,
+          ok: false,
+          error: String(error.message ?? error),
+        });
+      }
     }
   }
   const exterior = dirBytes(join(assets, 'exterior'));

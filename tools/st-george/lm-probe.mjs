@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import Module from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
+import { cleanupInstalledInputs, installedInputs } from './wall-plate-input.mjs';
+import { centreAudit, scoreRungs } from './wall-plate-score.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const DEFAULT_STAGE = String.raw`C:\Users\v.argunov\Desktop\agent2\hermitage-3d-sg-room-improve\node_modules\.cache\zimny-asset-stage\st-george`;
+const DEFAULT_STAGE = join(ROOT, 'node_modules/.cache/zimny-asset-stage/st-george'); // the repository cache path (was a machine-specific absolute)
 const STATES = [
   ['day', 'day', 37.57],
   ['dusk', 'dusk', 8.24],
@@ -32,6 +34,22 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const requireValue = (condition, message) => {
   if (!condition) throw new Error(message);
 };
+/** Head 134: the KTX2 container's own header checks, factored from the CLI preflight for
+ * reuse on the committed inputs (the scorer's decode path). */
+export function assertKtx2Header(bytes, name = 'ktx2') {
+  const magic = 'ab4b5458203230bb0d0a1a0a';
+  requireValue(
+    bytes.length >= 80 && bytes.subarray(0, 12).toString('hex') === magic,
+    `${name}: invalid KTX2 header`,
+  );
+  requireValue(
+    bytes.readUInt32LE(20) === 2048 &&
+      bytes.readUInt32LE(24) === 2048 &&
+      bytes.readUInt32LE(40) === 1 &&
+      bytes.readUInt32LE(44) === 1,
+    `${name}: expected 2048x2048, one mip, BasisLZ`,
+  );
+}
 export function assertMatchingHashes(committed, staged, name = 'KTX2') {
   const a = sha(committed),
     b = sha(staged);
@@ -263,7 +281,7 @@ export function buildClassMask(layout, law, width, height) {
   );
   return { mask, ids, targetIndices };
 }
-async function loadBasis() {
+export async function loadBasis() {
   const filename = join(ROOT, 'public/basis/basis_transcoder.cjs');
   const mod = new Module(filename);
   mod.filename = filename;
@@ -282,6 +300,9 @@ async function loadBasis() {
     wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength),
     onRuntimeInitialized: () => done(config),
     onAbort: (why) => fail(new Error(`Basis aborted: ${why}`)),
+    // Route the Basis runtime's prints to stderr (head 134): stdout is evidence-only.
+    print: (text) => process.stderr.write(`[basis] ${text}\n`),
+    printErr: (text) => process.stderr.write(`[basis] ${text}\n`),
   };
   timer = setTimeout(() => fail(new Error('Basis initialization timed out after 30s')), 30000);
   try {
@@ -295,7 +316,7 @@ async function loadBasis() {
     clearTimeout(timer);
   }
 }
-function decodeKtx2(basis, bytes) {
+export function decodeKtx2(basis, bytes) {
   const file = new basis.KTX2File(new Uint8Array(bytes));
   try {
     requireValue(file.isValid(), 'invalid/unsupported KTX2');
@@ -336,8 +357,15 @@ const DEFINITIONS = {
 };
 function summary(result) {
   const f = (v) => (v == null ? 'n/a' : Number(v).toPrecision(5));
+  // head 135 A: the summary reports the ACTUAL hash-equality state — the pinned replay
+  // never claims 'SHA256 match'
+  const hashText =
+    typeof result.provenance?.hashEquality === 'string' &&
+    result.provenance.hashEquality.startsWith('pinned-replay')
+      ? 'pinned replay (atlas drift recorded — no SHA256 match claim)'
+      : 'SHA256 match';
   const lines = [
-    `${result.state}: ${result.width}x${result.height}; SHA256 match; wp*gain=${result.multiplier}`,
+    `${result.state}: ${result.width}x${result.height}; ${hashText}; wp*gain=${result.multiplier}`,
     `non-empty=${result.all.stageCodes.count}; histogram percentiles are nearest-rank max RGB bytes`,
   ];
   for (const [label, value] of [
@@ -390,30 +418,63 @@ async function main() {
   }
   stageRoot = resolve(stageRoot);
   // Preflight every hash and PNG before any numeric output. Never inspect the main checkout's stage cache.
+  // Head 135 A: the pinned replay — when the local stage is NOT the accepted comparison
+  // (its atlas drifts from the committed one), the state may still run ALONE if the stage
+  // PNG and the installed plates hash-match the selected receipt (the producer's own
+  // record). The actual equality, absence, both sources and the drift are reported; the
+  // exception never claims 'SHA256 match' and hashEquality is never hardcoded.
+  const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+  let pinnedReceipt = null;
+  const pinnedSources = () => {
+    if (pinnedReceipt) return pinnedReceipt.sources;
+    try {
+      const receiptPath = join(ROOT, 'probes/st-george/wall-plate/webp/receipt.json');
+      pinnedReceipt = JSON.parse(readFileSync(receiptPath));
+      return pinnedReceipt.sources;
+    } catch {
+      return null;
+    }
+  };
   const inputs = STATES.map(([state, fileState, wp]) => {
     const committedPath = join(ROOT, 'public/assets/st-george/lm', `${fileState}.ktx2`);
     const stagedPath = join(stageRoot, `bake-${fileState}`, 'lm', `${fileState}.ktx2`);
     const pngPath = join(stageRoot, `bake-${fileState}`, 'lm', `${fileState}.png`);
-    const bytes = readFileSync(committedPath),
-      hash = assertMatchingHashes(bytes, readFileSync(stagedPath), state);
-    const magic = 'ab4b5458203230bb0d0a1a0a';
-    requireValue(
-      bytes.length >= 80 && bytes.subarray(0, 12).toString('hex') === magic,
-      `${state}: invalid KTX2 header`,
-    );
-    requireValue(
-      bytes.readUInt32LE(20) === 2048 &&
-        bytes.readUInt32LE(24) === 2048 &&
-        bytes.readUInt32LE(40) === 1 &&
-        bytes.readUInt32LE(44) === 1,
-      `${state}: expected 2048x2048, one mip, BasisLZ`,
-    );
+    const bytes = readFileSync(committedPath);
+    assertKtx2Header(bytes, state);
+    let hash;
+    let hashEquality;
+    const committedSha = createHash('sha256').update(bytes).digest('hex');
+    let stageAtlasSha = null;
+    try {
+      stageAtlasSha = sha(stagedPath);
+    } catch {
+      stageAtlasSha = null;
+    }
+    if (stageAtlasSha === committedSha) {
+      hash = committedSha;
+      hashEquality = 'committed==stage';
+    } else {
+      const src = pinnedSources();
+      const pngSha = src ? src[state]?.pngSha256 : null;
+      const pngMatches = pngSha !== null && pngSha === sha(pngPath);
+      requireValue(
+        pngMatches,
+        `${state}: the stage atlas drifts from committed (${stageAtlasSha} vs ${committedSha}) and the stage PNG does not hash-match the selected receipt (${pngSha}) — refusing the pinned replay`,
+      );
+      requireValue(
+        typeof pngSha === 'string',
+        `${state}: the selected receipt carries no stage PNG sha for the pinned replay`,
+      );
+      hash = committedSha; // the COMMITTED atlas is the measured object
+      hashEquality = `pinned-replay: stage atlas ${stageAtlasSha} drifts from committed ${committedSha}; the stage PNG matches the selected receipt's ${pngSha} (drift recorded, no 'SHA256 match' claim)`;
+    }
     return {
       state,
       fileState,
       wp,
       bytes,
       hash,
+      hashEquality,
       committedPath,
       stagedPath,
       pngPath,
@@ -422,6 +483,149 @@ async function main() {
   });
   const law = json(join(ROOT, 'tools/st-george/law.json')),
     basis = await loadBasis();
+
+  // Head 135 A: the installed replay — the generated table is inspected EVEN WITH ZERO
+  // manifest plates. Stock only when table.rung === null, table.files is empty AND no
+  // manifest or on-disk plate exists; any disagreement fails before stdout.
+  const manifest = json(join(ROOT, 'public/assets/st-george/manifest.json'));
+  const manifestPlates = manifest.files.filter((f) => f.kind === 'plate');
+  const tableModule = await import(
+    new URL('../../rooms/st-george/lm-plate.table.ts', import.meta.url)
+  ); // the TS loader (node strip-types)
+  const table = tableModule.LM_PLATE_TABLE;
+  const onDiskPlates = ['day', 'dusk', 'night'].map((fs) =>
+    join(ROOT, 'public/assets/st-george/lm', `plate-${fs}.${table.container}`),
+  );
+  const anyPlate =
+    manifestPlates.length > 0 || table.rung !== null || onDiskPlates.some(existsSync);
+  let installedPlan = null;
+  const stockOnly =
+    table.rung === null &&
+    table.files.length === 0 &&
+    manifestPlates.length === 0 &&
+    !onDiskPlates.some(existsSync);
+  requireValue(
+    stockOnly || anyPlate,
+    'installed set disagreement: the table, the manifest and the on-disk plates must agree on stock or installed',
+  );
+  if (!stockOnly) {
+    // normalize night → nightChandeliers for state matching (the table's file states are
+    // canonical night; the runtime states are nightChandeliers — files only)
+    requireValue(
+      table.rung !== null && table.files.length === 3 && manifestPlates.length === 3,
+      'installed set partial: the remedy is neither fully installed nor stock',
+    );
+    for (const f of table.files)
+      requireValue(
+        manifest.files.some(
+          (m) =>
+            m.path === f.path && m.kind === 'plate' && m.bytes === f.bytes && m.sha256 === f.sha256,
+        ),
+        `installed set invalid: ${f.path} not bound by the manifest`,
+      );
+    for (const p of onDiskPlates)
+      requireValue(existsSync(p), `installed set invalid: ${p} missing on disk`);
+    installedPlan = await installedInputs(table, stageRoot);
+    // one installed key for the scorer, visitor, RGB and composite: the adapter's actual
+    // selected RGB key (the plan's unique rgb key — this table's 'R2'), with its unique
+    // R2-d2 alias accepted, never a guessed delta.
+    const rgbKeys = Object.keys(installedPlan.rgb);
+    requireValue(rgbKeys.length === 1, `ambiguous installed rgb keys ${rgbKeys}`);
+    const rgbKey = rgbKeys[0];
+    requireValue(
+      rgbKey === 'R2' || rgbKey === 'R2-d2',
+      `installed rgb key ${rgbKey} is not this remedy's selection`,
+    );
+    installedPlan.table.rung = rgbKey; // bind the selected key onto the plan's table
+    requireValue(
+      installedPlan.rgb[rgbKey] &&
+        ['day', 'dusk', 'nightChandeliers'].every((st) => installedPlan.rgb[rgbKey][st]),
+      'installed rgb missing a state',
+    );
+    // the temporaries are consumed by the per-state loop below; cleanup rides the CLI's end
+    process.on('exit', () => cleanupInstalledInputs(installedPlan));
+  }
+
+  // The live composite (item 5): the plate's own texels replace the stock atlas rows;
+  // measure sees live through the include wrapper. decoded.rgba stays immutable. No V flip:
+  // the plate is packed top-down like the stage.
+  const composite = (decoded, plan, rung, state, layoutMask, layoutIds) => {
+    const [W, H] = plan.table.size;
+    const S = plan.table.atlasRes; // head 135 A: the composite's own S, checked against the decode
+    requireValue(S === 2048 && decoded.width === S && decoded.height === S, 'atlas resolution');
+    const rgb = plan.rgb[rung][state];
+    requireValue(rgb && isAbsoluteLike(rgb.path), `installed rgb missing for ${state}`);
+    const plate = readFileSync(rgb.path);
+    requireValue(plate.length === 3 * W * H, `installed rgb size ${state}`);
+    const live = decoded.rgba.slice();
+    const own = new Uint8Array(S * S);
+    const classIndex = (cls) => layoutIds.indexOf(cls);
+    const platedClasses = new Set();
+    for (const row of plan.table.rows) {
+      const ci = classIndex(row.class);
+      requireValue(ci >= 0, `layout has no class ${row.class}`);
+      const [dx, dy] = row.d;
+      for (let y = Math.floor(row.lo[1]); y <= Math.floor(row.hi[1]); y++)
+        for (let x = Math.floor(row.lo[0]); x <= Math.floor(row.hi[0]); x++) {
+          const p = y * S + x;
+          requireValue(
+            layoutMask[p] === ci,
+            `buildClassMask owner mismatch at ${x},${y} (${row.id})`,
+          );
+          requireValue(!own[p], `plate overlap at ${x},${y} (${row.id})`);
+          const j = 3 * ((y + dy) * W + x + dx);
+          live[4 * p] = plate[j];
+          live[4 * p + 1] = plate[j + 1];
+          live[4 * p + 2] = plate[j + 2];
+          live[4 * p + 3] = 255;
+          own[p] = 1;
+          platedClasses.add(ci);
+        }
+    }
+    // head 135 A: the walls class writes exactly its 211,002 own texels per state
+    const writes = own.reduce((n, v) => n + v, 0);
+    requireValue(writes === 211002, `the composite wrote ${writes} wall texels, expected 211002`);
+    return { live, own, platedClasses };
+  };
+  const isAbsoluteLike = (p) => typeof p === 'string' && (p.startsWith('/') || p[1] === ':');
+
+  // The stored walls rows (item 5): scoreRungs over the installed plan, walls class only —
+  // separate from measure's histograms (the legacy occupied/block diagnostics stay labelled).
+  let storedWalls = null;
+  if (installedPlan) {
+    const visitRows = {};
+    const centreAudits = {};
+    const visit = ({ key, view, cls, crops, row }) => {
+      if (key !== installedPlan.table.rung || cls !== 'walls') return;
+      // head 135 A: this selection's admission bound — the plate's own delta
+      requireValue(
+        row.new.max <= 2,
+        `the installed selection's stored max ${row.new.max} exceeds the R2 delta bound 2`,
+      );
+      // the independent centre twin, retained BY VIEW separately from the stored rank rows
+      centreAudits[view.id] = centreAudit(crops, row.new.max);
+      visitRows[view.id] = { old: row.old, new: row.new };
+    };
+    const rungs = await scoreRungs(installedPlan, [installedPlan.table.rung], visit);
+    const sheet = rungs[installedPlan.table.rung];
+    // head 135 A: the five-id views map (sheet[view].walls), the legacy diagnostics retained
+    const views = Object.fromEntries(
+      ['day', 'dusk', 'nightChandeliers', 'dim', 'bright'].map((id) => {
+        const row = sheet[id]?.walls;
+        requireValue(row, `missing walls ${id}`);
+        return [id, row];
+      }),
+    );
+    storedWalls = {
+      rung: installedPlan.table.rung,
+      source: 'scoreRungs (the 134 sheets), not measure histograms',
+      views,
+      visitRows,
+      centreAudits,
+      legacyDiagnostics: 'the occupied/block shell fractions are the legacy diagnostics, NOT §4',
+    };
+  }
+
   for (const input of inputs) {
     const { state, fileState, wp, bytes, png } = input,
       decoded = decodeKtx2(basis, bytes);
@@ -437,8 +641,23 @@ async function main() {
         png.height,
       ),
       targets = new Set(targetIndices);
-    const run = (include) =>
-      measure(png.data, decoded.rgba, png.width, png.height, wp * 2, include);
+    // Head 134: installed mode measures the LIVE composite through the include wrapper —
+    // the plated classes count only where the plate actually wrote; everything else unchanged.
+    const live =
+      installedPlan === null
+        ? null
+        : composite(decoded, installedPlan, installedPlan.table.rung, state, mask, ids);
+    const run = (include = () => true) =>
+      measure(
+        png.data,
+        live === null ? decoded.rgba : live.live,
+        png.width,
+        png.height,
+        wp * 2,
+        live === null
+          ? include
+          : (p) => include(p) && (!live.platedClasses.has(mask[p]) || live.own[p]),
+      );
     const result = {
       schema: 1,
       state,
@@ -454,8 +673,25 @@ async function main() {
         png: input.pngPath,
         layout: layoutPath,
         sha256: input.hash,
-        hashEquality: true,
+        hashEquality: input.hashEquality,
         decode: 'repository Basis KTX2File RGBA32, level 0',
+        ...(installedPlan === null
+          ? {}
+          : {
+              mode: 'installed',
+              rung: installedPlan.table.rung,
+              atlasSha256: input.hash,
+              plateSha256: Object.fromEntries(
+                ['day', 'dusk', 'night'].map((fs) => {
+                  const f = table.files.find((x) => x.state === fs);
+                  return [fs, f?.sha256 ?? null];
+                }),
+              ),
+              stagePngSha256: installedPlan.states[state].png.sha256,
+              platedTexelCount: live.own.reduce((n, v) => n + v, 0),
+              platedSource:
+                'rooms/st-george/lm-plate.table.ts via installedInputs (132 PIL decode)',
+            }),
       },
       definitions: DEFINITIONS,
       all: run(),
@@ -468,6 +704,9 @@ async function main() {
       unassigned: run((p) => mask[p] < 0),
       classSource:
         'census rows have no rects; split uses bake-layout + law direct face-id join, not census guessing',
+      ...(storedWalls === null ? {} : { storedWalls }),
+      legacyDiagnostics:
+        'occupied/block shell fractions above are the legacy occupied/block diagnostics, NOT §4 head 134 metrics',
       warnings: [
         'Layout y maps directly to PNG rows (v = 1 - y/canvasM, st-george.py:26); orientation confirmed from the bake UV writer.',
         ...(targets.size

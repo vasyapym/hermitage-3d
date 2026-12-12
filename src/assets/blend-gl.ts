@@ -108,6 +108,8 @@ type RoomTechnique = Readonly<{
   effective: LightmapIntensity;
   /** B-RT only: the per-room render target and its quad scene (the ceiling re-blend). */
   rt: { target: THREE.WebGLRenderTarget; scene: THREE.Scene; camera: THREE.Camera } | null;
+  /** Head 133: the wall plate binding — Technique A only, the single wall-marble slot. */
+  plate: PlateBinding | null;
   /** D6/D1: jordan's per-frame emissive rows — authored base, INTERIOR_EMISSIVE_SCALE row.
    *  Null for every room without a scale-table row (never a default multiplier). */
   emissive: ReadonlyMap<THREE.MeshStandardMaterial, EmissiveRow> | null;
@@ -194,70 +196,79 @@ function patchedChunk(): string {
   return patchedChunkCache;
 }
 
-// Walls receiver (head 128): the wall-marble slot rebuilds its light from the SAME stored texels: a 4x4 box mean
-// at 2-texel pitch, interpolated, every read clamped to the face's own cells. Receiver remedy; stored defect open.
-export interface WallReceiver {
+// Wall plate (heads 131/133): the wall-marble slot takes its light from the plate's three states — the fragment
+// picks its row by containment of UV1 in bake px, clamps to the row's own texel centres, shifts by d and reads the
+// plate through the 4-fetch cubic B-spline (§3). The stock samplers stay bound for the miss path (unreachable once
+// the mount proof holds; kept so no fragment is ever unlit). One extra program, every other program untouched.
+export interface WallPlate {
   material: string; // the slot's material name
-  cells: Float32Array; // 4 x (lo.u, lo.v, hi.u, hi.v): own-cell bounds snapped to texel centres
-  texel: number; // 1 / chart size
-  minShare: number; // a state under this share of the blend takes one tap
-  tauAbs: number;
-  tauRel: number; // edge stop, stored linear units
+  rows: number; // 1..16 rows of this slot (the pick loop's bound)
+  cells: Float32Array; // rows × (lo.x, lo.y, hi.x, hi.y): own-cell bounds in bake px on texel centres
+  shifts: Float32Array; // rows × (d.x, d.y): plate px = bake px + d
+  uvToPx: THREE.Vector4; // bake px = xy + zw * vLightMapUv — (0,0,S,S) or (0,S,S,-S), the flip the proof settled
+  invSize: THREE.Vector2; // 1 / plate size
+  textures: ReadonlyMap<StateId, THREE.Texture>; // the three uploaded plate states (linear, clamp, one level)
 }
-const WALL_CACHE_KEY = `${CACHE_KEY}+wall9`;
-let wallReceiver: WallReceiver | null = null;
-let wallChunkCache: string | null = null;
+type PlateBinding = { spec: WallPlate; a: LmBUniform; b: LmBUniform };
+let wallPlate: WallPlate | null = null;
+let plateChunkCache: string | null = null;
 // Set just before a room's mount, cleared (null) just after: the mount captures it per material.
-export function setWallReceiver(spec: WallReceiver | null): void {
-  wallReceiver = spec;
+export function setWallPlate(spec: WallPlate | null): void {
+  wallPlate = spec;
 }
-// lmWallK: x texel, y minShare, z tauAbs, w tauRel. Taps sit on texel corners: each is an exact 2x2 mean.
-const WALL_DECLS = `${[
-  'uniform vec4 lmWallRect[ 4 ];',
-  'uniform vec4 lmWallK;',
-  '#define LMW_TAP( qx, qy, kw ) dv = textureLod( t, vec2( qx, qy ), 0.0 ).rgb - c; ad = abs( dv ); acc += dv * ( ( kw ) * clamp( 2.0 - max( ad.r, max( ad.g, ad.b ) ) * itau, 0.0, 1.0 ) );',
-  'vec3 lmWallTap( sampler2D t, vec2 p, vec4 rc ) {',
-  ' vec3 c = textureLod( t, p, 0.0 ).rgb;',
-  ' float itau = 1.0 / ( lmWallK.z + lmWallK.w * max( c.r, max( c.g, c.b ) ) );',
-  ' vec2 x = p / lmWallK.x;',
-  ' vec2 e = 2.0 * floor( 0.5 * x );',
-  ' vec2 k2 = 0.25 * ( x - e ); vec2 k0 = 0.5 - k2;',
-  ' vec2 q0 = clamp( ( e - 1.0 ) * lmWallK.x, rc.xy, rc.zw );',
-  ' vec2 q1 = clamp( ( e + 1.0 ) * lmWallK.x, rc.xy, rc.zw );',
-  ' vec2 q2 = clamp( ( e + 3.0 ) * lmWallK.x, rc.xy, rc.zw );',
-  ' vec3 acc = vec3( 0.0 ); vec3 dv; vec3 ad;',
-  ' LMW_TAP( q0.x, q0.y, k0.x * k0.y ) LMW_TAP( q1.x, q0.y, 0.5 * k0.y ) LMW_TAP( q2.x, q0.y, k2.x * k0.y )',
-  ' LMW_TAP( q0.x, q1.y, 0.5 * k0.x ) LMW_TAP( q1.x, q1.y, 0.25 ) LMW_TAP( q2.x, q1.y, 0.5 * k2.x )',
-  ' LMW_TAP( q0.x, q2.y, k0.x * k2.y ) LMW_TAP( q1.x, q2.y, 0.5 * k2.y ) LMW_TAP( q2.x, q2.y, k2.x * k2.y )',
-  ' return c + acc;',
+// lmpRead: the uniform cubic B-spline in 4 bilinear fetches; p in plate px (texel centres at n + 0.5), rc = the
+// row's plate cell on texel centres; every tap clamped to it, so every texel read is the row's own (ring weight 0).
+const PLATE_DECLS = `${[
+  'uniform sampler2D lmPlateA;',
+  'uniform sampler2D lmPlateB;',
+  'uniform vec4 lmPlateCell[ LMP_ROWS ];',
+  'uniform vec2 lmPlateD[ LMP_ROWS ];',
+  'uniform vec4 lmPlateUv;',
+  'uniform vec2 lmPlateInv;',
+  'vec3 lmpRead( sampler2D t, vec2 p, vec4 rc ) {',
+  ' vec2 tt = p - 0.5; vec2 i = floor( tt ); vec2 f = tt - i; vec2 f2 = f * f; vec2 f3 = f2 * f; vec2 o = 1.0 - f;',
+  ' vec2 w0 = o * o * o / 6.0; vec2 w1 = ( 3.0 * f3 - 6.0 * f2 + 4.0 ) / 6.0;',
+  ' vec2 w2 = ( -3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0 ) / 6.0; vec2 w3 = f3 / 6.0;',
+  ' vec2 g0 = w0 + w1; vec2 g1 = w2 + w3;',
+  ' vec2 q0 = clamp( i - 0.5 + w1 / g0, rc.xy, rc.zw ) * lmPlateInv;',
+  ' vec2 q1 = clamp( i + 1.5 + w3 / g1, rc.xy, rc.zw ) * lmPlateInv;',
+  ' return g0.y * ( g0.x * textureLod( t, q0, 0.0 ).rgb + g1.x * textureLod( t, vec2( q1.x, q0.y ), 0.0 ).rgb )',
+  ' + g1.y * ( g0.x * textureLod( t, vec2( q0.x, q1.y ), 0.0 ).rgb + g1.x * textureLod( t, q1, 0.0 ).rgb );',
   '}',
 ].join('\n')}\n`;
-const WALL_BLOCK = [
-  'vec4 lmwRc = vec4( 0.0, 0.0, 1.0, 1.0 ); float lmwHit = 0.0;',
-  'for ( int lmwI = 0; lmwI < 4; lmwI ++ ) {',
-  ' vec4 lmwR = lmWallRect[ lmwI ];',
-  ' vec2 lmwIn = step( lmwR.xy - 1.5 * lmWallK.x, vLightMapUv ) * step( vLightMapUv, lmwR.zw + 1.5 * lmWallK.x );',
-  ' lmwRc = mix( lmwRc, lmwR, lmwIn.x * lmwIn.y );',
-  ' lmwHit = max( lmwHit, lmwIn.x * lmwIn.y );',
+const PLATE_BLOCK = [
+  'vec2 lmpA = lmPlateUv.xy + lmPlateUv.zw * vLightMapUv;',
+  'vec4 lmpRc = vec4( 0.0 ); vec2 lmpD = vec2( 0.0 ); float lmpHit = 0.0;',
+  'for ( int lmpI = 0; lmpI < LMP_ROWS; lmpI ++ ) {',
+  ' vec4 lmpR = lmPlateCell[ lmpI ];',
+  ' vec2 lmpIn = step( lmpR.xy - 1.5, lmpA ) * step( lmpA, lmpR.zw + 1.5 ); float lmpM = lmpIn.x * lmpIn.y;',
+  ' lmpRc = mix( lmpRc, lmpR, lmpM ); lmpD = mix( lmpD, lmPlateD[ lmpI ], lmpM ); lmpHit = max( lmpHit, lmpM );',
   '}',
-  'vec2 lmwUv = clamp( vLightMapUv, lmwRc.xy, lmwRc.zw );',
-  'vec4 lightMapTexel = vec4( 0.0, 0.0, 0.0, 1.0 );',
-  'vec4 lmTexelB = vec4( 0.0, 0.0, 0.0, 1.0 );',
-  'if ( lmwHit > 0.5 && lightMapIntensity > lmWallK.y * lmScale ) lightMapTexel.rgb = lmWallTap( lightMap, lmwUv, lmwRc );',
-  'else lightMapTexel.rgb = textureLod( lightMap, lmwUv, 0.0 ).rgb;',
-  'if ( lmwHit > 0.5 && lmScale > lmWallK.y * lightMapIntensity ) lmTexelB.rgb = lmWallTap( lmB, lmwUv, lmwRc );',
-  'else lmTexelB.rgb = textureLod( lmB, lmwUv, 0.0 ).rgb;',
+  'vec4 lightMapTexel = vec4( 0.0, 0.0, 0.0, 1.0 ); vec4 lmTexelB = vec4( 0.0, 0.0, 0.0, 1.0 );',
+  'if ( lmpHit > 0.5 ) {',
+  ' vec2 lmpP = clamp( lmpA, lmpRc.xy, lmpRc.zw ) + lmpD; vec4 lmpPc = lmpRc + lmpD.xyxy;',
+  ' lightMapTexel.rgb = lmpRead( lmPlateA, lmpP, lmpPc );',
+  ' if ( lmScale > 0.0 ) lmTexelB.rgb = lmpRead( lmPlateB, lmpP, lmpPc );',
+  '} else {',
+  ' lightMapTexel = texture2D( lightMap, vLightMapUv ); lmTexelB = texture2D( lmB, vLightMapUv );',
+  '}',
   'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity + lmTexelB.rgb * lmScale;',
   'irradiance += lightMapIrradiance;',
 ].join('\n');
-function patchedWallChunk(): string {
-  if (wallChunkCache !== null) return wallChunkCache;
+const plateDecls = (rows: number): string => `#define LMP_ROWS ${rows}\n${PLATE_DECLS}`;
+function patchedPlateChunk(): string {
+  if (plateChunkCache !== null) return plateChunkCache;
   patchedChunk(); // throws if three's stock block no longer matches
-  wallChunkCache = (THREE.ShaderChunk.lights_fragment_maps as string).replace(
+  plateChunkCache = (THREE.ShaderChunk.lights_fragment_maps as string).replace(
     STOCK_BLOCK,
-    WALL_BLOCK,
+    PLATE_BLOCK,
   );
-  return wallChunkCache;
+  return plateChunkCache;
+}
+function requirePlate(roomId: RoomId, spec: WallPlate, state: StateId): THREE.Texture {
+  const tex = spec.textures.get(state);
+  if (tex === undefined) throw new Error(`blend-gl: ${roomId} wall plate has no state ${state}`);
+  return tex;
 }
 
 function blackTexel(): THREE.Texture {
@@ -417,6 +428,7 @@ export function applyChartedTechnique(
   const shared: SharedUniforms = { lmB, lmScale: { value: 0 } };
   const current: { a: StateId | null; b: StateId | null } = { a: null, b: null };
   let rt: RoomTechnique['rt'] = null;
+  let plateBinding: PlateBinding | null = null;
   let handle: TechniqueHandle;
 
   /** State A per material, from its own chart (the stock slot). */
@@ -522,13 +534,17 @@ export function applyChartedTechnique(
     };
   } else {
     // Technique A: state A on the stock slot; the patch adds the B fetch from the chart's lmB.
-    // The walls slot gets its own chunk and cache key: one extra program, every other program untouched.
+    // The walls slot gets the plate chunk and its own cache key: one extra program, every other program untouched.
     const chunk = patchedChunk();
-    let wallBound = 0;
+    plateBinding =
+      wallPlate === null
+        ? null
+        : { spec: wallPlate, a: { value: blackTexel() }, b: { value: blackTexel() } };
+    let plateBound = 0;
     for (const [material, binding] of ofMaterial) {
-      const wall =
-        wallReceiver !== null && material.name === wallReceiver.material ? wallReceiver : null;
-      if (wall !== null) wallBound += 1;
+      const plate =
+        plateBinding !== null && material.name === plateBinding.spec.material ? plateBinding : null;
+      if (plate !== null) plateBound += 1;
       material.lightMap = blackTexel(); // bound for real on the first applyWeights frame
       material.lightMapIntensity = 0;
       material.onBeforeCompile = (shader) => {
@@ -537,25 +553,28 @@ export function applyChartedTechnique(
         }
         shader.uniforms.lmB = binding.lmB;
         shader.uniforms.lmScale = shared.lmScale;
-        if (wall === null) {
+        if (plate === null) {
           shader.fragmentShader =
             UNIFORM_DECLS + shader.fragmentShader.replace(INCLUDE_LINE, chunk);
           return;
         }
-        shader.uniforms.lmWallRect = { value: wall.cells };
-        shader.uniforms.lmWallK = {
-          value: new THREE.Vector4(wall.texel, wall.minShare, wall.tauAbs, wall.tauRel),
-        };
+        shader.uniforms.lmPlateA = plate.a;
+        shader.uniforms.lmPlateB = plate.b;
+        shader.uniforms.lmPlateCell = { value: plate.spec.cells };
+        shader.uniforms.lmPlateD = { value: plate.spec.shifts };
+        shader.uniforms.lmPlateUv = { value: plate.spec.uvToPx };
+        shader.uniforms.lmPlateInv = { value: plate.spec.invSize };
         shader.fragmentShader =
           UNIFORM_DECLS +
-          WALL_DECLS +
-          shader.fragmentShader.replace(INCLUDE_LINE, patchedWallChunk());
+          plateDecls(plate.spec.rows) +
+          shader.fragmentShader.replace(INCLUDE_LINE, patchedPlateChunk());
       };
-      material.customProgramCacheKey = () => (wall === null ? CACHE_KEY : WALL_CACHE_KEY);
+      material.customProgramCacheKey = () =>
+        plate === null ? CACHE_KEY : `${CACHE_KEY}+plate${plate.spec.rows}`;
       material.needsUpdate = true;
     }
-    if (wallReceiver !== null && wallBound !== 1) {
-      throw new Error(`blend-gl: wall receiver bound ${wallBound} materials, expected 1`);
+    if (plateBinding !== null && plateBound !== 1) {
+      throw new Error(`blend-gl: wall plate bound ${plateBound} materials, expected 1`);
     }
     handle = {
       setStates(a, b) {
@@ -563,6 +582,11 @@ export function applyChartedTechnique(
         for (const binding of bindings.values()) {
           binding.lmB.value =
             b === null ? blackTexel() : requireTexture(roomId, binding.id, binding.textures, b);
+        }
+        if (plateBinding !== null) {
+          plateBinding.a.value = requirePlate(roomId, plateBinding.spec, a);
+          plateBinding.b.value =
+            b === null ? blackTexel() : requirePlate(roomId, plateBinding.spec, b);
         }
       },
       setWeights(scaleA, scaleB) {
@@ -580,6 +604,7 @@ export function applyChartedTechnique(
     charts: bindings,
     effective,
     rt,
+    plate: plateBinding,
     emissive: captureEmissiveScale(roomId, materials),
     current,
   });
@@ -648,6 +673,10 @@ export function disposeTechnique(roomId: RoomId): void {
   if (room === undefined) return;
   for (const lmB of room.shared.lmB.values()) lmB.value = blackTexel();
   room.shared.lmScale.value = 0;
+  if (room.plate) {
+    room.plate.a.value = blackTexel();
+    room.plate.b.value = blackTexel();
+  }
   if (room.emissive) {
     // The scaled frame values never outlive the room: every tracked material leaves at
     // its authored base (a remount re-captures from the same WeakMap anyway).

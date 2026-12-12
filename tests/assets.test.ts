@@ -87,6 +87,13 @@ type Common = {
   parseGlbJson: (buf: Buffer) => GltfJson;
   geometrySummary: (json: GltfJson) => Geometry;
   collectPayloadRows: (publicDir: string) => PayloadRow[];
+  sha256: (buf: Buffer) => string;
+  writeGlb: (json: unknown, bin: Buffer) => Buffer;
+  buildManifest: (
+    room: { id: string; budget: Record<string, number> },
+    roomDir: string,
+    tc: unknown,
+  ) => { files: { path: string; bytes: number; kind: string }[]; budget: Record<string, number> };
 };
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -196,6 +203,9 @@ describe.each(committedRooms)('public/assets/%s (room contract)', (room) => {
       // alone). The kit res itself lives in tools/gallery/layout.json (D-7), not here.
       const lmRows = manifest.files.map((f) => f.path).filter((p) => p.startsWith('lm/'));
       for (const row of lmRows) {
+        // Head 132: the st-george plate triplet is a known IMAGE row, not an atlas row — its
+        // own completeness law lives in buildManifest's plate-set checks (tools/common.mjs).
+        if (/^lm\/plate-(?:day|dusk|night)\.(?:webp|png)$/.test(row)) continue;
         const base = row
           .slice('lm/'.length)
           .replace(/\.ktx2$/, '')
@@ -532,7 +542,8 @@ describe('budget payload rows (tools/common.mjs collectPayloadRows)', () => {
 
 // --- §4.6 cache laws (R-UX1 slice 2): the loaders' per-session cache + the one-unit staging.
 
-import { createLoaders } from '../src/assets/loaders';
+import { createLoaders, type Loaders } from '../src/assets/loaders';
+import { fetchManifest } from '../src/assets/manifests';
 import type { PrefetchUnit } from '../src/world/prefetch';
 import type { RoomLedger, RoomManifest } from '../src/world/registry';
 
@@ -656,7 +667,7 @@ describe('createLoaders — stageUnit laws (§4.6)', () => {
         { kind: 'decode', roomId: 'jordan', path: 'probe/dusk.ktx2' },
         stagingManifest('jordan'),
       ),
-    ).rejects.toThrow(/not an lm row/);
+    ).rejects.toThrow(/not an lm/);
     loaders.dispose();
   });
 
@@ -1013,5 +1024,407 @@ describe('createLoaders — the row progress sink (R23-ux)', () => {
     expect(payload.glb.byteLength).toBe(4);
     expect(double.paths).toHaveLength(3);
     loaders.dispose();
+  });
+});
+
+// --- Head 132: the optional wall-plate triplet — the manifest law (buildManifest's
+// plate-set checks + the reader's exact spellings), the optional fetch lane and the
+// decode-unit fences. The plates are IMAGES: they count as texture bytes, never as KTX2
+// containers, and they never ride the required fetch or the prefetch units.
+
+const shaHex = (buf: Buffer): string => sha(buf);
+
+/** A minimal single-mesh GLB: buildManifest's geometry parse needs a parseable buffer. */
+const plateRoomGlb = (): Buffer => {
+  const json = {
+    asset: { version: '2.0' },
+    meshes: [{ name: 'm', primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }],
+    accessors: [
+      { type: 'VEC3', count: 3 },
+      { type: 'SCALAR', count: 3 },
+    ],
+    buffers: [{ byteLength: 0 }],
+  };
+  return common.writeGlb(json, Buffer.alloc(0));
+};
+
+describe('buildManifest — the plate-set law (head 132)', () => {
+  const tc = readJson(join(ROOT, 'tools', 'toolchain.json'));
+  const dir = mkdtempSync(join(tmpdir(), 'zimny-plates-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** A room dir with the given extra files (name → content); always carries the glb. */
+  const roomDir = (id: string, files: Record<string, Buffer>): string => {
+    const d = join(dir, id);
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, `${id}.glb`), plateRoomGlb());
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(join(d, path.slice(0, path.indexOf('/'))), { recursive: true });
+      writeFileSync(join(d, path), content);
+    }
+    return d;
+  };
+  const zeros = (n: number): Buffer => Buffer.alloc(n, 1);
+  /** build(roomId, dirId): the plate law keys on room.id — only 'st-george' recognizes them. */
+  const build = (roomId: string, dirId = roomId) =>
+    common.buildManifest(
+      {
+        id: roomId,
+        budget: { trianglesMax: 10, textureBytesMax: 2_400_000, payloadBytesMax: 4_000_000 },
+      },
+      join(dir, dirId),
+      tc,
+    );
+
+  it('a complete webp triplet + the three core atlases builds; plates are texture bytes', () => {
+    const id = 'st-george';
+    roomDir(id, {
+      'lm/day.ktx2': zeros(10),
+      'lm/dusk.ktx2': zeros(11),
+      'lm/night.ktx2': zeros(12),
+      'lm/plate-day.webp': zeros(20),
+      'lm/plate-dusk.webp': zeros(21),
+      'lm/plate-night.webp': zeros(22),
+    });
+    const m = build(id);
+    const plates = m.files.filter((f) => f.kind === 'plate');
+    expect(plates.map((f) => f.path).sort()).toEqual([
+      'lm/plate-day.webp',
+      'lm/plate-dusk.webp',
+      'lm/plate-night.webp',
+    ]);
+    const tex = m.files
+      .filter((f) => f.kind === 'ktx2' || f.kind === 'plate')
+      .reduce((t, f) => t + f.bytes, 0);
+    expect(tex).toBe(10 + 11 + 12 + 20 + 21 + 22);
+  });
+
+  it('a partial set refuses', () => {
+    const id = 'st-george-partial';
+    roomDir(id, {
+      'lm/day.ktx2': zeros(10),
+      'lm/dusk.ktx2': zeros(11),
+      'lm/night.ktx2': zeros(12),
+      'lm/plate-day.webp': zeros(20),
+      'lm/plate-dusk.webp': zeros(21),
+    });
+    expect(() => build('st-george', id)).toThrow(/expected exactly three plate rows, got 2/);
+  });
+
+  it('a mixed-extension set refuses', () => {
+    const id = 'st-george-mixed';
+    roomDir(id, {
+      'lm/day.ktx2': zeros(10),
+      'lm/dusk.ktx2': zeros(11),
+      'lm/night.ktx2': zeros(12),
+      'lm/plate-day.webp': zeros(20),
+      'lm/plate-dusk.webp': zeros(21),
+      'lm/plate-night.png': zeros(22),
+    });
+    expect(() => build('st-george', id)).toThrow(/share one extension/);
+  });
+
+  it('an unknown image refuses — only the six exact St George spellings are plates', () => {
+    const id = 'st-george-unknown';
+    roomDir(id, { 'lm/plate-foo.webp': zeros(20) });
+    expect(() => build('st-george', id)).toThrow(/unexpected artifact lm\/plate-foo\.webp/);
+  });
+
+  it('the plate spellings are st-george-only — another room refuses them outright', () => {
+    const id = 'jordan';
+    roomDir(id, { 'lm/plate-day.webp': zeros(20) });
+    expect(() => build('jordan', id)).toThrow(/unexpected artifact lm\/plate-day\.webp/);
+  });
+
+  it('the set requires the three core atlases', () => {
+    const id = 'st-george-nocore';
+    roomDir(id, {
+      'lm/dusk.ktx2': zeros(11),
+      'lm/night.ktx2': zeros(12),
+      'lm/plate-day.webp': zeros(20),
+      'lm/plate-dusk.webp': zeros(21),
+      'lm/plate-night.webp': zeros(22),
+    });
+    expect(() => build('st-george', id)).toThrow(
+      /the core atlas lm\/day\.ktx2 must be exactly one ktx2 row/,
+    );
+  });
+
+  it('the six byte counts together stay <= 480000, named with paths and sum', () => {
+    const id = 'st-george-over';
+    roomDir(id, {
+      'lm/day.ktx2': zeros(10),
+      'lm/dusk.ktx2': zeros(11),
+      'lm/night.ktx2': zeros(12),
+      'lm/plate-day.webp': zeros(200_000),
+      'lm/plate-dusk.webp': zeros(200_000),
+      'lm/plate-night.webp': zeros(200_000),
+    });
+    expect(() => build('st-george', id)).toThrow(/the combined LM set sums 600033 > 480000/);
+  });
+});
+
+/** A fetch double serving EXACT bytes per path — the sha256 law needs real content. */
+const contentDouble = (content: ReadonlyMap<string, Buffer>) => {
+  const paths: string[] = [];
+  const impl = ((url: string) => {
+    paths.push(String(url));
+    const hit = [...content].find(([path]) => String(url).endsWith(`/${path}`));
+    if (hit === undefined) return Promise.resolve({ ok: false, status: 404 } as never);
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      arrayBuffer: () => Promise.resolve(new Uint8Array(hit[1]).buffer),
+    } as never);
+  }) as unknown as typeof fetch;
+  return { impl, paths };
+};
+
+describe('createLoaders — fetchPlateSet (head 132, the optional lane)', () => {
+  /** The optional method is mandatory on the real loader — assert it once, per test. */
+  const platesOf = (loaders: Loaders) => {
+    const fn = loaders.fetchPlateSet;
+    if (fn === undefined) throw new Error('fetchPlateSet is not implemented');
+    return fn.bind(loaders);
+  };
+  const CONTENT = new Map<string, Buffer>([
+    ['lm/plate-day.webp', Buffer.from('plate-day-content')],
+    ['lm/plate-dusk.webp', Buffer.from('plate-dusk-content')],
+    ['lm/plate-night.webp', Buffer.from('plate-night-content')],
+    ['st-george.glb', Buffer.alloc(4, 1)],
+    ['lm/day.ktx2', Buffer.alloc(8, 1)],
+    ['lm/dusk.ktx2', Buffer.alloc(8, 1)],
+    ['lm/night.ktx2', Buffer.alloc(8, 1)],
+  ]);
+  const room = (
+    id: string,
+    files: readonly { path: string; bytes: number; sha256: string; kind: string }[],
+  ): RoomManifest =>
+    ({
+      id,
+      files,
+      lightmaps: { states: ['day'], res: null, intensity: null },
+      budget: { trianglesMax: 1, drawsMax: 1, textureBytesMax: 1, payloadBytesMax: 1 },
+      toolchain: {},
+    }) as unknown as RoomManifest;
+  const plateRows = (shas?: ReadonlyMap<string, string>) =>
+    [...CONTENT]
+      .filter(([path]) => path.startsWith('lm/plate-'))
+      .map(([path, buf]) => ({
+        path,
+        bytes: buf.length,
+        sha256: (shas?.get(path) ?? shaHex(buf)) as string,
+        kind: 'plate',
+      }));
+  const george = () =>
+    room('st-george', [
+      { path: 'st-george.glb', bytes: 4, sha256: 'a', kind: 'glb' },
+      { path: 'lm/day.ktx2', bytes: 8, sha256: 'b', kind: 'ktx2' },
+      { path: 'lm/dusk.ktx2', bytes: 8, sha256: 'c', kind: 'ktx2' },
+      { path: 'lm/night.ktx2', bytes: 8, sha256: 'd', kind: 'ktx2' },
+      ...plateRows(),
+    ]);
+
+  it('cold fetch fetches exactly three; re-entry hits the cache and fetches nothing', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    const manifest = george();
+    const first = await platesOf(loaders)(manifest, SIGNAL);
+    expect(double.paths).toHaveLength(3);
+    expect([...first.keys()].sort()).toEqual([
+      'lm/plate-day.webp',
+      'lm/plate-dusk.webp',
+      'lm/plate-night.webp',
+    ]);
+    expect(Buffer.from(first.get('lm/plate-day.webp') as ArrayBuffer).toString()).toBe(
+      'plate-day-content',
+    );
+    const second = await platesOf(loaders)(manifest, SIGNAL);
+    expect(double.paths).toHaveLength(3); // no further network
+    expect(second.get('lm/plate-day.webp')).toBe(first.get('lm/plate-day.webp'));
+    loaders.dispose();
+  });
+
+  it('a cache hit credits the row\u2019s full bytes to the sink at once', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    const manifest = george();
+    await platesOf(loaders)(manifest, SIGNAL);
+    const calls: Array<readonly [string, number]> = [];
+    await platesOf(loaders)(manifest, SIGNAL, (rowPath, loaded) => {
+      calls.push([rowPath, loaded] as const);
+    });
+    expect(double.paths).toHaveLength(3);
+    expect(calls.map(([row]) => row)).toEqual([
+      'lm/plate-day.webp',
+      'lm/plate-dusk.webp',
+      'lm/plate-night.webp',
+    ]);
+    for (const [, loaded] of calls) expect(loaded).toBeGreaterThan(0);
+    loaders.dispose();
+  });
+
+  it('a sha256 mismatch refuses loudly and caches nothing', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    const bad = new Map([...CONTENT.keys()].map((p) => [p, '0'.repeat(64)] as const));
+    await expect(
+      platesOf(loaders)(room('st-george', plateRows(bad) as never), SIGNAL),
+    ).rejects.toThrow(/sha256 mismatch lm\/plate-day\.webp/);
+    // nothing cached: the retry still goes to the network
+    await expect(
+      platesOf(loaders)(room('st-george', plateRows(bad) as never), SIGNAL),
+    ).rejects.toThrow(/sha256 mismatch/);
+    expect(double.paths).toHaveLength(6);
+    loaders.dispose();
+  });
+
+  it('a partial or mixed set refuses without fetching', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    const two = george()
+      .files.filter((f) => f.kind === 'plate')
+      .slice(0, 2);
+    await expect(platesOf(loaders)(room('st-george', two as never), SIGNAL)).rejects.toThrow(
+      /no complete plate set/,
+    );
+    const mixed = plateRows();
+    (mixed[2] as { path: string }).path = 'lm/plate-night.png';
+    await expect(platesOf(loaders)(room('st-george', mixed as never), SIGNAL)).rejects.toThrow(
+      /no complete plate set/,
+    );
+    await expect(platesOf(loaders)(room('jordan', plateRows() as never), SIGNAL)).rejects.toThrow(
+      /no complete plate set/,
+    );
+    expect(double.paths).toHaveLength(0);
+    loaders.dispose();
+  });
+
+  it('a member failure rejects the optional set — fetchRoom never rejects on its behalf', async () => {
+    const missing = new Map(CONTENT);
+    missing.delete('lm/plate-night.webp'); // 404
+    const double = contentDouble(missing);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    await expect(platesOf(loaders)(george(), SIGNAL)).rejects.toThrow(/404/);
+    const webpAfterSet = double.paths.filter((p) => p.endsWith('.webp')).length;
+    // the core room load is untouched: plates are filtered out before the required fetch
+    const payload = await loaders.fetchRoom(george(), SIGNAL);
+    expect(double.paths.filter((p) => p.endsWith('.webp')).length).toBe(webpAfterSet);
+    expect([...payload.ktx2.keys()]).toEqual(['lm/day.ktx2', 'lm/dusk.ktx2', 'lm/night.ktx2']);
+    loaders.dispose();
+  });
+
+  it('an abort propagates the signal\u2019s reason', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    const controller = new AbortController();
+    const reason = new Error('user-left-the-room');
+    controller.abort(reason);
+    await expect(platesOf(loaders)(george(), controller.signal)).rejects.toThrow(
+      'user-left-the-room',
+    );
+    loaders.dispose();
+  });
+
+  it('no plate decode units: a plate is never a core byte unit nor an lm decode', async () => {
+    const double = contentDouble(CONTENT);
+    const loaders = createLoaders(fakeRenderer(), spyLedger(), double.impl);
+    await expect(
+      loaders.stageUnit(
+        { kind: 'ktx2', roomId: 'st-george', path: 'lm/plate-day.webp' } as PrefetchUnit,
+        george(),
+      ),
+    ).rejects.toThrow(/never a core byte unit/);
+    await expect(
+      loaders.stageUnit(
+        { kind: 'decode', roomId: 'st-george', path: 'lm/plate-day.webp' } as PrefetchUnit,
+        george(),
+      ),
+    ).rejects.toThrow(/not an lm KTX2 row/);
+    expect(double.paths).toHaveLength(0);
+    loaders.dispose();
+  });
+});
+
+describe('fetchManifest — the plate kind is recognized only on the six exact spellings', () => {
+  const manifestOf = (id: string, extra: Record<string, unknown>): unknown => ({
+    id,
+    files: [
+      { path: `${id}.glb`, bytes: 4, sha256: 'a'.repeat(64), kind: 'glb' },
+      { path: 'lm/day.ktx2', bytes: 8, sha256: 'b'.repeat(64), kind: 'ktx2' },
+      extra,
+    ],
+    lightmaps: { states: [], res: null, intensity: null },
+    budget: { trianglesMax: 1, drawsMax: 1, textureBytesMax: 1, payloadBytesMax: 1 },
+    toolchain: {},
+  });
+  const fetchJson = (body: unknown) =>
+    (() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(body),
+      }) as never) as typeof fetch;
+
+  it('refuses a plate row elsewhere, a plate path as ktx2, and a plate row off-spelling', async () => {
+    await expect(
+      fetchManifest(
+        'jordan',
+        SIGNAL,
+        fetchJson(
+          manifestOf('jordan', {
+            path: 'lm/plate-day.webp',
+            bytes: 20,
+            sha256: 'c'.repeat(64),
+            kind: 'plate',
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/bad shape/);
+    await expect(
+      fetchManifest(
+        'st-george',
+        SIGNAL,
+        fetchJson(
+          manifestOf('st-george', {
+            path: 'lm/plate-day.webp',
+            bytes: 20,
+            sha256: 'c'.repeat(64),
+            kind: 'ktx2',
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/bad shape/);
+    await expect(
+      fetchManifest(
+        'st-george',
+        SIGNAL,
+        fetchJson(
+          manifestOf('st-george', {
+            path: 'lm/plate-eagle.webp',
+            bytes: 20,
+            sha256: 'c'.repeat(64),
+            kind: 'plate',
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/bad shape/);
+    // the refusals cache nothing (a failed shape is never cached per room id)
+  });
+
+  it('accepts a plate row on st-george at an exact spelling', async () => {
+    const m = await fetchManifest(
+      'st-george',
+      SIGNAL,
+      fetchJson(
+        manifestOf('st-george', {
+          path: 'lm/plate-day.webp',
+          bytes: 20,
+          sha256: 'c'.repeat(64),
+          kind: 'plate',
+        }),
+      ),
+    );
+    expect((m as unknown as { files: unknown[] }).files).toHaveLength(3);
   });
 });

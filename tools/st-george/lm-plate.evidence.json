@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "kind": "wall-plate numeric selected-set receipt",
+  "mode": "report --stage",
+  "installed": {
+    "manifest": [
+      {
+        "path": "lm/plate-day.webp",
+        "bytes": 70308,
+        "sha256": "a3b231ded17480cc1ddbd0af1a3e6d750cee570a21a5249ad6faaf9bea0e738d",
+        "kind": "plate"
+      },
+      {
+        "path": "lm/plate-dusk.webp",
+        "bytes": 61162,
+        "sha256": "86f01ca94ac06ac01980d1362fd96f98e0b66b8cd02f97b43970f1d2224b550e",
+        "kind": "plate"
+      },
+      {
+        "path": "lm/plate-night.webp",
+        "bytes": 79492,
+        "sha256": "11fa2039f0f8d8a11a69105ec8f9a420e67b8d77b972c39f2d11b910e0e65511",
+        "kind": "plate"
+      }
+    ],
+    "plateFiles": [
+      {
+        "state": "day",
+        "path": "lm/plate-day.webp",
+        "bytes": 70308,
+        "sha256": "a3b231ded17480cc1ddbd0af1a3e6d750cee570a21a5249ad6faaf9bea0e738d",
+        "rgbSha256": "a4502463bef613962a9a6249e67f4f35a19a43c1f3c1aaf3db23a94e37cfee05"
+      },
+      {
+        "state": "dusk",
+        "path": "lm/plate-dusk.webp",
+        "bytes": 61162,
+        "sha256": "86f01ca94ac06ac01980d1362fd96f98e0b66b8cd02f97b43970f1d2224b550e",
+        "rgbSha256": "86d4d77edee953967a108ee9a7b18ba1071d2a05bdeb302bce28c85f20004031"
+      },
+      {
+        "state": "nightChandeliers",
+        "path": "lm/plate-night.webp",
+        "bytes": 79492,
+        "sha256": "11fa2039f0f8d8a11a69105ec8f9a420e67b8d77b972c39f2d11b910e0e65511",
+        "rgbSha256": "210dd9b0fa7ab15f6da903aa68c0a2510f189e1c550754909ba449b5a9c49bb2"
+      }
+    ],
+    "atlasBytes": {
+      "day": 74437,
+      "dusk": 65553,
+      "night": 108632
+    },
+    "plateBytes": [70308, 61162, 79492],
+    "plateTotal": 210962,
+    "lmTotal": 459584,
+    "hardCap": 480000,
+    "frozenLimit": 253595
+  },
+  "table": {
+    "rung": "R2",
+    "delta": 2,
+    "size": [652, 426],
+    "rows": 3,
+    "container": "webp"
+  },
+  "hashes": {
+    "atlasSha256": {
+      "day": "c84b4faf2606f7b9c225b120e321aed2dbb04367a7f7403a2b6eed2c3520d9f3",
+      "dusk": "045163ef7a2bd1960730a1609c25c7050b7376f7f4b7b6fca5b0e1aa62284960",
+      "nightChandeliers": "41d6ba6a9454587e25de193bb268904ebd4c69adaddd6b094434649e8be547f5"
+    },
+    "plateSha256": {
+      "day": "a3b231ded17480cc1ddbd0af1a3e6d750cee570a21a5249ad6faaf9bea0e738d",
+      "dusk": "86f01ca94ac06ac01980d1362fd96f98e0b66b8cd02f97b43970f1d2224b550e",
+      "nightChandeliers": "11fa2039f0f8d8a11a69105ec8f9a420e67b8d77b972c39f2d11b910e0e65511"
+    },
+    "stagePngSha256": {
+      "day": "ed544b23d552a9d630a7f72f573504fe28cc5138a0606a4dd9d928951f21d3b8",
+      "dusk": "19556e19d96472423ba9973801f762302722ddb5dfd9d846c31d28f9eaab0c56",
+      "nightChandeliers": "d91db2127e71adb31c4cc6fe110a3bf0277578f14685752e5ccefcb79a132977"
+    }
+  },
+  "storedSheets": {
+    "day": {
+      "walls": {
+        "old": {
+          "p50": 2,
+          "p99": 20,
+          "ratio": 0.9652073655254915
+        },
+        "new": {
+          "max": 2,
+          "p50": 0,
+          "p99": 2,
+          "ratio": 0.9897345209276824
+        },
+        "cells": {
+          "east-wall/front": {
+            "old": {
+              "p50": 1,
+              "p99": 4
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "north-wall/front": {
+            "old": {
+              "p50": 2,
+              "p99": 20
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "south-wall/front": {
+            "old": {
+              "p50": 2,
+              "p99": 20
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          }
+        },
+        "eightBitTerraces": {
+          "referenceLeg": "stage composition (the float EXR leg is absent on this machine; see the receipt)",
+          "flatPairFraction": {
+            "stock": 0.865,
+            "png": 0.647,
+            "exr": 0.58
+          },
+          "png_minus_exr": {
+            "n": 211002,
+            "mean": 0.605,
+            "p50": 0,
+            "p90": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "eightBitTerraces": false
+        }
+      }
+    },
+    "dusk": {
+      "walls": {
+        "old": {
+          "p50": 3,
+          "p99": 25,
+          "ratio": 1.095679987064685
+        },
+        "new": {
+          "max": 2,
+          "p50": 0,
+          "p99": 2,
+          "ratio": 0.9948467992855189
+        },
+        "cells": {
+          "east-wall/front": {
+            "old": {
+              "p50": 1,
+              "p99": 4
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "north-wall/front": {
+            "old": {
+              "p50": 3,
+              "p99": 26
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "south-wall/front": {
+            "old": {
+              "p50": 3,
+              "p99": 32
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          }
+        },
+        "eightBitTerraces": {
+          "referenceLeg": "stage composition (the float EXR leg is absent on this machine; see the receipt)",
+          "flatPairFraction": {
+            "stock": 0.883,
+            "png": 0.673,
+            "exr": 0.608
+          },
+          "png_minus_exr": {
+            "n": 211002,
+            "mean": 0.583,
+            "p50": 0,
+            "p90": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "eightBitTerraces": false
+        }
+      }
+    },
+    "nightChandeliers": {
+      "walls": {
+        "old": {
+          "p50": 3,
+          "p99": 20,
+          "ratio": 1.1134278745221962
+        },
+        "new": {
+          "max": 2,
+          "p50": 0,
+          "p99": 2,
+          "ratio": 0.99686501261253
+        },
+        "cells": {
+          "east-wall/front": {
+            "old": {
+              "p50": 1,
+              "p99": 5
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "north-wall/front": {
+            "old": {
+              "p50": 3,
+              "p99": 21
+            },
+            "new": {
+              "p50": 1,
+              "p99": 2
+            }
+          },
+          "south-wall/front": {
+            "old": {
+              "p50": 3,
+              "p99": 20
+            },
+            "new": {
+              "p50": 1,
+              "p99": 2
+            }
+          }
+        },
+        "eightBitTerraces": {
+          "referenceLeg": "stage composition (the float EXR leg is absent on this machine; see the receipt)",
+          "flatPairFraction": {
+            "stock": 0.839,
+            "png": 0.57,
+            "exr": 0.491
+          },
+          "png_minus_exr": {
+            "n": 211002,
+            "mean": 0.745,
+            "p50": 0,
+            "p90": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "eightBitTerraces": false
+        }
+      }
+    },
+    "dim": {
+      "walls": {
+        "old": {
+          "p50": 2.998986648850054,
+          "p99": 25.000506675574975,
+          "ratio": 1.0956463335716462
+        },
+        "new": {
+          "max": 2,
+          "p50": 0,
+          "p99": 2,
+          "ratio": 0.9948467872329293
+        },
+        "cells": {
+          "east-wall/front": {
+            "old": {
+              "p50": 1,
+              "p99": 3.9992399866375408
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "north-wall/front": {
+            "old": {
+              "p50": 2.998986648850054,
+              "p99": 25.996199933187704
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "south-wall/front": {
+            "old": {
+              "p50": 2.998986648850054,
+              "p99": 31.994679906462785
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          }
+        },
+        "eightBitTerraces": {
+          "referenceLeg": "stage composition (the float EXR leg is absent on this machine; see the receipt)",
+          "flatPairFraction": {
+            "stock": 0.831,
+            "png": 0.558,
+            "exr": 0.492
+          },
+          "png_minus_exr": {
+            "n": 211002,
+            "mean": 0.583,
+            "p50": 0,
+            "p90": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "eightBitTerraces": false
+        }
+      }
+    },
+    "bright": {
+      "walls": {
+        "old": {
+          "p50": 1.6732512740195538,
+          "p99": 18.80246177941339,
+          "ratio": 0.9854778756308242
+        },
+        "new": {
+          "max": 2,
+          "p50": 0,
+          "p99": 2,
+          "ratio": 0.9932013457714627
+        },
+        "cells": {
+          "east-wall/front": {
+            "old": {
+              "p50": 0.6732512740195536,
+              "p99": 3
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "north-wall/front": {
+            "old": {
+              "p50": 1.6930050960782146,
+              "p99": 19.26748725980446
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          },
+          "south-wall/front": {
+            "old": {
+              "p50": 1.9802461779413392,
+              "p99": 20.03950764411732
+            },
+            "new": {
+              "p50": 0,
+              "p99": 2
+            }
+          }
+        },
+        "eightBitTerraces": {
+          "referenceLeg": "stage composition (the float EXR leg is absent on this machine; see the receipt)",
+          "flatPairFraction": {
+            "stock": 0.831,
+            "png": 0.558,
+            "exr": 0.492
+          },
+          "png_minus_exr": {
+            "n": 211002,
+            "mean": 0.588,
+            "p50": 0,
+            "p90": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "eightBitTerraces": false
+        }
+      }
+    }
+  },
+  "smearRead": {
+    "day": {
+      "smear": {
+        "p50": 0,
+        "p99": 2
+      },
+      "read": {
+        "p50": 2.000000000000001,
+        "p99": 42.166666666666664
+      }
+    },
+    "dusk": {
+      "smear": {
+        "p50": 0,
+        "p99": 2
+      },
+      "read": {
+        "p50": 2.8611111111111143,
+        "p99": 44.27777777777779
+      }
+    },
+    "nightChandeliers": {
+      "smear": {
+        "p50": 0,
+        "p99": 2
+      },
+      "read": {
+        "p50": 2.8333333333333997,
+        "p99": 41.944444444444485
+      }
+    },
+    "dim": {
+      "smear": {
+        "p50": 0,
+        "p99": 2
+      },
+      "read": {
+        "p50": 2.8783380806601997,
+        "p99": 44.282755154681766
+      }
+    },
+    "bright": {
+      "smear": {
+        "p50": 0,
+        "p99": 2
+      },
+      "read": {
+        "p50": 1.8333333333333321,
+        "p99": 43.24999999999999
+      }
+    }
+  },
+  "seams": {
+    "ring": {
+      "storedVsSmooth": {
+        "p50": 0,
+        "p99": 0.305556,
+        "n": 3886
+      },
+      "storedVsStock": {
+        "p50": 4,
+        "p99": 10,
+        "n": 3886
+      },
+      "note": "the 128 ring analogue - recorded evidence, never a cutter rejection flag"
+    },
+    "join": {
+      "status": "BLOCKED",
+      "why": "the 128 seam machinery is a raster-adjacency statistic (classMetrics' jump reducer over the atlas mask) with no physical wall-neighbour pairing, and the GLB's uv1 is EXT_meshopt_compressed - the offline NodeIO read crashes (the 132 record). The wiring's own rule: missing join support blocks RELEASE, not the cutter selection.",
+      "coverage": "not paired",
+      "unmatchedEdges": "all wall/other-face boundary segments",
+      "blocksRelease": true,
+      "blocksCutterSelection": false
+    }
+  },
+  "fingerprint": "a39aea817ce9a33ec633c665ce2ec1248e42af5debd18897b2880f880c8cc999",
+  "notes": [
+    "the terraces reference leg is the stage composition (the float EXR leg is absent on this machine)",
+    "the join seam is BLOCKED per the wiring (blocks release, not the cutter selection)"
+  ]
+}

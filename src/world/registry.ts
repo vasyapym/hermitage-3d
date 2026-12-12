@@ -107,7 +107,7 @@ export type RoomFileRow = Readonly<{
   path: string;
   bytes: number;
   sha256: string;
-  kind: 'glb' | 'ktx2';
+  kind: 'glb' | 'ktx2' | 'plate';
 }>;
 export type RoomManifest = Readonly<{
   id: string;
@@ -154,6 +154,16 @@ export interface RoomAssetService {
     signal: AbortSignal,
     onBytes?: RowByteSink,
   ): Promise<RoomPayload>;
+  /**
+   * The optional St George wall-plate triplet (head 132): lossless image bytes cached beside
+   * the three core atlases. Optional on the interface — stock services and test fixtures
+   * never implement it; the real loader does. Absent service = the room loads stock.
+   */
+  fetchPlateSet?(
+    manifest: RoomManifest,
+    signal: AbortSignal,
+    onBytes?: RowByteSink,
+  ): Promise<ReadonlyMap<string, ArrayBuffer>>;
   mountParsed(roomId: RoomId, payload: RoomPayload): Promise<RoomObject>;
   /** §4: decode the room's lm ktx2 rows (hold-only; the caller maps paths via blend's stateOfPath). */
   decodeRoomTextures(

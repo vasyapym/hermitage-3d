@@ -380,7 +380,7 @@ export type MobileCTextureAllocation = {
 };
 export type MobileCLedgerRow = {
   rowId: MobileCId;
-  kind: 'glb' | 'ktx2' | 'texture' | 'material' | 'geometry' | 'renderTarget';
+  kind: 'glb' | 'ktx2' | 'plate' | 'texture' | 'material' | 'geometry' | 'renderTarget';
   allocationId: MobileCField<MobileCId>;
   sourceBytes: number;
   compressedPayloadBytes: MobileCField<number>;

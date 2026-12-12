@@ -20,6 +20,24 @@
       "kind": "ktx2"
     },
     {
+      "path": "lm/plate-day.webp",
+      "bytes": 70308,
+      "sha256": "a3b231ded17480cc1ddbd0af1a3e6d750cee570a21a5249ad6faaf9bea0e738d",
+      "kind": "plate"
+    },
+    {
+      "path": "lm/plate-dusk.webp",
+      "bytes": 61162,
+      "sha256": "86f01ca94ac06ac01980d1362fd96f98e0b66b8cd02f97b43970f1d2224b550e",
+      "kind": "plate"
+    },
+    {
+      "path": "lm/plate-night.webp",
+      "bytes": 79492,
+      "sha256": "11fa2039f0f8d8a11a69105ec8f9a420e67b8d77b972c39f2d11b910e0e65511",
+      "kind": "plate"
+    },
+    {
       "path": "probe/dusk.ktx2",
       "bytes": 7760,
       "sha256": "e2d76d8e22fbd8a1a89c6420bdf3ffa7b2ef6c9451ee543c4aa2d4fa4eabd750",

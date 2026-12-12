@@ -13,6 +13,17 @@ const cache = new Map<string, RoomManifest>();
 
 const SHA_PATTERN = /^[0-9a-f]{64}$/;
 
+// Head 132: the optional wall-plate triplet — the 'plate' kind is recognized ONLY on these
+// six exact St George spellings (and never as a KTX2 container).
+const PLATE_PATHS = new Set([
+  'lm/plate-day.webp',
+  'lm/plate-dusk.webp',
+  'lm/plate-night.webp',
+  'lm/plate-day.png',
+  'lm/plate-dusk.png',
+  'lm/plate-night.png',
+]);
+
 const isIntensityRow = (value: unknown): value is RoomManifest['lightmaps']['intensity'] => {
   if (value === null) return true;
   if (typeof value !== 'object') return false;
@@ -45,13 +56,18 @@ const isManifest = (value: unknown, id: string): value is RoomManifest => {
   }
   return m.files.every((row) => {
     const r = row as Record<string, unknown>;
+    const platePath = typeof r.path === 'string' && PLATE_PATHS.has(r.path);
+    const kindOk =
+      r.kind === 'glb' ||
+      (r.kind === 'ktx2' && !platePath) ||
+      (r.kind === 'plate' && id === 'st-george' && platePath);
     return (
       typeof r.path === 'string' &&
       r.path.length > 0 &&
       typeof r.bytes === 'number' &&
       typeof r.sha256 === 'string' &&
       SHA_PATTERN.test(r.sha256) &&
-      (r.kind === 'glb' || r.kind === 'ktx2')
+      kindOk
     );
   });
 };

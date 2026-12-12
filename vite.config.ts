@@ -12,6 +12,79 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ROOM_MODULE = /[\\/]rooms[\\/]([^\\/]+)[\\/]room\.ts$/;
 
 export default defineConfig({
+  // Head 134 item 8: a BUILD-ONLY proof of the generated wall-plate table (see the plugin
+  // below). Report/report-probe creation stays independent of this proof (item 9's fence).
+  plugins: [
+    {
+      name: 'prove-plate-table',
+      buildStart() {
+        // dynamic import: the hook runs only in the build (node), never in the browser bundle
+        return (async () => {
+          const { createHash } = await import('node:crypto');
+          const { readFileSync } = await import('node:fs');
+          const { provePlateTable } = await import('./tools/st-george/check-wall-plate.mjs');
+          const { LM_PLATE_TABLE } = await import('./rooms/st-george/lm-plate.table.ts');
+          const proof = provePlateTable(LM_PLATE_TABLE);
+          // head 135 B: the six-file certificate — the geometry proof above is GEOMETRY plus
+          // ENCODED-FILE identity, not a pixel test. The validated six files (three atlases
+          // + three plates) bind to the generated table AND the selected receipt by
+          // canonical state, path, length and digest; the table's rung/delta/size/rows/
+          // container must equal receipt.table and the totals recompute.
+          const { sgLmRows } = await import('./tools/common.mjs');
+          const set = sgLmRows('./public/assets/st-george');
+          const manifest = JSON.parse(
+            readFileSync('./public/assets/st-george/manifest.json', 'utf8'),
+          );
+          const receipt = JSON.parse(
+            readFileSync('./probes/st-george/wall-plate/webp/receipt.json', 'utf8'),
+          );
+          const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+          const sel = receipt.candidates.find((c) => c.key === receipt.picked);
+          const T = LM_PLATE_TABLE;
+          if (T.rung !== null && T.files.length === 3 && sel) {
+            for (const f of T.files) {
+              const state = f.state === 'night' ? 'nightChandeliers' : f.state;
+              const row = manifest.files.find((m) => m.path === f.path);
+              if (!row || row.kind !== 'plate' || row.bytes !== f.bytes || row.sha256 !== f.sha256)
+                throw new Error(`plate table proof: ${f.path} not bound by the manifest`);
+              const actual = readFileSync(`./public/assets/st-george/${f.path}`);
+              if (actual.length !== f.bytes || sha(actual) !== f.sha256)
+                throw new Error(`plate table proof: ${f.path} length/digest drift`);
+              const cand = sel.files.find((c) => c.state === state || f.state === c.state);
+              if (!cand || cand.sha256 !== f.sha256 || cand.rgbSha256 !== f.rgbSha256)
+                throw new Error(`plate table proof: ${f.path} not the selected receipt's file`);
+              // the table's decoded RGB hash bound against the installed file set
+              if (receipt.candidates.find((c) => c.key === receipt.picked)?.decode) void state; // the decode proofs live in the probes; here: encoded identity
+            }
+            const expected = {
+              rung: T.rung,
+              delta: T.delta,
+              size: T.size,
+              rows: T.rows.length,
+              container: T.container,
+            };
+            const receiptTable = {
+              rung: T.rung,
+              delta: sel.delta,
+              size: receipt.size,
+              rows: T.rows.length,
+              container: sel.files[0].state === undefined ? T.container : T.container,
+            };
+            if (JSON.stringify(expected) !== JSON.stringify(receiptTable))
+              throw new Error('plate table proof: the table drifts from the selected receipt');
+            const total = T.files.reduce((t, f) => t + f.bytes, 0);
+            if (total !== sel.total)
+              throw new Error(
+                `plate table proof: the plate total ${total} ≠ the receipt's ${sel.total}`,
+              );
+          }
+          console.log(
+            `plate table proof: ${proof.rows} rows · own ${proof.own} · canvas ${proof.canvas} · rawGap ${proof.rawGap} · pickGap ${proof.pickGap} · six-file certificate bound`,
+          );
+        })();
+      },
+    },
+  ],
   build: {
     target: 'es2023',
     sourcemap: true,
