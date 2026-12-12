@@ -62,3 +62,9 @@ The owner's sitting word (2026-12-12, on the served page): «ok it is fine. smal
 ## The next round (the thinker's pointer)
 
 - The stylobate question stays first — «look through the existing fence, not over it»: a continuous bearing read through the snowless view → study; isolated flashes → leave the square empty; the lanterns still need a mounting detail (the placement evidence first). The register's other parked successors (DEC-041): the square lanterns, the flanking massings, the facade pavement strip, the wet-sett sheen.
+
+## The merge
+
+- The other session's push landed first: 017e7b7 (the st-george atlas swap) → main. The merge 4e617c4 on the branch auto-merged (no conflicts; validate green — 92 files/1,556 tests, budgets green, the atlas at its 748,160 cap), then the push to main (the owner's deploy word — «i don't see the change on deployed website»).
+- The ledger's merged number 310,967 = the stale 302,244 row + the sg-wall base drift to 305,911 (the 9880f16-era fixes their push didn't re-measure) + the round's +1,436 + the atlas side's +4,127 — their push skipped the ledger re-measure; the union line catches it. The reservation (≤ +2,500 B, 1,436 spent) released at the merge; no DEC — the laws live in the column's code + tests + license rows.
+- The union's FULL battery runs post-merge (the last-merge gate); CI on the main push runs the same suite. The declared flip set on the union: the round's six square flips (the four owed + noon/oct-night) + their atlas's own declared set + the G1 pre-existing ×3; the re-baseline DEC + the five eye questions ride the sitting.
