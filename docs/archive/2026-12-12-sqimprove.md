@@ -43,7 +43,7 @@ The thinker ruled (astra 6.3, the relay; the vault's dispositions.md): one study
 
 - JS +1,436 gz for the round of the ≤ +2,500 reserved (306,840 gz of 350,000 measured at the branch head; the reservation row rides docs/budget-ledger.md, the DEC number assigns at merge; main's ledger row reads 302,244 — the 9880f16 wall-light fix landed after it unmeasured, so the merge re-measures).
 - tris 676 → 1,410 of the 1,500 ceiling; kit 6/6, no new draws; the license row added (`docs/artistic-license.md`: the ~10 m compression + the eagles→shoulders reduction).
-- Tests 1,572 → 1,576 (+4, no deletions — one subagent miscounted its own log, verified); validate PASS (typecheck, biome, build, budget, records-check) at every commit.
+- Tests 1,571 → 1,578 (+7 — the column file alone 24 → 31; one subagent miscounted its own log mid-round, the orchestrator's own +4/1,576 figure was the same class of error, corrected here at the close); validate PASS (typecheck, biome, build, budget, records-check) at every commit.
 
 ## The FULL gate verdict
 
