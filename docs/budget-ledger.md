@@ -49,6 +49,6 @@ that decides whether a next round's declared allowance fits. The project-course 
 
 ## Open reservations
 
-| (none - the released rows histories live in the round archives)
+| sq-improve — ≤ +2,500 B gz shared JS reserved (the bearing's +506 B measured 2026-12-12; DEC number assigned by the integrating authority at merge) | 2026-12-12 |
 
 **Update log:** cut — history lives in the round archives.

@@ -39,6 +39,31 @@ export const COLUMN_PEDESTAL = { heightM: 4.25, widthM: 5.6 } as const;
 /** One flat bronze face per pedestal side, standing 3 cm proud: no relief geometry. */
 export const COLUMN_RELIEF = { widthM: 5.24, heightM: 3.1, standoffM: 0.03 } as const;
 
+/**
+ * DECLARED (the bearing recut): the cap assembly that owns the free 0.575 m between the relief
+ * band's top edge (y 7.575) and the pinned shaft onset (y 8.15) — the base mouldings the research
+ * sheet's «ground → shaft bottom ~10 m» implies and the pinned chain compresses into this zone
+ * (docs/artistic-license.md, this round's row). Bottom-up: the recessed return course, the square
+ * cap's lip (a tall plain fascia over a deep dark soffit — no intermediate tilted lit band: at a
+ * 6.6° sun every such band self-acnes in the shadow map), then the circular roll whose convex
+ * underside turns under. The section is spent on what the below-eye walk sees; the horizontal
+ * top is tucked under the roll and gets nothing.
+ */
+export const COLUMN_BEARING = {
+  returnH: 0.175, // the return course: y 7.575–7.75
+  returnInsetM: 0.08, // its face set back from the 5.6 m pedestal plane
+  lipH: 0.22, // the lip course: y 7.75–7.97 (fascia the full height, soffit its full depth)
+  lipProjectionM: 0.15, // the fascia proud of the pedestal plane (half-width 2.95)
+  rollH: 0.18, // the roll: y 7.97–8.15
+  rollBedRadiusM: 2.55, // its bed on the cap head's sealing face
+  rollCrownRadiusM: 3.0, // the crown — it must overhang the lip's plane (2.95): from below,
+  // a roll recessed behind a projecting lip is invisible; the overhang is what reads. It also
+  // stays shallow on purpose: a deeper overhang throws the high-sun shadow boundary onto the
+  // sunlit fascia (dithered steps), while this one lands every boundary on the down-facing
+  // soffit ring and roll underside — faces that take no direct sun at any hour
+  rollCrownY: 0.09, // the crown's height above the roll's bed
+} as const;
+
 export const COLUMN_SHAFT = {
   heightM: 25.6,
   baseRadiusM: 3.66 / 2,
@@ -47,6 +72,28 @@ export const COLUMN_SHAFT = {
   rings: 8,
   entasisFromT: 1 / 3, // cylindrical lower third, parabolic diminution above (unfluted)
 } as const;
+
+/**
+ * DECLARED: the bearing roll's lathe silhouette, BOTTOM-UP per the lathe normal convention —
+ * [radius, height above its bed]. The swell crowns past the lip's plane, the underside turns
+ * under (dark from the walk), the taper narrows onto the shaft, and the closing band is
+ * tangent-vertical at the shaft base radius — the join the cylindrical light reads through
+ * without a crease (and the lathe's seam carries it around the circumference unchanged).
+ */
+export const COLUMN_ROLL_PROFILE: ReadonlyArray<readonly [number, number]> = [
+  [COLUMN_BEARING.rollBedRadiusM, 0],
+  [2.85, 0.02], // the declared swell stations between bed and crown
+  [2.97, 0.055],
+  [COLUMN_BEARING.rollCrownRadiusM, 0.075],
+  [COLUMN_BEARING.rollCrownRadiusM, COLUMN_BEARING.rollCrownY], // the closing outward band is
+  // vertical: the crown's tangent passes through vertical, so the roll crowns smoothly instead
+  // of ridging
+  [2.87, 0.12], // the declared taper stations between crown and shaft
+  [COLUMN_BEARING.rollBedRadiusM, 0.145],
+  [2.1, 0.165],
+  [COLUMN_SHAFT.baseRadiusM, 0.17],
+  [COLUMN_SHAFT.baseRadiusM, COLUMN_BEARING.rollH],
+];
 
 /** DERIVED: the band above the shaft top — capital, angel pedestal, figure, cross. 13.75 m. */
 export const COLUMN_FINIAL_BAND_M =
@@ -130,11 +177,15 @@ export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
   return out;
 }
 
-/** The exact built count, part by part (the builder asserts it; the test pins 676). */
+/** The exact built count, part by part (the builder asserts it; the test pins 1,146). */
 export const COLUMN_PART_TRIANGLES = {
   plinth: COLUMN_PLINTH.steps * 12,
-  pedestal: 12,
+  pedestal: 12, // the body box — the bearing recut moved its top edge to the relief band's top
   reliefs: 4 * 2,
+  bearingReturn: 12,
+  bearingLip: 4 * 2 * 2, // the swept lip: four sides × two bands (soffit, fascia), hard arrises
+  bearingCapHead: 4 * 1 * 2 + 2, // the soffit ring under the roll + the sealing top face
+  bearingRoll: COLUMN_SHAFT.segments * (COLUMN_ROLL_PROFILE.length - 1) * 2,
   shaft: COLUMN_SHAFT.segments * COLUMN_SHAFT.rings * 2,
   echinus: COLUMN_SHAFT.segments * 2,
   abacus: 12,

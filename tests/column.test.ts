@@ -22,6 +22,7 @@ import {
   presentationForArrival,
 } from '../src/sky/arrival';
 import {
+  COLUMN_BEARING,
   COLUMN_CAPITAL,
   COLUMN_CROSS_HEIGHT_M,
   COLUMN_ERA,
@@ -31,6 +32,8 @@ import {
   COLUMN_PEDESTAL,
   COLUMN_PLINTH,
   COLUMN_RAIL_CLEARANCE_M,
+  COLUMN_RELIEF,
+  COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
   COLUMN_SOURCE,
   COLUMN_TOTAL_HEIGHT_M,
@@ -107,15 +110,38 @@ describe('1 · the sourced chain', () => {
     expect(COLUMN_SHAFT.baseRadiusM).toBeLessThan(COLUMN_PEDESTAL.widthM / 2);
     expect(COLUMN_PEDESTAL.widthM).toBeLessThan(COLUMN_PLINTH.footprintM);
   });
+
+  it('recuts the bearing: the cap assembly fills the free 0.575 m and crowns past the lip', () => {
+    const b = COLUMN_BEARING;
+    // The free zone: the pedestal's height above the relief band's top edge — the assembly must
+    // fill it exactly, so the pinned shaft onset (y 8.15) stays the roll's head.
+    const free = COLUMN_PEDESTAL.heightM - (COLUMN_PEDESTAL.heightM + COLUMN_RELIEF.heightM) / 2;
+    expect(b.returnH + b.lipH + b.rollH).toBeCloseTo(free, 9);
+    const lipHalf = COLUMN_PEDESTAL.widthM / 2 + b.lipProjectionM;
+    expect(lipHalf).toBeGreaterThan(COLUMN_PEDESTAL.widthM / 2); // the lip projects
+    expect(b.rollCrownRadiusM).toBeGreaterThan(lipHalf); // the crown overhangs the lip: from
+    // the below-eye walk, a roll recessed behind a projecting lip is invisible — the overhang
+    // is the rounded seat's only read
+    const profile = COLUMN_ROLL_PROFILE;
+    expect(profile[0]?.[1]).toBe(0); // the bed sits on the lip's top face
+    expect(profile[0]?.[0]).toBeLessThan(COLUMN_PEDESTAL.widthM / 2); // …inside the lip's plane
+    const last = profile.length - 1;
+    expect(profile[last]?.[0]).toBe(COLUMN_SHAFT.baseRadiusM); // the join at the shaft base
+    expect(profile[last]?.[1]).toBeCloseTo(b.rollH, 9);
+    const prev = profile[last - 1];
+    expect((profile[last]?.[0] ?? 0) - (prev?.[0] ?? 0)).toBe(0); // the closing band is
+    // tangent-vertical: the cylindrical light reads through the join without a crease
+    expect((prev?.[1] ?? 0) - (profile[last]?.[1] ?? 0)).toBeLessThan(0); // bottom-up lathe
+  });
 });
 
 describe('2 · one draw, one material, the exact count', () => {
   const build = buildColumn();
 
-  it('builds 676 triangles under the 1,500 ceiling', () => {
-    expect(build.triangles).toBe(676);
+  it('builds 1,146 triangles under the 1,500 ceiling', () => {
+    expect(build.triangles).toBe(1146);
     expect(build.triangles).toBeLessThanOrEqual(COLUMN_TRIANGLE_CEILING);
-    expect(build.mesh.geometry.getAttribute('position').count).toBe(676 * 3);
+    expect(build.mesh.geometry.getAttribute('position').count).toBe(1146 * 3);
   });
 
   it('is one mesh, one Lambert, vertex colours, no groups, no custom program key', () => {
