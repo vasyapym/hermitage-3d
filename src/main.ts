@@ -1300,7 +1300,7 @@ const ensureRoom = (id: RoomId): Promise<void> => {
   const promise = (async () => {
     // r16 interim: no external abort source exists until the rail prefetch lands (r18).
     const controller = new AbortController();
-    const manifest = await fetchManifest(id, controller.signal);
+    const manifest = await fetchManifest.entry(id, controller.signal);
     const record = progressOf(id);
     record.stage = 'bytes';
     record.totalBytes = manifest.files.reduce((sum, row) => sum + row.bytes, 0); // R23-ux: the payload total

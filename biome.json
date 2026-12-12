@@ -11,6 +11,7 @@
       "!tools/gallery/atlas.lock.json",
       "!tools/st-george/law.json",
       "!tools/st-george/census.json",
+      "!tools/st-george/lm-chart.evidence.json",
       "!tests/fixtures"
     ]
   },

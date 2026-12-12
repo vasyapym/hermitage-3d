@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
+export { computeLayout, computeRows };
+
 const need = (ok, why) => {
   if (!ok) throw new Error(`check-wall-plate: ${why}`);
 };

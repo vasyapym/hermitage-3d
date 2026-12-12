@@ -117,6 +117,12 @@ export type RoomManifest = Readonly<{
     res: number | null;
     /** All three entries required, finite, > 0 when the record exists (manifests.ts checks). */
     intensity: LightmapIntensity | null;
+    requiredChart?: Readonly<{
+      kind: 'sg-chart';
+      version: 2;
+      required: true;
+      generation: string;
+    }>;
   }>;
   budget: RoomBudget;
   toolchain: Readonly<Record<string, string>>;
@@ -141,7 +147,11 @@ export type RegistryEntry =
       thunk: () => Promise<RoomModule>;
     }>;
 export type RoomEntry = Extract<RegistryEntry, { kind: 'room' }>;
-export type RoomPayload = Readonly<{ glb: ArrayBuffer; ktx2: ReadonlyMap<string, ArrayBuffer> }>;
+export type RoomPayload = Readonly<{
+  glb: ArrayBuffer;
+  ktx2: ReadonlyMap<string, ArrayBuffer>;
+  chart?: Readonly<{ generation: string; images: ReadonlyMap<string, ArrayBuffer> }>;
+}>;
 export type RoomObject = unknown;
 /** A decoded runtime texture (three's Texture, opaque here — the pure core never names three). */
 export type RoomTexture = unknown;
@@ -154,16 +164,6 @@ export interface RoomAssetService {
     signal: AbortSignal,
     onBytes?: RowByteSink,
   ): Promise<RoomPayload>;
-  /**
-   * The optional St George wall-plate triplet (head 132): lossless image bytes cached beside
-   * the three core atlases. Optional on the interface — stock services and test fixtures
-   * never implement it; the real loader does. Absent service = the room loads stock.
-   */
-  fetchPlateSet?(
-    manifest: RoomManifest,
-    signal: AbortSignal,
-    onBytes?: RowByteSink,
-  ): Promise<ReadonlyMap<string, ArrayBuffer>>;
   mountParsed(roomId: RoomId, payload: RoomPayload): Promise<RoomObject>;
   /** §4: decode the room's lm ktx2 rows (hold-only; the caller maps paths via blend's stateOfPath). */
   decodeRoomTextures(

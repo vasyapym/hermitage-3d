@@ -1,0 +1,545 @@
+{
+  "status": "STAGED",
+  "prior": {
+    "light": 459584,
+    "texture": 1950035,
+    "payload": 2277709,
+    "manifest": 13382,
+    "envelope": 909549,
+    "firstMargin": 20416,
+    "margin": 449965
+  },
+  "smallestQualified": "R2-d2",
+  "ladder": [
+    {
+      "key": "R1",
+      "light": 924566,
+      "texture": 2415017,
+      "payload": 2742370,
+      "manifest": 13061,
+      "envelope": 909549,
+      "firstMargin": -444566,
+      "margin": -15017,
+      "fail": [],
+      "views": {
+        "day": [
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          },
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          }
+        ],
+        "dusk": [
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          },
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          }
+        ],
+        "nightChandeliers": [
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          },
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          }
+        ],
+        "dim": [
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          },
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          }
+        ],
+        "bright": [
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          },
+          {
+            "max": 0,
+            "p50": 0,
+            "p99": 0,
+            "ratio": null,
+            "status": "EXACT",
+            "ratio2": null
+          }
+        ]
+      }
+    },
+    {
+      "key": "R2-d1",
+      "light": 779622,
+      "texture": 2270073,
+      "payload": 2597426,
+      "manifest": 13061,
+      "envelope": 909549,
+      "firstMargin": -299622,
+      "margin": 129927,
+      "fail": [
+        "day/walls",
+        "dusk/walls",
+        "nightChandeliers/walls",
+        "dim/walls",
+        "bright/walls"
+      ],
+      "views": {
+        "day": [
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 0.9832324816975754,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 1.002841725430144,
+            "status": "MEASURED",
+            "ratio2": 1
+          }
+        ],
+        "dusk": [
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 0.9868948507488222,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          },
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 1.005562176031731,
+            "status": "MEASURED",
+            "ratio2": 1.01
+          }
+        ],
+        "nightChandeliers": [
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 0.9847758747503259,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 1.0050581535379801,
+            "status": "MEASURED",
+            "ratio2": 1.01
+          }
+        ],
+        "dim": [
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 0.9868929339121364,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          },
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 1.00556254368262,
+            "status": "MEASURED",
+            "ratio2": 1.01
+          }
+        ],
+        "bright": [
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 0.9847337733467855,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 1,
+            "p50": 0,
+            "p99": 1,
+            "ratio": 1.005328827498644,
+            "status": "MEASURED",
+            "ratio2": 1.01
+          }
+        ]
+      }
+    },
+    {
+      "key": "R2-d2",
+      "light": 748160,
+      "texture": 2238611,
+      "payload": 2565964,
+      "manifest": 13061,
+      "envelope": 909549,
+      "firstMargin": -268160,
+      "margin": 161389,
+      "fail": [],
+      "views": {
+        "day": [
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9736567791061245,
+            "status": "MEASURED",
+            "ratio2": 0.97
+          },
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9897345209276824,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ],
+        "dusk": [
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9839998576147252,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9948467992855189,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ],
+        "nightChandeliers": [
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9834473810217954,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.99686501261253,
+            "status": "MEASURED",
+            "ratio2": 1
+          }
+        ],
+        "dim": [
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9839953072509199,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9948467872329293,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ],
+        "bright": [
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9754214922633022,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 2,
+            "p50": 0,
+            "p99": 2,
+            "ratio": 0.9932013457714627,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "key": "R2-d3",
+      "light": 729316,
+      "texture": 2219767,
+      "payload": 2547120,
+      "manifest": 13061,
+      "envelope": 909549,
+      "firstMargin": -249316,
+      "margin": 180233,
+      "fail": [
+        "day/walls",
+        "day/east-wall/front",
+        "day/north-wall/front",
+        "day/south-wall/front",
+        "dusk/walls",
+        "dusk/east-wall/front",
+        "dusk/north-wall/front",
+        "dusk/south-wall/front",
+        "nightChandeliers/walls",
+        "nightChandeliers/east-wall/front",
+        "nightChandeliers/north-wall/front",
+        "nightChandeliers/south-wall/front",
+        "dim/walls",
+        "dim/east-wall/front",
+        "dim/north-wall/front",
+        "dim/south-wall/front",
+        "bright/walls",
+        "bright/east-wall/front",
+        "bright/north-wall/front",
+        "bright/south-wall/front"
+      ],
+      "views": {
+        "day": [
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9789452173599676,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9916586106877687,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ],
+        "dusk": [
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9859861865103932,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          },
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 1.0009720921634215,
+            "status": "MEASURED",
+            "ratio2": 1
+          }
+        ],
+        "nightChandeliers": [
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9873149499091806,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          },
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9948014194612183,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ],
+        "dim": [
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9859816326160198,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          },
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 1.0009629401182552,
+            "status": "MEASURED",
+            "ratio2": 1
+          }
+        ],
+        "bright": [
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9779117499064737,
+            "status": "MEASURED",
+            "ratio2": 0.98
+          },
+          {
+            "max": 3,
+            "p50": 0,
+            "p99": 3,
+            "ratio": 0.9919646318765427,
+            "status": "MEASURED",
+            "ratio2": 0.99
+          }
+        ]
+      }
+    }
+  ],
+  "scoresSha256": "114f190e2649341ec61f11b092f31d165e42832d52cb842f27992c52fadc72cd",
+  "basis": {
+    "sourceKey": "f0d94447cf4b724e8ecd25b40b9e400d6b649e3c9e4bd16d3c9287762d7a0648",
+    "requestKey": "cfcb8a83bb944ab1ef16e77864b5c47a03aecb8c35e476a94e032222a7a1dbc1",
+    "rawSha": "517c8aeadf6f865f3c2300903ef32f8129dace775c4b093a48057f7d97287389",
+    "inputs": {
+      "st-george/law.json": "b7c6deaa98fdc90068c018e9c9b7e7f0d6d65525b1586a0a52ab5994c5cb8542",
+      "probes/sg-chart-read.mjs": "2a8161e5239c2be8cd6168e81d1bcb7121be54597b4d6af6ebfb63c2d5aed779",
+      "probes/sg-wall-metrics.mjs": "158607cd0547355ccb5b008ace917f44ef1ee2d709ee29fc19ac918e0eeaeadd",
+      "st-george/wall-plate-score.mjs": "df4a72f324d847a51e49509a1259f30956f0a6e9dcf52b04c312fd7cee9e6fc1",
+      "st-george/chart-admission.mjs": "477a843c5c2206bca607013449021a3022d8cdad81ca4ad90f5fdbb5a8aa1ef2",
+      "st-george/chart-lock.mjs": "4b4c2574fb328086ee19b398d1e37f89c7c7e82525c90a3ca9fe210a65fa6635"
+    },
+    "sources": [
+      [
+        "day",
+        "ed544b23d552a9d630a7f72f573504fe28cc5138a0606a4dd9d928951f21d3b8",
+        "5f7430e6a697a7a1f7069a5d299ce890fc32d5e5dd8c06bea353395cb118a0a3"
+      ],
+      [
+        "dusk",
+        "19556e19d96472423ba9973801f762302722ddb5dfd9d846c31d28f9eaab0c56",
+        "5f7430e6a697a7a1f7069a5d299ce890fc32d5e5dd8c06bea353395cb118a0a3"
+      ],
+      [
+        "nightChandeliers",
+        "d91db2127e71adb31c4cc6fe110a3bf0277578f14685752e5ccefcb79a132977",
+        "5f7430e6a697a7a1f7069a5d299ce890fc32d5e5dd8c06bea353395cb118a0a3"
+      ]
+    ],
+    "layout": "846ea968e16872968e1ca64c07937143b8f15bedb9cdf0286c174a39ec924521",
+    "proof": "b16f0d1cac16afa2e681759797c3687227c86e9efd65a4020927ac8a1364be18",
+    "priorManifest": "c2841285f9e8c60f3a433981ef2e5948210b2ef4d9c3f7a5d24965f7ae6d2575",
+    "other": "66f4faa55099ce34591856e0cc14a0223ed4b6290d4090061aa4a601db0ac569",
+    "lightmaps": {
+      "states": [
+        "day",
+        "dusk",
+        "nightChandeliers"
+      ],
+      "res": 2048,
+      "intensity": {
+        "day": 30.753376922607423,
+        "dusk": 6.849593200683594,
+        "nightChandeliers": 2.0497754859924315
+      }
+    },
+    "key": "R2-d2",
+    "delta": 2,
+    "files": [
+      {
+        "state": "day",
+        "path": "lm/plate-day.webp",
+        "kind": "plate",
+        "bytes": 232124,
+        "sha256": "7887d29f92841f5366912ee2b00eb11f32a01bf39bac8a30670fbf97b7f3ce22",
+        "rgbSha256": "97050febb9340eb4fecf1a8f68129f5b5c560f0d3fff98bdc4542610335a43df"
+      },
+      {
+        "state": "dusk",
+        "path": "lm/plate-dusk.webp",
+        "kind": "plate",
+        "bytes": 204226,
+        "sha256": "7f68e715071d157a60aa5528dd8331bbb36af3a428ae425827a6ad10422ed82f",
+        "rgbSha256": "0bda94aeb1865bd1f80da713c12a2ee5887b981ef85acf88aae6af3be12521a1"
+      },
+      {
+        "state": "nightChandeliers",
+        "path": "lm/plate-night.webp",
+        "kind": "plate",
+        "bytes": 311810,
+        "sha256": "45005a796452167daba4a8ef887c2b056d68d9b509f057f49aa124ce51129b9e",
+        "rgbSha256": "90f6a3f12f28ce237bdf6235003d9357e37622b287cdf53725a122513eab07b5"
+      }
+    ],
+    "table": "428f91edf28d3c50e0334ba5275e7cf6c495d228910f2cd56f49f5b85265410a",
+    "encoded": "de7ed3829e85baacbbaf4d3fd62b9a9efddfa69fa507a2cf8a1845189faac7c9",
+    "decoded": "39f7c4c017f0c2aaf1cc570982d00eb26ec767bfd368fae37255e5cbed0a9b46",
+    "score": "e70713f1c12f63180a50dbcd43c61008157edc003c1d9c716baf16d6e316a7c3"
+  },
+  "generation": "21933e093fa58de78b5329deeb5174fc00b6210c048fdc4e31c6e3f28976e41d",
+  "manifestSha256": "b3aad004e77245deabf3a123b8e08d14e342037ab97fc9a36c87d4c9685269dd",
+  "actual": {
+    "light": 748160,
+    "texture": 2238611,
+    "payload": 2565964,
+    "manifest": 13061,
+    "envelope": 909549,
+    "firstMargin": -268160,
+    "margin": 161389
+  }
+}

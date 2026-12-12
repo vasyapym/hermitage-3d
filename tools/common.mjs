@@ -261,11 +261,26 @@ export function isRoomPlate(id, rel) {
 // branch applies only to the complete authorized remedy; invalid sets fail, not stock.
 export const SG_LM_ATLAS = ['lm/day.ktx2', 'lm/dusk.ktx2', 'lm/night.ktx2'];
 export const SG_LM_STATES = { day: 'lm/plate-day', dusk: 'lm/plate-dusk', night: 'lm/plate-night' };
+
+import {
+  charge as sgCharge,
+  hasChart as sgChart,
+  verifyChart as sgVerify,
+} from './st-george/chart-lock.mjs';
 export function sgLmRows(roomDir, room = { id: 'st-george' }, files) {
   if (files === undefined) {
     const manifest = JSON.parse(readFileSync(join(roomDir, 'manifest.json'), 'utf8'));
+    if (sgChart(manifest.lightmaps)) return sgVerify(roomDir).rows;
     files = manifest.files ?? [];
+  } else if (sgChart(room.lightmaps)) {
+    return sgVerify(roomDir, { draft: { files, lightmaps: room.lightmaps } }).rows;
   }
+  const allowed = new Set([
+    ...SG_LM_ATLAS,
+    ...files.filter((f) => f.kind === 'plate').map((f) => f.path),
+  ]);
+  for (const p of [...files.map((f) => f.path), ...walkFiles(roomDir).map((f) => f.rel)])
+    if (p.startsWith('lm/') && !allowed.has(p)) throw new ChainError(`${room.id} LM: orphan ${p}`);
   const set = [];
   for (const path of SG_LM_ATLAS) {
     const f = files.find((x) => x.path === path);
@@ -338,9 +353,9 @@ export function buildManifest(room, roomDir, tc) {
   // Head 135 B: the shared exact SG LM selector; the 480,000 limit binds the COMBINED set
   // (the three atlases + the three plates), not the plates alone.
   if (room.id === 'st-george') {
-    const lmBytes = sgLmRows(roomDir, room, files).reduce((t, f) => t + f.bytes, 0);
-    if (lmBytes > 480_000)
-      throw new ChainError(`${room.id}: the combined LM set sums ${lmBytes} > 480000`);
+    const { bytes, hard } = sgCharge(sgLmRows(roomDir, room, files));
+    if (bytes > hard)
+      throw new ChainError(`${room.id}: the combined LM set sums ${bytes} > ${hard}`);
   }
   const geometry = geometrySummary(parseGlbJson(readFileSync(join(roomDir, glbs[0].path))));
   const textureBytes = files
@@ -365,7 +380,10 @@ export function writeManifest(room, roomDir, tc, extra = {}) {
   // `extra`: provenance rows the chain proves before the write (the layout-identity law's
   // lm.layoutHash); the budget sums in buildManifest exclude the manifest's bytes as before.
   const manifest = { ...buildManifest(room, roomDir, tc), ...extra };
-  writeFileSync(join(roomDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  const raw = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  if (room.id === 'st-george' && (sgChart(room.lightmaps) || sgChart(manifest.lightmaps)))
+    sgVerify(roomDir, { raw });
+  writeFileSync(join(roomDir, 'manifest.json'), raw);
   return manifest;
 }
 
@@ -415,14 +433,13 @@ export function collectPayloadRows(publicDir = PUBLIC_DIR) {
     if (id === 'st-george' && existsSync(join(dir, 'manifest.json'))) {
       try {
         const set = sgLmRows(dir);
-        const lmBytes = set.reduce((t, f) => t + f.bytes, 0);
-        const frozenCap = set.some((f) => f.kind === 'plate') ? 480_000 : 253_595;
+        const { bytes: lmBytes, hard, frozen: frozenCap } = sgCharge(set);
         rows.push({
           id: 'st-george',
           row: 'lm-hard-cap',
           bytes: lmBytes,
-          cap: 480_000,
-          ok: lmBytes <= 480_000,
+          cap: hard,
+          ok: lmBytes <= hard,
         });
         rows.push({
           id: 'st-george',
