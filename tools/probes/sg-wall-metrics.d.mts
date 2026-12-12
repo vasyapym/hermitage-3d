@@ -1,5 +1,11 @@
 // Types for the pure metrics module (the tests import the .mjs directly).
-export declare const BLENDS: readonly { id: string; a: string; b: string; lmi: number; lmScale: number }[];
+export declare const BLENDS: readonly {
+  id: string;
+  a: string;
+  b: string;
+  lmi: number;
+  lmScale: number;
+}[];
 export declare const decodeBlend: (
   lmi: number,
   lmScale: number,
