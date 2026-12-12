@@ -95,6 +95,42 @@ export const COLUMN_ROLL_PROFILE: ReadonlyArray<readonly [number, number]> = [
   [COLUMN_SHAFT.baseRadiusM, COLUMN_BEARING.rollH],
 ];
 
+/**
+ * DECLARED (the oak festoon): the shallow bronze swag hanging from the lip's top edge on each
+ * pedestal face — the research sheet's «double-headed eagles at upper corners holding oak
+ * garlands on the cornice ledge» compresses into one plain shared corner shoulder per arris
+ * (no badge; docs/artistic-license.md, this round's row). One contour carries the read: the
+ * upper edge runs flush under the lip's top edge, so the straight course above the two falls
+ * stays uninterrupted, and the lower edge sags on a parabola that clears the relief band's
+ * top edge (y 7.575 — THE HARD FLOOR) and rises into the shoulders. The underside turns the
+ * gathered casting under; broad overlapping leaf planes turn toward the binding; both ends
+ * of both faces disappear under the same plain shoulder, so no end caps and no centre
+ * ornament on any face.
+ */
+export const COLUMN_FESTOON = {
+  spanHalfM: 2.7, // the swag runs the lip's face, its ends tucked under the corner shoulders
+  stations: 8, // band quads per contour — a 0.675 m pitch, broader and slower than DEC-038's
+  // 0.45 m fence staffs (the «broader and slower than the rail below» comparison)
+  endY: 7.9, // the lower contour at the ends, under the shoulders
+  sagM: 0.24, // its drop to mid-span → 7.66, 0.085 clear of the y 7.575 floor
+  topY: 7.965, // the upper contour, flush under the lip's top edge (7.97)
+  backStandoffM: 0.03, // the swag's back plane off the fascia (2.95 → 2.98), as the reliefs
+  frontProudM: 0.1, // the belly's front plane (2.95 + 0.1 = 3.05)
+  underRiseM: 0.03, // the underside's rise from back to front — the dark turn under
+  leaves: 5, // broad overlapping planes per face, turning toward the binding (the shoulder)
+  leafSpreadM: 2.0, // their in-plane half-spread (the outermost clears the shoulder's face)
+  leafWidthM: 0.7,
+  leafHeightM: 0.16,
+  leafClearanceM: 0.03, // the leaf bottoms ride clear of the lower outline (it carries the sag)
+  leafTurnDeg: 10, // yaw graded toward the arris — the planes turn toward the binding
+  leafTiltDeg: 10, // every second leaf tilts down: a value step on the patina, no bright dots
+  leafOffsetM: 0.02, // the leaf planes ride proud of the swag's front plane (3.05 → 3.07)
+  leafOffsetStepM: 0.03, // alternating depth — the overlap that gathers them
+  shoulderM: 0.53, // the plain corner shoulder's plan size (2.535–3.065 on both axes)
+  shoulderBottomY: 7.6, // it lands inside the return course's corner stone, above the floor
+  shoulderTopY: 8.0, // it rises 0.03 over the ledge — the single shared return at each corner
+} as const;
+
 /** DERIVED: the band above the shaft top — capital, angel pedestal, figure, cross. 13.75 m. */
 export const COLUMN_FINIAL_BAND_M =
   COLUMN_TOTAL_HEIGHT_M - COLUMN_PLINTH.heightM - COLUMN_PEDESTAL.heightM - COLUMN_SHAFT.heightM;
@@ -177,7 +213,7 @@ export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
   return out;
 }
 
-/** The exact built count, part by part (the builder asserts it; the test pins 1,146). */
+/** The exact built count, part by part (the builder asserts it; the test pins 1,362). */
 export const COLUMN_PART_TRIANGLES = {
   plinth: COLUMN_PLINTH.steps * 12,
   pedestal: 12, // the body box — the bearing recut moved its top edge to the relief band's top
@@ -186,6 +222,9 @@ export const COLUMN_PART_TRIANGLES = {
   bearingLip: 4 * 2 * 2, // the swept lip: four sides × two bands (soffit, fascia), hard arrises
   bearingCapHead: 4 * 1 * 2 + 2, // the soffit ring under the roll + the sealing top face
   bearingRoll: COLUMN_SHAFT.segments * (COLUMN_ROLL_PROFILE.length - 1) * 2,
+  festoonBands: 4 * 2 * COLUMN_FESTOON.stations * 2, // four faces × (underside + front) bands
+  festoonLeaves: 4 * COLUMN_FESTOON.leaves * 2, // four faces × broad overlapping leaf planes
+  festoonShoulders: 4 * 12, // one plain shared corner shoulder per arris
   shaft: COLUMN_SHAFT.segments * COLUMN_SHAFT.rings * 2,
   echinus: COLUMN_SHAFT.segments * 2,
   abacus: 12,

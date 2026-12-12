@@ -10,6 +10,7 @@ import {
   COLUMN_CAPITAL,
   COLUMN_CROSS,
   COLUMN_CROSS_HEIGHT_M,
+  COLUMN_FESTOON,
   COLUMN_FIGURE,
   COLUMN_FIGURE_HEIGHT_M,
   COLUMN_PEDESTAL,
@@ -107,6 +108,78 @@ function sweepSquareBands(section: ReadonlyArray<readonly [number, number]>): TH
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   return geometry;
+}
+
+/**
+ * The oak festoon (the foot-of-column round, head 2): a shallow bronze swag hanging from the
+ * lip's top edge on each pedestal face, both ends disappearing under the plain corner
+ * shoulder at the arris. The upper contour runs flush under the lip's edge (the straight
+ * course above the falls stays uninterrupted); the lower contour carries the sag; the
+ * underside turns the casting under. One flat normal per band quad — the sweep-band idiom
+ * (hard arrises); the stations run west → east so every quad's winding stays outward.
+ */
+function festoonBands(fest: typeof COLUMN_FESTOON, lipFace: number): THREE.BufferGeometry {
+  const position: number[] = [];
+  const normal: number[] = [];
+  const swagBack = lipFace + fest.backStandoffM;
+  const swagFront = lipFace + fest.frontProudM;
+  const swagY = (s: number): number => fest.endY - fest.sagM * (s / fest.spanHalfM) ** 2;
+  type V3 = [number, number, number];
+  const rowAt = (j: number): [V3, V3, V3] => {
+    const s = -fest.spanHalfM + (2 * fest.spanHalfM * j) / fest.stations;
+    const y = swagY(s);
+    return [
+      [s, y, swagBack], // the back-bottom edge (against the fascia)
+      [s, y + fest.underRiseM, swagFront], // the front-bottom edge — the lower outline
+      [s, fest.topY, swagFront], // the front-top edge, flush under the lip's edge
+    ];
+  };
+  const quad = (l0: V3, l1: V3, u0: V3, u1: V3, n: V3): void => {
+    for (const v of [l0, l1, u1, l0, u1, u0]) {
+      position.push(v[0], v[1], v[2]);
+      normal.push(n[0], n[1], n[2]);
+    }
+  };
+  const underLen = Math.hypot(fest.frontProudM - fest.backStandoffM, fest.underRiseM);
+  const nUnder: V3 = [
+    0,
+    -(fest.frontProudM - fest.backStandoffM) / underLen,
+    fest.underRiseM / underLen,
+  ]; // ⊥ the section, down-out: the gathered underside takes no direct sun at any hour
+  for (let k = 0; k < fest.stations; k++) {
+    const a = rowAt(k);
+    const c = rowAt(k + 1);
+    quad(a[0], c[0], a[1], c[1], nUnder); // the underside: back-bottom → front-bottom
+    quad(a[1], c[1], a[2], c[2], [0, 0, 1]); // the front face: a vertical curtain, flat out
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  return geometry;
+}
+
+/** One broad leaf plane: tilted down on every second station (a value step on the patina —
+ * no bright dots), yawed toward the nearest binding (the shoulder) by its spread fraction,
+ * riding proud of the swag's front plane with an alternating depth — the overlap gathers
+ * them without coplanar faces. */
+function festoonLeaf(
+  fest: typeof COLUMN_FESTOON,
+  lipFace: number,
+  index: number,
+): THREE.BufferGeometry {
+  const s = -fest.leafSpreadM + (2 * fest.leafSpreadM * index) / (fest.leaves - 1);
+  const leaf = new THREE.PlaneGeometry(fest.leafWidthM, fest.leafHeightM);
+  if (index % 2 === 1) leaf.rotateX(fest.leafTiltDeg * (Math.PI / 180));
+  leaf.rotateY((s / fest.spanHalfM) * fest.leafTurnDeg * (Math.PI / 180));
+  leaf.translate(
+    s,
+    fest.endY -
+      fest.sagM * (s / fest.spanHalfM) ** 2 + // the lower contour at the leaf's station
+      fest.leafClearanceM +
+      fest.leafHeightM / 2,
+    lipFace + fest.frontProudM + fest.leafOffsetM + (index % 2) * fest.leafOffsetStepM,
+  );
+  return leaf;
 }
 
 function merge(parts: readonly Part[]): THREE.BufferGeometry {
@@ -214,6 +287,30 @@ export function buildColumn(): ColumnBuild {
     ).translate(0, lipTopY, 0),
     granite,
   ]);
+
+  // The oak festoon: per face in the local south frame (outward +Z, in-plane X), rotated per
+  // side like the relief panels; the plain corner shoulder sits at each arris (local −X end),
+  // one per corner — both faces' ends disappear under the same piece, which rises a touch
+  // over the ledge: the single shared return.
+  const fest = COLUMN_FESTOON;
+  const lipFace = pw / 2 + b.lipProjectionM;
+  for (let side = 0; side < 4; side++) {
+    const quarter = (side * Math.PI) / 2;
+    parts.push([festoonBands(fest, lipFace).rotateY(quarter), bronze]);
+    for (let i = 0; i < fest.leaves; i++) {
+      parts.push([festoonLeaf(fest, lipFace, i).rotateY(quarter), bronze]);
+    }
+    parts.push([
+      new THREE.BoxGeometry(
+        fest.shoulderM,
+        fest.shoulderTopY - fest.shoulderBottomY,
+        fest.shoulderM,
+      )
+        .translate(-pw / 2, (fest.shoulderBottomY + fest.shoulderTopY) / 2, pw / 2)
+        .rotateY(quarter),
+      bronze,
+    ]);
+  }
 
   const profile = shaftProfile().map(([r, h]) => new THREE.Vector2(r, h));
   parts.push([

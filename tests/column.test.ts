@@ -26,6 +26,7 @@ import {
   COLUMN_CAPITAL,
   COLUMN_CROSS_HEIGHT_M,
   COLUMN_ERA,
+  COLUMN_FESTOON,
   COLUMN_FIGURE,
   COLUMN_FIGURE_HEIGHT_M,
   COLUMN_FINIAL_BAND_M,
@@ -133,15 +134,28 @@ describe('1 · the sourced chain', () => {
     // tangent-vertical: the cylindrical light reads through the join without a crease
     expect((prev?.[1] ?? 0) - (profile[last]?.[1] ?? 0)).toBeLessThan(0); // bottom-up lathe
   });
+  it('hangs the festoon between the hard floor and the straight course above', () => {
+    const f = COLUMN_FESTOON;
+    // The relief band's top edge (y 7.575) — THE HARD FLOOR; the lip's top edge (y 7.97).
+    const floor = COLUMN_Y.plinthTop + COLUMN_PEDESTAL.heightM / 2 + COLUMN_RELIEF.heightM / 2;
+    const lipTop = floor + COLUMN_BEARING.returnH + COLUMN_BEARING.lipH;
+    expect(f.endY - f.sagM).toBeGreaterThan(floor); // the sag clears the floor with room
+    expect(f.topY).toBeLessThan(lipTop); // flush under the lip: the course above stays straight
+    expect(f.shoulderTopY).toBeGreaterThan(lipTop); // the shared return rises over the ledge
+    expect(f.shoulderBottomY).toBeGreaterThan(floor); // the shoulder stays above the floor too
+    const half = COLUMN_PEDESTAL.widthM / 2;
+    expect(f.leafSpreadM + f.leafWidthM / 2).toBeLessThan(half - f.shoulderM / 2); // the
+    // outermost leaf clears the shoulder's inner face — the binding owns the corner
+  });
 });
 
 describe('2 · one draw, one material, the exact count', () => {
   const build = buildColumn();
 
-  it('builds 1,146 triangles under the 1,500 ceiling', () => {
-    expect(build.triangles).toBe(1146);
+  it('builds 1,362 triangles under the 1,500 ceiling', () => {
+    expect(build.triangles).toBe(1362);
     expect(build.triangles).toBeLessThanOrEqual(COLUMN_TRIANGLE_CEILING);
-    expect(build.mesh.geometry.getAttribute('position').count).toBe(1146 * 3);
+    expect(build.mesh.geometry.getAttribute('position').count).toBe(1362 * 3);
   });
 
   it('is one mesh, one Lambert, vertex colours, no groups, no custom program key', () => {
