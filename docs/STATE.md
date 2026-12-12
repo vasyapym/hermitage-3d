@@ -8,11 +8,12 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 Tree: main @ rg-furnish · 2026-12-08 (landed; the FULL gate 96/8/22 40.0m — the 8 = the three declared gallery goldens + the four declared square flips (the wp-crisp/wp-night set, re-baselines ride the sittings) + the smoke deep-link class: the cold 4-hop walk's square boot-hold never released in 90s (the recorded 2-core walk-stall class; the pre-round batteries passed this test twice; no round-caused assertion break); no new round-caused failures)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: none open — the rg-furnish lane merged
+Lanes: sq-improve — the foot-of-column round landed on the branch @ 3acf6fc (validate green ×n; the FULL battery 95/9/22: the four owed flips + the round's two consequences + the G1 pre-existing ×3); the merge + the re-baselines ride the owner's word → docs/archive/2026-12-12-sqimprove.md
 
 - The sg-room review's F1 — LANDED on the lane (f5bfd8f: the UV write + the stage gate; B — the lightmaps regenerated; 27,370 → 0 collapsed; the gain is the sitting's first knob) → docs/archive/2026-12-07-sgroom.md
 - The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
 Owed:
+- sq-improve sitting — closes on the owner's foot-of-column verdicts (the five questions) + the flips' re-baseline disposition → docs/archive/2026-12-12-sqimprove.md#the-sitting
 - sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting
 - SG batteries — sg-room's verdict landed (99/5/22: the 4 prior flips + 1 box-class touch-rail); the re-baselines ride the sittings; sg-improve's retry disposition is the owner's word → docs/archive/2026-12-06-sgroom.md#the-battery-verdict
 - mg-black-tail — closes on portrait/door verdicts and silk dead-code disposition → docs/archive/2026-12-06-sgroom.md#carry-mg
