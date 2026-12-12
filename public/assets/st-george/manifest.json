@@ -2,39 +2,21 @@
   "id": "st-george",
   "files": [
     {
-      "path": "lm/day.ktx2",
-      "bytes": 74437,
-      "sha256": "c84b4faf2606f7b9c225b120e321aed2dbb04367a7f7403a2b6eed2c3520d9f3",
-      "kind": "ktx2"
-    },
-    {
-      "path": "lm/dusk.ktx2",
-      "bytes": 65553,
-      "sha256": "045163ef7a2bd1960730a1609c25c7050b7376f7f4b7b6fca5b0e1aa62284960",
-      "kind": "ktx2"
-    },
-    {
-      "path": "lm/night.ktx2",
-      "bytes": 108632,
-      "sha256": "41d6ba6a9454587e25de193bb268904ebd4c69adaddd6b094434649e8be547f5",
-      "kind": "ktx2"
-    },
-    {
       "path": "lm/plate-day.webp",
-      "bytes": 70308,
-      "sha256": "a3b231ded17480cc1ddbd0af1a3e6d750cee570a21a5249ad6faaf9bea0e738d",
+      "bytes": 232124,
+      "sha256": "7887d29f92841f5366912ee2b00eb11f32a01bf39bac8a30670fbf97b7f3ce22",
       "kind": "plate"
     },
     {
       "path": "lm/plate-dusk.webp",
-      "bytes": 61162,
-      "sha256": "86f01ca94ac06ac01980d1362fd96f98e0b66b8cd02f97b43970f1d2224b550e",
+      "bytes": 204226,
+      "sha256": "7f68e715071d157a60aa5528dd8331bbb36af3a428ae425827a6ad10422ed82f",
       "kind": "plate"
     },
     {
       "path": "lm/plate-night.webp",
-      "bytes": 79492,
-      "sha256": "11fa2039f0f8d8a11a69105ec8f9a420e67b8d77b972c39f2d11b910e0e65511",
+      "bytes": 311810,
+      "sha256": "45005a796452167daba4a8ef887c2b056d68d9b509f057f49aa124ce51129b9e",
       "kind": "plate"
     },
     {
@@ -198,6 +180,12 @@
       "day": 30.753376922607423,
       "dusk": 6.849593200683594,
       "nightChandeliers": 2.0497754859924315
+    },
+    "requiredChart": {
+      "kind": "sg-chart",
+      "version": 2,
+      "required": true,
+      "generation": "21933e093fa58de78b5329deeb5174fc00b6210c048fdc4e31c6e3f28976e41d"
     }
   },
   "budget": {

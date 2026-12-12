@@ -4,6 +4,8 @@ import Module from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
+import { sgLmRows } from '../common.mjs';
+import { charge, hasChart, live, reportChart, staged } from './chart-lock.mjs';
 import { cleanupInstalledInputs, installedInputs } from './wall-plate-input.mjs';
 import { centreAudit, scoreRungs } from './wall-plate-score.mjs';
 
@@ -402,6 +404,7 @@ function summary(result) {
 }
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === '--staged-chart') return reportChart(staged);
   let stageRoot = DEFAULT_STAGE;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--help') {
@@ -417,6 +420,10 @@ async function main() {
     stageRoot = args[++i];
   }
   stageRoot = resolve(stageRoot);
+  const manifest = json(join(live, 'manifest.json'));
+  if (hasChart(manifest.lightmaps)) return reportChart(live, stageRoot);
+  const deliveredLight = charge(sgLmRows(live));
+  requireValue(deliveredLight.bytes <= deliveredLight.frozen, 'installed light exceeds stamp');
   // Preflight every hash and PNG before any numeric output. Never inspect the main checkout's stage cache.
   // Head 135 A: the pinned replay — when the local stage is NOT the accepted comparison
   // (its atlas drifts from the committed one), the state may still run ALONE if the stage
@@ -471,7 +478,7 @@ async function main() {
     return {
       state,
       fileState,
-      wp,
+      wp: manifest.lightmaps.intensity[state],
       bytes,
       hash,
       hashEquality,
@@ -487,7 +494,6 @@ async function main() {
   // Head 135 A: the installed replay — the generated table is inspected EVEN WITH ZERO
   // manifest plates. Stock only when table.rung === null, table.files is empty AND no
   // manifest or on-disk plate exists; any disagreement fails before stdout.
-  const manifest = json(join(ROOT, 'public/assets/st-george/manifest.json'));
   const manifestPlates = manifest.files.filter((f) => f.kind === 'plate');
   const tableModule = await import(
     new URL('../../rooms/st-george/lm-plate.table.ts', import.meta.url)
@@ -660,6 +666,7 @@ async function main() {
       );
     const result = {
       schema: 1,
+      deliveredLight,
       state,
       fileState,
       width: png.width,

@@ -1,20 +1,22 @@
 // src/assets/manifests.ts
 /**
  * Room manifest fetching — design-staircase.md §8.1 (generated manifests) and §1.3 (a
- * manifest-only fetch is legal ahead of need; no decode). Runtime trusts content hashes —
- * CI verifies sha256 (DEC-016); this module fetches, shape-checks and caches per room id.
+ * manifest-only fetch is legal ahead of need; no decode). SG also pins the raw manifest.
  *
- * fetch is injectable for node tests; no DOM, no timers.
+ * Speculative calls never surface a visitor error. Only .entry is foreground.
  */
 import { LIGHT_STATES } from '../content/lightmap-look';
 import type { RoomManifest } from '../world/registry';
+import { SG_RAW } from './sg-pin.generated';
+import { digest, requireChart, singleFlight } from './sg-required';
+import { offerChartRetry } from './sg-retry';
 
+const required = singleFlight<RoomManifest>();
 const cache = new Map<string, RoomManifest>();
 
 const SHA_PATTERN = /^[0-9a-f]{64}$/;
 
-// Head 132: the optional wall-plate triplet — the 'plate' kind is recognized ONLY on these
-// six exact St George spellings (and never as a KTX2 container).
+// Reserve the old PNG names too: no image may masquerade as KTX2.
 const PLATE_PATHS = new Set([
   'lm/plate-day.webp',
   'lm/plate-dusk.webp',
@@ -40,6 +42,7 @@ const isManifest = (value: unknown, id: string): value is RoomManifest => {
   if (m.id !== id || !Array.isArray(m.files) || m.files.length === 0) return false;
   const lightmaps = m.lightmaps as Record<string, unknown> | undefined;
   if (typeof lightmaps !== 'object' || lightmaps === null) return false;
+  if (id !== 'st-george' && 'requiredChart' in lightmaps) return false;
   if (!('intensity' in lightmaps) || !isIntensityRow(lightmaps.intensity)) return false;
   const budget = m.budget as Record<string, unknown> | undefined;
   if (
@@ -55,12 +58,13 @@ const isManifest = (value: unknown, id: string): value is RoomManifest => {
     return false;
   }
   return m.files.every((row) => {
+    if (!row || typeof row !== 'object') return false;
     const r = row as Record<string, unknown>;
     const platePath = typeof r.path === 'string' && PLATE_PATHS.has(r.path);
     const kindOk =
       r.kind === 'glb' ||
       (r.kind === 'ktx2' && !platePath) ||
-      (r.kind === 'plate' && id === 'st-george' && platePath);
+      (r.kind === 'plate' && id === 'st-george' && platePath && String(r.path).endsWith('.webp'));
     return (
       typeof r.path === 'string' &&
       r.path.length > 0 &&
@@ -72,11 +76,31 @@ const isManifest = (value: unknown, id: string): value is RoomManifest => {
   });
 };
 
-export function fetchManifest(
+function fetchCore(
   id: string,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<RoomManifest> {
+  if (id === 'st-george')
+    return required.get(SG_RAW, signal, async (shared) => {
+      const res = await fetchImpl(`/assets/${id}/manifest.json`, {
+        signal: shared,
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`manifest: ${res.status} for ${id}`);
+      const raw = await res.arrayBuffer();
+      if ((await digest(raw)) !== SG_RAW) throw new Error('manifest: st-george sha256 mismatch');
+      const m: unknown = JSON.parse(new TextDecoder().decode(raw));
+      if (!isManifest(m, id)) throw new Error(`manifest: bad shape for ${id}`);
+      await requireChart(m);
+      function freeze(value: unknown): void {
+        if (!value || typeof value !== 'object') return;
+        for (const child of Object.values(value)) freeze(child);
+        Object.freeze(value);
+      }
+      freeze(m);
+      return m;
+    });
   const cached = cache.get(id);
   if (cached) return Promise.resolve(cached);
   return fetchImpl(`/assets/${id}/manifest.json`, { signal }).then(async (res) => {
@@ -87,3 +111,14 @@ export function fetchManifest(
     return json;
   });
 }
+
+export const fetchManifest = Object.assign(fetchCore, {
+  async entry(...args: Parameters<typeof fetchCore>): Promise<RoomManifest> {
+    try {
+      return await fetchCore(...args);
+    } catch (error) {
+      if (args[0] === 'st-george' && !args[1].aborted) offerChartRetry();
+      throw error;
+    }
+  },
+});

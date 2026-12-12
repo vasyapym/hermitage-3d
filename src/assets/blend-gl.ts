@@ -108,12 +108,11 @@ type RoomTechnique = Readonly<{
   effective: LightmapIntensity;
   /** B-RT only: the per-room render target and its quad scene (the ceiling re-blend). */
   rt: { target: THREE.WebGLRenderTarget; scene: THREE.Scene; camera: THREE.Camera } | null;
-  /** Head 133: the wall plate binding — Technique A only, the single wall-marble slot. */
-  plate: PlateBinding | null;
+  chart: { iso: { value: number }; releaseProbe?: () => void } | null;
   /** D6/D1: jordan's per-frame emissive rows — authored base, INTERIOR_EMISSIVE_SCALE row.
    *  Null for every room without a scale-table row (never a default multiplier). */
   emissive: ReadonlyMap<THREE.MeshStandardMaterial, EmissiveRow> | null;
-  current: { a: StateId | null; b: StateId | null };
+  current: { a: StateId | null; b: StateId | null; weights?: BlendWeights };
 }>;
 
 const rooms = new Map<RoomId, RoomTechnique>();
@@ -196,80 +195,20 @@ function patchedChunk(): string {
   return patchedChunkCache;
 }
 
-// Wall plate (heads 131/133): the wall-marble slot takes its light from the plate's three states — the fragment
-// picks its row by containment of UV1 in bake px, clamps to the row's own texel centres, shifts by d and reads the
-// plate through the 4-fetch cubic B-spline (§3). The stock samplers stay bound for the miss path (unreachable once
-// the mount proof holds; kept so no fragment is ever unlit). One extra program, every other program untouched.
-export interface WallPlate {
-  material: string; // the slot's material name
-  rows: number; // 1..16 rows of this slot (the pick loop's bound)
-  cells: Float32Array; // rows × (lo.x, lo.y, hi.x, hi.y): own-cell bounds in bake px on texel centres
-  shifts: Float32Array; // rows × (d.x, d.y): plate px = bake px + d
-  uvToPx: THREE.Vector4; // bake px = xy + zw * vLightMapUv — (0,0,S,S) or (0,S,S,-S), the flip the proof settled
-  invSize: THREE.Vector2; // 1 / plate size
-  textures: ReadonlyMap<StateId, THREE.Texture>; // the three uploaded plate states (linear, clamp, one level)
-}
-type PlateBinding = { spec: WallPlate; a: LmBUniform; b: LmBUniform };
-let wallPlate: WallPlate | null = null;
-let plateChunkCache: string | null = null;
-// Set just before a room's mount, cleared (null) just after: the mount captures it per material.
-export function setWallPlate(spec: WallPlate | null): void {
-  wallPlate = spec;
-}
-// lmpRead: the uniform cubic B-spline in 4 bilinear fetches; p in plate px (texel centres at n + 0.5), rc = the
-// row's plate cell on texel centres; every tap clamped to it, so every texel read is the row's own (ring weight 0).
-const PLATE_DECLS = `${[
-  'uniform sampler2D lmPlateA;',
-  'uniform sampler2D lmPlateB;',
-  'uniform vec4 lmPlateCell[ LMP_ROWS ];',
-  'uniform vec2 lmPlateD[ LMP_ROWS ];',
-  'uniform vec4 lmPlateUv;',
-  'uniform vec2 lmPlateInv;',
+// C's four bilinear taps; both centre and taps are clamped to the same flat host.
+const CUBIC = `${[
   'vec3 lmpRead( sampler2D t, vec2 p, vec4 rc ) {',
   ' vec2 tt = p - 0.5; vec2 i = floor( tt ); vec2 f = tt - i; vec2 f2 = f * f; vec2 f3 = f2 * f; vec2 o = 1.0 - f;',
   ' vec2 w0 = o * o * o / 6.0; vec2 w1 = ( 3.0 * f3 - 6.0 * f2 + 4.0 ) / 6.0;',
   ' vec2 w2 = ( -3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0 ) / 6.0; vec2 w3 = f3 / 6.0;',
   ' vec2 g0 = w0 + w1; vec2 g1 = w2 + w3;',
-  ' vec2 q0 = clamp( i - 0.5 + w1 / g0, rc.xy, rc.zw ) * lmPlateInv;',
-  ' vec2 q1 = clamp( i + 1.5 + w3 / g1, rc.xy, rc.zw ) * lmPlateInv;',
+  ' vec2 q0 = clamp( i - 0.5 + w1 / g0, rc.xy, rc.zw ) * vec2(1.0 / 2048.0);',
+  ' vec2 q1 = clamp( i + 1.5 + w3 / g1, rc.xy, rc.zw ) * vec2(1.0 / 2048.0);',
   ' return g0.y * ( g0.x * textureLod( t, q0, 0.0 ).rgb + g1.x * textureLod( t, vec2( q1.x, q0.y ), 0.0 ).rgb )',
   ' + g1.y * ( g0.x * textureLod( t, vec2( q0.x, q1.y ), 0.0 ).rgb + g1.x * textureLod( t, q1, 0.0 ).rgb );',
   '}',
 ].join('\n')}\n`;
-const PLATE_BLOCK = [
-  'vec2 lmpA = lmPlateUv.xy + lmPlateUv.zw * vLightMapUv;',
-  'vec4 lmpRc = vec4( 0.0 ); vec2 lmpD = vec2( 0.0 ); float lmpHit = 0.0;',
-  'for ( int lmpI = 0; lmpI < LMP_ROWS; lmpI ++ ) {',
-  ' vec4 lmpR = lmPlateCell[ lmpI ];',
-  ' vec2 lmpIn = step( lmpR.xy - 1.5, lmpA ) * step( lmpA, lmpR.zw + 1.5 ); float lmpM = lmpIn.x * lmpIn.y;',
-  ' lmpRc = mix( lmpRc, lmpR, lmpM ); lmpD = mix( lmpD, lmPlateD[ lmpI ], lmpM ); lmpHit = max( lmpHit, lmpM );',
-  '}',
-  'vec4 lightMapTexel = vec4( 0.0, 0.0, 0.0, 1.0 ); vec4 lmTexelB = vec4( 0.0, 0.0, 0.0, 1.0 );',
-  'if ( lmpHit > 0.5 ) {',
-  ' vec2 lmpP = clamp( lmpA, lmpRc.xy, lmpRc.zw ) + lmpD; vec4 lmpPc = lmpRc + lmpD.xyxy;',
-  ' lightMapTexel.rgb = lmpRead( lmPlateA, lmpP, lmpPc );',
-  ' if ( lmScale > 0.0 ) lmTexelB.rgb = lmpRead( lmPlateB, lmpP, lmpPc );',
-  '} else {',
-  ' lightMapTexel = texture2D( lightMap, vLightMapUv ); lmTexelB = texture2D( lmB, vLightMapUv );',
-  '}',
-  'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity + lmTexelB.rgb * lmScale;',
-  'irradiance += lightMapIrradiance;',
-].join('\n');
-const plateDecls = (rows: number): string => `#define LMP_ROWS ${rows}\n${PLATE_DECLS}`;
-function patchedPlateChunk(): string {
-  if (plateChunkCache !== null) return plateChunkCache;
-  patchedChunk(); // throws if three's stock block no longer matches
-  plateChunkCache = (THREE.ShaderChunk.lights_fragment_maps as string).replace(
-    STOCK_BLOCK,
-    PLATE_BLOCK,
-  );
-  return plateChunkCache;
-}
-function requirePlate(roomId: RoomId, spec: WallPlate, state: StateId): THREE.Texture {
-  const tex = spec.textures.get(state);
-  if (tex === undefined) throw new Error(`blend-gl: ${roomId} wall plate has no state ${state}`);
-  return tex;
-}
+let borrowing = false;
 
 function blackTexel(): THREE.Texture {
   if (fallbackTexel === null) {
@@ -407,6 +346,57 @@ function singleChart(roomId: RoomId, charts: ReadonlyMap<ChartId, ChartBinding>)
   return only;
 }
 
+function chartSource(dual: boolean) {
+  const cubic = CUBIC;
+  return {
+    vs: 'in highp vec4 sgBox; flat out highp vec4 sgRc;\n',
+    set: 'sgRc = sgBox + 0.5;',
+    fs: `${dual ? UNIFORM_DECLS : ''}flat in highp vec4 sgRc;\n${cubic}`,
+    body: `vec2 sgP = clamp(vLightMapUv * 2048.0, sgRc.xy, sgRc.zw);
+vec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;
+${dual ? 'if (lmScale > 0.0) lightMapIrradiance += lmpRead(lmB, sgP, sgRc) * lmScale;' : ''}`,
+  };
+}
+function installChartRead(room: RoomTechnique) {
+  const dual = room.mode === 'a',
+    src = chartSource(dual),
+    iso = room.chart!.iso;
+  const diagnostic = import.meta.env?.VITE_SG138 === '1';
+  const uv = '#include <uv_vertex>',
+    lmB = singleChart('st-george', room.charts).lmB;
+  const standard = THREE.ShaderLib.standard;
+  if (!standard.vertexShader.includes(uv) || !standard.fragmentShader.includes(INCLUDE_LINE))
+    throw new Error('blend-gl: chart includes');
+  patchedChunk();
+  const chunk = THREE.ShaderChunk.lights_fragment_maps.replace(
+    STOCK_BLOCK,
+    diagnostic
+      ? `${src.body}
+if (sgIso == 1) { gl_FragColor = vec4(lightMapIrradiance, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+return; }
+irradiance += sgIso == 2 ? vec3(1.0) : lightMapIrradiance;`
+      : `${src.body}\nirradiance += lightMapIrradiance;`,
+  );
+  for (const m of room.materials) {
+    m.onBeforeCompile = (s) => {
+      if (!s.vertexShader.includes(uv) || !s.fragmentShader.includes(INCLUDE_LINE))
+        throw new Error('blend-gl: chart includes');
+      if (dual) Object.assign(s.uniforms, { lmB, lmScale: room.shared.lmScale });
+      if (diagnostic) s.uniforms.sgIso = iso;
+      s.vertexShader = src.vs + s.vertexShader.replace(uv, `${uv}\n${src.set}`);
+      s.fragmentShader = `${src.fs}${diagnostic ? 'uniform int sgIso;\n' : ''}${s.fragmentShader.replace(
+        INCLUDE_LINE,
+        chunk,
+      )}`;
+    };
+    m.customProgramCacheKey = () => `zimny-sg-chart-v2-${room.mode}${diagnostic ? '-probe' : ''}`;
+    m.needsUpdate = true;
+  }
+  return iso;
+}
+
 /** The charted entry (design-gallery §3.7, D-9): one or more charts, the chart read per material. */
 export function applyChartedTechnique(
   mode: LmMode,
@@ -428,187 +418,221 @@ export function applyChartedTechnique(
   const shared: SharedUniforms = { lmB, lmScale: { value: 0 } };
   const current: { a: StateId | null; b: StateId | null } = { a: null, b: null };
   let rt: RoomTechnique['rt'] = null;
-  let plateBinding: PlateBinding | null = null;
+  const chart: RoomTechnique['chart'] = roomId === 'st-george' ? { iso: { value: 0 } } : null;
+  if (chart) {
+    const only = singleChart(roomId, bindings);
+    for (const state of LIGHT_STATES) requireTexture(roomId, only.id, only.textures, state);
+    if (!materials.length) throw new Error('blend-gl: empty St George chart');
+  }
   let handle: TechniqueHandle;
+  try {
+    /** State A per material, from its own chart (the stock slot). */
+    const bindA = (a: StateId): void => {
+      for (const [material, binding] of ofMaterial) {
+        material.lightMap = requireTexture(roomId, binding.id, binding.textures, a);
+      }
+    };
 
-  /** State A per material, from its own chart (the stock slot). */
-  const bindA = (a: StateId): void => {
-    for (const [material, binding] of ofMaterial) {
-      material.lightMap = requireTexture(roomId, binding.id, binding.textures, a);
-    }
-  };
-
-  if (mode === 'b-rt') {
-    const single = singleChart(roomId, bindings); // before the renderer is touched
-    const typed = single.textures;
-    const r = renderer as THREE.WebGLRenderer;
-    requireHalfFloatTarget(roomId, r);
-    // §4.2 B-RT ceiling: the largest baked atlas sizes the per-room RT (2048² RGBA16F ≈ 32 MB).
-    const res = Math.max(
-      ...[...typed.values()].map((t) => (t.image as { width?: number } | undefined)?.width ?? 0),
-      256,
-    );
-    const target = new THREE.WebGLRenderTarget(res, res, {
-      type: THREE.HalfFloatType,
-      format: THREE.RGBAFormat,
-      colorSpace: THREE.NoColorSpace,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      generateMipmaps: false,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
-    target.texture.channel = LIGHTMAP_UV_CHANNEL; // the consuming glb materials read uv1
-    const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const quad = (map: THREE.Texture): QuadMesh => {
-      const geometry = new THREE.PlaneGeometry(2, 2);
-      // The lm textures sample channel 1; the plane ships uv0 only — share the attribute.
-      geometry.setAttribute('uv1', geometry.getAttribute('uv'));
-      const material = new THREE.MeshBasicMaterial({
-        map,
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
+    if (mode === 'b-rt') {
+      const single = singleChart(roomId, bindings); // before the renderer is touched
+      const typed = single.textures;
+      const r = renderer as THREE.WebGLRenderer;
+      requireHalfFloatTarget(roomId, r);
+      // §4.2 B-RT ceiling: the largest baked atlas sizes the per-room RT (2048² RGBA16F ≈ 32 MB).
+      const res = Math.max(
+        ...[...typed.values()].map((t) => (t.image as { width?: number } | undefined)?.width ?? 0),
+        256,
+      );
+      const target = new THREE.WebGLRenderTarget(res, res, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.NoColorSpace,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+        depthBuffer: false,
+        stencilBuffer: false,
       });
-      material.blending = THREE.CustomBlending;
-      material.blendEquation = THREE.AddEquation;
-      material.blendSrc = THREE.OneFactor;
-      material.blendDst = THREE.OneFactor;
-      material.color.setScalar(0);
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.frustumCulled = false;
-      scene.add(mesh);
-      return mesh;
-    };
-    const quadA = quad(requireTexture(roomId, single.id, typed, 'day'));
-    const quadB = quad(blackTexel());
-    const savedClear = new THREE.Color();
-    rt = { target, scene, camera };
-    handle = {
-      setStates(a, b) {
-        quadA.material.map = requireTexture(roomId, single.id, typed, a);
-        quadB.material.map =
-          b === null ? blackTexel() : requireTexture(roomId, single.id, typed, b);
-      },
-      setWeights(scaleA, scaleB) {
-        // The ceiling: re-blend EVERY frame (the product would quantise w to 1/64 first).
-        quadA.material.color.setScalar(scaleA);
-        quadB.material.color.setScalar(scaleB);
-        r.getClearColor(savedClear);
-        const savedAlpha = r.getClearAlpha();
-        r.setRenderTarget(target);
-        r.setClearColor(0x000000, 1);
-        r.clear(true, false, false);
-        r.render(scene, camera);
-        r.setRenderTarget(null);
-        r.setClearColor(savedClear, savedAlpha);
-      },
-    };
-    for (const material of materials) {
-      material.lightMap = target.texture;
-      material.lightMapIntensity = 1; // the RT already carries the w·eff blend — no double restore
-      material.needsUpdate = true;
-    }
-    const image = target.texture.image as { width: number; height: number };
-    ledger.register(
-      roomId,
-      'renderTarget',
-      image.width * image.height * RT_BYTES_PER_TEXEL,
-      'preblend-rt',
-    );
-  } else if (mode === 'b-discrete') {
-    // §4.4 floor: the stock lightmap path, the argmax state bound at its own eff — per chart.
-    bindA('day');
-    for (const material of materials) {
-      material.lightMapIntensity = effective.day;
-      material.needsUpdate = true;
-    }
-    handle = {
-      setStates(a) {
-        bindA(a);
-      },
-      setWeights(scaleA) {
-        for (const material of materials) material.lightMapIntensity = scaleA;
-      },
-    };
-  } else {
-    // Technique A: state A on the stock slot; the patch adds the B fetch from the chart's lmB.
-    // The walls slot gets the plate chunk and its own cache key: one extra program, every other program untouched.
-    const chunk = patchedChunk();
-    plateBinding =
-      wallPlate === null
-        ? null
-        : { spec: wallPlate, a: { value: blackTexel() }, b: { value: blackTexel() } };
-    let plateBound = 0;
-    for (const [material, binding] of ofMaterial) {
-      const plate =
-        plateBinding !== null && material.name === plateBinding.spec.material ? plateBinding : null;
-      if (plate !== null) plateBound += 1;
-      material.lightMap = blackTexel(); // bound for real on the first applyWeights frame
-      material.lightMapIntensity = 0;
-      material.onBeforeCompile = (shader) => {
-        if (!shader.fragmentShader.includes(INCLUDE_LINE)) {
-          throw new Error('blend-gl: fragment shader lacks lights_fragment_maps include');
-        }
-        shader.uniforms.lmB = binding.lmB;
-        shader.uniforms.lmScale = shared.lmScale;
-        if (plate === null) {
+      target.texture.channel = LIGHTMAP_UV_CHANNEL; // the consuming glb materials read uv1
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      rt = { target, scene, camera };
+      const quad = (map: THREE.Texture): QuadMesh => {
+        const geometry = new THREE.PlaneGeometry(2, 2);
+        // The lm textures sample channel 1; the plane ships uv0 only — share the attribute.
+        geometry.setAttribute('uv1', geometry.getAttribute('uv'));
+        const material = new THREE.MeshBasicMaterial({
+          map,
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        material.blending = THREE.CustomBlending;
+        material.blendEquation = THREE.AddEquation;
+        material.blendSrc = THREE.OneFactor;
+        material.blendDst = THREE.OneFactor;
+        material.color.setScalar(0);
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        return mesh;
+      };
+      const quadA = quad(requireTexture(roomId, single.id, typed, 'day'));
+      const quadB = quad(blackTexel());
+      const savedClear = new THREE.Color();
+      handle = {
+        setStates(a, b) {
+          quadA.material.map = requireTexture(roomId, single.id, typed, a);
+          quadB.material.map =
+            b === null ? blackTexel() : requireTexture(roomId, single.id, typed, b);
+        },
+        setWeights(scaleA, scaleB) {
+          // The ceiling: re-blend EVERY frame (the product would quantise w to 1/64 first).
+          quadA.material.color.setScalar(scaleA);
+          quadB.material.color.setScalar(scaleB);
+          r.getClearColor(savedClear);
+          const savedAlpha = r.getClearAlpha();
+          const previous = r.getRenderTarget?.() ?? null;
+          try {
+            r.setRenderTarget(target);
+            r.setClearColor(0x000000, 1);
+            r.clear(true, false, false);
+            r.render(scene, camera);
+          } finally {
+            r.setRenderTarget(previous);
+            r.setClearColor(savedClear, savedAlpha);
+          }
+        },
+      };
+      for (const material of materials) {
+        material.lightMap = target.texture;
+        material.lightMapIntensity = 1; // the RT already carries the w·eff blend — no double restore
+        material.needsUpdate = true;
+      }
+      const image = target.texture.image as { width: number; height: number };
+      ledger.register(
+        roomId,
+        'renderTarget',
+        image.width * image.height * RT_BYTES_PER_TEXEL,
+        'preblend-rt',
+      );
+    } else if (mode === 'b-discrete') {
+      // §4.4 floor: the stock lightmap path, the argmax state bound at its own eff — per chart.
+      bindA('day');
+      for (const material of materials) {
+        material.lightMapIntensity = effective.day;
+        material.needsUpdate = true;
+      }
+      handle = {
+        setStates(a) {
+          bindA(a);
+        },
+        setWeights(scaleA) {
+          for (const material of materials) material.lightMapIntensity = scaleA;
+        },
+      };
+    } else {
+      // Technique A: state A on the stock slot; the patch adds the B fetch from the chart's lmB.
+      const chunk = patchedChunk();
+      for (const [material, binding] of ofMaterial) {
+        material.lightMap = chart
+          ? requireTexture(roomId, binding.id, binding.textures, 'day')
+          : blackTexel();
+        material.lightMapIntensity = chart ? effective.day : 0;
+        if (chart) continue;
+        material.onBeforeCompile = (shader) => {
+          if (!shader.fragmentShader.includes(INCLUDE_LINE)) {
+            throw new Error('blend-gl: fragment shader lacks lights_fragment_maps include');
+          }
+          shader.uniforms.lmB = binding.lmB;
+          shader.uniforms.lmScale = shared.lmScale;
           shader.fragmentShader =
             UNIFORM_DECLS + shader.fragmentShader.replace(INCLUDE_LINE, chunk);
-          return;
-        }
-        shader.uniforms.lmPlateA = plate.a;
-        shader.uniforms.lmPlateB = plate.b;
-        shader.uniforms.lmPlateCell = { value: plate.spec.cells };
-        shader.uniforms.lmPlateD = { value: plate.spec.shifts };
-        shader.uniforms.lmPlateUv = { value: plate.spec.uvToPx };
-        shader.uniforms.lmPlateInv = { value: plate.spec.invSize };
-        shader.fragmentShader =
-          UNIFORM_DECLS +
-          plateDecls(plate.spec.rows) +
-          shader.fragmentShader.replace(INCLUDE_LINE, patchedPlateChunk());
+        };
+        material.customProgramCacheKey = () => CACHE_KEY;
+        material.needsUpdate = true;
+      }
+      handle = {
+        setStates(a, b) {
+          bindA(a);
+          for (const binding of bindings.values()) {
+            binding.lmB.value =
+              b === null ? blackTexel() : requireTexture(roomId, binding.id, binding.textures, b);
+          }
+        },
+        setWeights(scaleA, scaleB) {
+          for (const material of materials) material.lightMapIntensity = scaleA;
+          shared.lmScale.value = scaleB;
+        },
       };
-      material.customProgramCacheKey = () =>
-        plate === null ? CACHE_KEY : `${CACHE_KEY}+plate${plate.spec.rows}`;
-      material.needsUpdate = true;
     }
-    if (plateBinding !== null && plateBound !== 1) {
-      throw new Error(`blend-gl: wall plate bound ${plateBound} materials, expected 1`);
-    }
-    handle = {
-      setStates(a, b) {
-        bindA(a);
-        for (const binding of bindings.values()) {
-          binding.lmB.value =
-            b === null ? blackTexel() : requireTexture(roomId, binding.id, binding.textures, b);
-        }
-        if (plateBinding !== null) {
-          plateBinding.a.value = requirePlate(roomId, plateBinding.spec, a);
-          plateBinding.b.value =
-            b === null ? blackTexel() : requirePlate(roomId, plateBinding.spec, b);
-        }
-      },
-      setWeights(scaleA, scaleB) {
-        for (const material of materials) material.lightMapIntensity = scaleA;
-        shared.lmScale.value = scaleB;
-      },
-    };
-  }
 
-  rooms.set(roomId, {
-    mode,
-    handle,
-    shared,
-    materials,
-    charts: bindings,
-    effective,
-    rt,
-    plate: plateBinding,
-    emissive: captureEmissiveScale(roomId, materials),
-    current,
-  });
-  return handle;
+    const mounted: RoomTechnique = {
+      mode,
+      handle,
+      shared,
+      materials,
+      charts: bindings,
+      effective,
+      rt,
+      chart,
+      emissive: captureEmissiveScale(roomId, materials),
+      current,
+    };
+    if (chart) installChartRead(mounted);
+    if (import.meta.env?.VITE_SG138 === '1' && chart && !borrowing) {
+      chart.releaseProbe = () => {
+        delete (renderer as { sg138?: unknown }).sg138;
+      };
+      Object.assign(renderer as object, {
+        sg138: {
+          source: chartSource,
+          DataTexture: THREE.DataTexture,
+          run(
+            test: LmMode,
+            stage: ChartTextures,
+            visit: (iso: { value: number }, gain: number, rt?: THREE.Texture) => void,
+          ) {
+            const saved = rooms.get(roomId),
+              w = saved?.current.weights;
+            if (!saved?.chart || !w || borrowing) throw new Error('blend-gl: no frozen chart');
+            if (collectMaterials(roomId, object).some((m) => saved.materials.includes(m)))
+              throw new Error('blend-gl: trial aliases installed materials');
+            borrowing = true;
+            rooms.delete(roomId);
+            try {
+              applyTechnique(test, roomId, object, stage, whitePoint, renderer, {
+                ...ledger,
+                register: () => undefined,
+              });
+              const trial = rooms.get(roomId);
+              if (!trial?.chart || trial.materials.some((m) => saved.materials.includes(m)))
+                throw new Error('blend-gl: trial ownership');
+              const iso = trial.chart.iso;
+              applyWeights(roomId, w);
+              visit(iso, saved.effective[blendPayload(w).a], trial.rt?.target.texture);
+            } finally {
+              try {
+                disposeTechnique(roomId);
+              } finally {
+                borrowing = false;
+                rooms.set(roomId, saved);
+              }
+            }
+          },
+        },
+      });
+    }
+    rooms.set(roomId, mounted);
+    return handle;
+  } catch (error) {
+    try {
+      releaseBindings(materials, chart, rt);
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], 'blend-gl rollback');
+    }
+    throw error;
+  }
 }
 
 /** The single-chart entry every sibling room calls once at mount (inside the airlock hold). */
@@ -638,6 +662,7 @@ export function applyTechnique(
 export function applyWeights(roomId: RoomId, weights: BlendWeights): void {
   const room = rooms.get(roomId);
   if (room === undefined) return;
+  if (import.meta.env?.VITE_SG138 === '1' && room.chart) room.current.weights = weights;
   const payload = blendPayload(weights);
   const effA = room.effective[payload.a];
   if (room.mode === 'b-discrete') {
@@ -671,12 +696,9 @@ export function applyWeights(roomId: RoomId, weights: BlendWeights): void {
 export function disposeTechnique(roomId: RoomId): void {
   const room = rooms.get(roomId);
   if (room === undefined) return;
+  rooms.delete(roomId);
   for (const lmB of room.shared.lmB.values()) lmB.value = blackTexel();
   room.shared.lmScale.value = 0;
-  if (room.plate) {
-    room.plate.a.value = blackTexel();
-    room.plate.b.value = blackTexel();
-  }
   if (room.emissive) {
     // The scaled frame values never outlive the room: every tracked material leaves at
     // its authored base (a remount re-captures from the same WeakMap anyway).
@@ -684,13 +706,31 @@ export function disposeTechnique(roomId: RoomId): void {
       material.emissiveIntensity = row.base;
     }
   }
-  if (room.rt) {
-    room.rt.target.dispose();
-    for (const child of room.rt.scene.children) {
+  releaseBindings(room.materials, room.chart, room.rt);
+}
+
+function releaseBindings(
+  materials: RoomTechnique['materials'],
+  chart: RoomTechnique['chart'],
+  rt: RoomTechnique['rt'],
+) {
+  if (chart) {
+    // The visit owns all three textures. disposeParsed must see none of them, even at
+    // a plateau, or after a ledger failure half way through constructing the RT mode.
+    for (const m of materials) {
+      m.lightMap = null;
+      m.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
+      m.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey;
+    }
+    chart.releaseProbe?.();
+  }
+  if (rt) {
+    rt.target.dispose();
+    for (const child of rt.scene.children) {
       const mesh = child as THREE.Mesh;
       mesh.geometry.dispose();
+      (mesh.material as THREE.MeshBasicMaterial).map = null;
       (mesh.material as THREE.MeshBasicMaterial).dispose();
     }
   }
-  rooms.delete(roomId);
 }

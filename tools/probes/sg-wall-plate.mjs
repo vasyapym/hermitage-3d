@@ -14,6 +14,7 @@
 // stored linear. Nothing here writes the repo.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
@@ -28,8 +29,8 @@ const round = (v, d = 6) => (Number.isFinite(v) ? Number(v.toFixed(d)) : v);
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 /** The generated table, parsed (the emit is a JSON object literal — no TS types inside). */
-function readTable() {
-  const src = readFileSync(join(ROOT, 'rooms', 'st-george', 'lm-plate.table.ts'), 'utf8');
+function readTable(root = ROOT) {
+  const src = readFileSync(join(root, 'rooms', 'st-george', 'lm-plate.table.ts'), 'utf8');
   const m = src.match(/export const LM_PLATE_TABLE(?:: LmPlateTable)? = ([\s\S]*?);\s*$/);
   if (!m) throw new Error('table: LM_PLATE_TABLE literal not found in lm-plate.table.ts');
   const lit = m[1]
@@ -758,15 +759,16 @@ async function decode() {
 }
 
 /** The frame mode: the dist app at the wall-filling view — draws/programs + the mount warn. */
-async function frame() {
-  const [label, at, stop] = process.argv.slice(2);
+async function frame(label, at, stop, adapter) {
   if (!label || !at || !stop)
     throw new Error(
       'frame: usage: node tools/probes/sg-wall-plate.mjs frame <label> <atISO> <stop>',
     );
   const { chromium } = await import('@playwright/test');
   const { createServer } = await import('node:http');
-  if (!existsSync(join(ROOT, 'dist', 'index.html')))
+  const witness = adapter?.w142,
+    dist = witness?.dist ?? join(ROOT, 'dist');
+  if (!existsSync(join(dist, 'index.html')))
     throw new Error('frame: dist/index.html missing — pnpm build first');
   const require = createRequire(import.meta.url);
   const threeDir = dirname(require.resolve('three'));
@@ -785,7 +787,8 @@ async function frame() {
   };
   const srv = createServer((req, res) => {
     const url = decodeURIComponent((req.url ?? '/').split('?')[0]);
-    let file = join(ROOT, 'dist', url === '/' ? 'index.html' : url);
+    if (witness?.io(url, req, res, threeDir)) return;
+    let file = join(dist, url === '/' ? 'index.html' : url);
     if (url.startsWith('/__witness/')) file = join(threeDir, url.slice('/__witness/'.length));
     if (!existsSync(file)) {
       res.writeHead(404);
@@ -800,72 +803,92 @@ async function frame() {
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
-  const browser = await chromium.launch();
-  const warns = [];
-  const page = await (
-    await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
-  ).newPage();
-  page.on('console', (m) => {
-    if (m.type() === 'warning') warns.push(m.text());
-  });
-  await page.goto(`${base}/#/throne?at=${at}&det=1&stop=${stop}&hud=1&lmprobe=1`, {
-    waitUntil: 'domcontentloaded',
-  });
-  await page
-    .locator('#hud')
-    .waitFor({ state: 'visible', timeout: 60_000 })
-    .catch(() => {});
-  await page.waitForFunction(
-    () => {
-      const h = document.querySelector('#hud');
-      return (
-        h && h.getAttribute('data-room') === 'st-george' && h.getAttribute('data-hold-ms') === '0'
-      );
-    },
-    null,
-    { timeout: 60_000 },
-  );
-  const census = await page.evaluate(async () => {
-    const hook = window.__lmProbe;
-    const THREE = await import('/__witness/three.module.js');
-    const renderer = hook?.renderer;
-    const info = renderer?.info;
-    const materials = [];
-    hook?.scene?.traverse((o) => {
-      if (o.isMesh) {
-        const list = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of list) {
-          const key = m.customProgramCacheKey ? m.customProgramCacheKey() : null;
-          materials.push({ name: m.name, key });
-        }
-      }
+  let visitPage;
+  const browser =
+    witness?.browser ??
+    (await chromium.launch().catch((error) => {
+      srv.close();
+      throw error;
+    }));
+  try {
+    const warns = [];
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
+    ).newPage();
+    page.on('console', (m) => {
+      if (m.type() === 'warning') warns.push(m.text());
     });
-    return {
-      draws: info ? info.render.calls : null,
-      tris: info ? info.render.triangles : null,
-      programs: info ? (info.programs?.length ?? null) : null,
-      materials,
-      three: THREE.REVISION,
+    if (adapter) await adapter.install(page);
+    if (witness) {
+      visitPage = page;
+      return await witness.visit(
+        page,
+        `${base}/#/throne?at=${at}&det=1&stop=${stop}&hud=1&lmprobe=1`,
+        warns,
+      );
+    }
+    await page.goto(`${base}/#/throne?at=${at}&det=1&stop=${stop}&hud=1&lmprobe=1`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await page
+      .locator('#hud')
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .catch(() => {});
+    await page.waitForFunction(
+      () => {
+        const h = document.querySelector('#hud');
+        return (
+          h && h.getAttribute('data-room') === 'st-george' && h.getAttribute('data-hold-ms') === '0'
+        );
+      },
+      null,
+      { timeout: 60_000 },
+    );
+    if (adapter) return await adapter.capture(page, warns);
+    const census = await page.evaluate(async () => {
+      const hook = window.__lmProbe;
+      const THREE = await import('/__witness/three.module.js');
+      const renderer = hook?.renderer;
+      const info = renderer?.info;
+      const materials = [];
+      hook?.scene?.traverse((o) => {
+        if (o.isMesh) {
+          const list = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of list) {
+            const key = m.customProgramCacheKey ? m.customProgramCacheKey() : null;
+            materials.push({ name: m.name, key });
+          }
+        }
+      });
+      return {
+        draws: info ? info.render.calls : null,
+        tris: info ? info.render.triangles : null,
+        programs: info ? (info.programs?.length ?? null) : null,
+        materials,
+        three: THREE.REVISION,
+      };
+    });
+    const out = {
+      schema: 1,
+      mode: 'frame',
+      label,
+      draws: census.draws,
+      tris: census.tris,
+      programs: census.programs,
+      slotKeys: census.materials.filter((m) => m.name === 'wall-marble'),
+      plateWarns: warns.filter((w) => w.includes('wall plate not mounted')),
+      fetchesPerFragment: { atRest: 4, midBlend: 8, stock: 2 },
     };
-  });
-  await browser.close();
-  srv.close();
-  const out = {
-    schema: 1,
-    mode: 'frame',
-    label,
-    draws: census.draws,
-    tris: census.tris,
-    programs: census.programs,
-    slotKeys: census.materials.filter((m) => m.name === 'wall-marble'),
-    plateWarns: warns.filter((w) => w.includes('wall plate not mounted')),
-    fetchesPerFragment: { atRest: 4, midBlend: 8, stock: 2 },
-  };
-  out.drawsLaw = out.draws === 17 ? 'holds' : 'BROKEN';
-  writeReceipt(out);
-  console.log(
-    `frame ${label}: draws ${out.draws} (${out.drawsLaw}) · programs ${out.programs} · plate warns ${out.plateWarns.length}`,
-  );
+    out.drawsLaw = out.draws === 17 ? 'holds' : 'BROKEN';
+    writeReceipt(out);
+    console.log(
+      `frame ${label}: draws ${out.draws} (${out.drawsLaw}) · programs ${out.programs} · plate warns ${out.plateWarns.length}`,
+    );
+  } finally {
+    if (witness) await visitPage?.context().close();
+    else await browser.close();
+    srv.close();
+  }
 }
 
 function writeReceipt(data) {
@@ -1188,14 +1211,22 @@ async function report() {
   }
 }
 
-const modes = { proof, gpu, decode, frame, report };
+async function live(...args) {
+  const { liveChart } = await import('./sg-live-chart.mjs');
+  return liveChart({ root: ROOT, out: OUT, frame, table: readTable() }, ...args);
+}
+async function installed(...args) {
+  const { run } = await import('./sg142.mjs');
+  return run({ frame, readTable }, ...args);
+}
+const modes = { proof, gpu, decode, frame, report, live, installed };
 const [, , mode, ...rest] = process.argv;
 const invokedDirectly =
   process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
   if (!modes[mode]) {
     console.error(
-      'usage: node tools/probes/sg-wall-plate.mjs <proof|gpu|decode|frame|report> [args]',
+      'usage: node tools/probes/sg-wall-plate.mjs <proof|gpu|decode|frame|live|report|installed> [args]',
     );
     process.exit(1);
   }

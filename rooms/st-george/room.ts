@@ -1,189 +1,186 @@
 // rooms/st-george/room.ts
-/**
- * St George's Hall room module — the record's FILES line: jordan's module with the contract
- * swapped (design-staircase.md §8.1). load: fetchRoom → ledger.register glb + ktx2 rows →
- * manifest intensity; mount: mountParsed → mountEnvironment → setEnvironment → applyTechnique →
- * scene.add; unmount: disposeTechnique → releaseOwnedEnvironment → remove → disposeParsed →
- * ledger.release. The glb's placeholder materials ship committed; the lightmap blend (§4.1
- * technique A) patches them at mount under the manifest's per-state intensity record (the r17c
- * scalar law). Module-level state is safe: the coordinator serializes transits, so a room is
- * never mounted twice. The ledger (§8.3 layer 1) registers payload bytes in load and releases
- * the whole scope in unmount.
- */
-
-import type { Object3D, WebGLRenderer } from 'three';
-import {
-  applyTechnique,
-  disposeTechnique,
-  setWallPlate,
-  type WallPlate,
-} from '../../src/assets/blend-gl';
-import { releaseOwnedEnvironment } from '../../src/assets/environment-slot';
-import { LIGHT_STATES } from '../../src/content/lightmap-look';
-import { stateOfPath } from '../../src/world/blend';
+import * as THREE from 'three';
+import { applyTechnique, disposeTechnique } from '../../src/assets/blend-gl';
+import { requireChart, requirePayload, SG_IMAGES } from '../../src/assets/sg-required';
+import { offerChartRetry } from '../../src/assets/sg-retry';
 import type {
   LightmapIntensity,
   RoomLoadContext,
-  RoomManifest,
   RoomModule,
-  RoomObject,
   RoomPayload,
-  RoomTexture,
   StateId,
 } from '../../src/world/registry';
+import { attachChart } from './chart-geometry';
 import { contract } from './contract';
-import {
-  closePlateLane,
-  disposeWallPlate,
-  loadPlateLane,
-  type PlateLane,
-  wallPlateFor,
-} from './wall-plate';
+import { SG_TAPE } from './sg-tape.generated';
 
-let payload: RoomPayload | null = null;
-let whitePoint: LightmapIntensity | null = null;
-let object: RoomObject | null = null;
-/** R24-ux: the environment handle THIS mount created (per-load; the slot may be replaced). */
-let envHandle: RoomTexture | null = null;
-let plateLane: PlateLane | null = null; // settled in load, consumed by the mount
-let plateMount: WallPlate | null = null; // the uploaded plate this mount owns
+const id = contract.id;
+let current: Visit | null = null;
+
+class Visit {
+  readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
+  readonly undo: (() => void)[] = [];
+  readonly bitmaps = new Map<StateId, ImageBitmap>();
+  busy = true;
+  mounted = false;
+  ready?: { payload: RoomPayload; white: LightmapIntensity };
+  readonly parent: AbortSignal;
+  readonly abort = () => this.stop(this.parent.reason);
+
+  constructor(ctx: RoomLoadContext, parent: AbortSignal) {
+    this.parent = parent;
+    this.undo.push(() => ctx.ledger.release(id));
+    if (parent.aborted) this.controller.abort(parent.reason);
+    else parent.addEventListener('abort', this.abort, { once: true });
+  }
+
+  stop(reason?: unknown) {
+    this.controller.abort(reason);
+    // Non-cancellable parser and bitmap promises must hand us their result before unwind.
+    if (!this.busy) this.close();
+  }
+
+  close() {
+    this.parent.removeEventListener('abort', this.abort);
+    if (current === this) current = null;
+    const errors: unknown[] = [];
+    while (this.undo.length) {
+      try {
+        this.undo.pop()!();
+      } catch (e) {
+        errors.push(e);
+      }
+    }
+    this.bitmaps.clear();
+    delete this.ready;
+    if (errors.length) throw new AggregateError(errors, 'st-george: release');
+  }
+
+  fail(error: unknown): never {
+    const aborted = this.signal.aborted;
+    let cause: unknown = aborted ? this.signal.reason : error;
+    try {
+      this.close();
+    } catch (cleanup) {
+      cause = new AggregateError([cause, cleanup], 'st-george: entry rollback');
+    }
+    if (!aborted) offerChartRetry();
+    throw cause;
+  }
+
+  async decode(images: ReadonlyMap<string, ArrayBuffer>) {
+    const settled = await Promise.allSettled(
+      SG_IMAGES.map(async ([state, path]) => {
+        this.signal.throwIfAborted();
+        const bitmap = await createImageBitmap(
+          new Blob([images.get(path)!], { type: 'image/webp' }),
+          {
+            colorSpaceConversion: 'none',
+            premultiplyAlpha: 'none',
+          },
+        );
+        this.undo.push(() => bitmap.close());
+        if (bitmap.width !== 2048 || bitmap.height !== 2048)
+          throw new Error(`${path}: ${bitmap.width}x${bitmap.height}, expected 2048x2048`);
+        this.bitmaps.set(state, bitmap);
+      }),
+    );
+    this.signal.throwIfAborted();
+    for (const r of settled) if (r.status === 'rejected') throw r.reason;
+  }
+
+  upload(ctx: RoomLoadContext) {
+    const renderer = ctx.renderer as THREE.WebGLRenderer;
+    const textures = new Map<StateId, THREE.Texture>();
+    for (const [state] of SG_IMAGES) {
+      this.signal.throwIfAborted();
+      const t = new THREE.Texture(this.bitmaps.get(state)!);
+      this.undo.push(() => t.dispose());
+      t.channel = 1;
+      t.flipY = t.premultiplyAlpha = t.generateMipmaps = false;
+      t.format = THREE.RGBAFormat;
+      t.type = THREE.UnsignedByteType;
+      t.colorSpace = THREE.NoColorSpace;
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 1;
+      t.needsUpdate = true;
+      renderer.initTexture(t);
+      textures.set(state, t);
+    }
+    this.signal.throwIfAborted();
+    for (const [state] of SG_IMAGES)
+      ctx.ledger.register(id, 'texture', 2048 * 2048 * 4, `chart/${state}`);
+    return textures;
+  }
+}
 
 export const room: RoomModule = {
   contract,
   async load(ctx, manifest, signal) {
-    closePlateLane(plateLane);
-    plateLane = null; // a lane no mount consumed (a re-load after a cancel)
-    // Head 133: the core payload and the optional plate lane run concurrently on the SAME
-    // signal and both settle here, before mount. Abort cancels the room (never a fallback);
-    // a core error propagates; the lane never rejects.
-    const core = ctx.assets.fetchRoom(manifest, signal).then(
-      (v) => ({ ok: true as const, v }),
-      (e: unknown) => ({ ok: false as const, e }),
-    );
-    const [settled, lane] = await Promise.all([core, loadPlateLane(ctx.assets, manifest, signal)]);
-    if (signal.aborted) {
-      closePlateLane(lane);
-      throw signal.reason;
+    if (current?.busy || current?.mounted) throw new Error('st-george: overlapping visit');
+    current?.stop();
+    const v = new Visit(ctx, signal);
+    current = v;
+    try {
+      v.signal.throwIfAborted();
+      const white = await requireChart(manifest);
+      v.signal.throwIfAborted();
+      const payload = await ctx.assets.fetchRoom(manifest, v.signal);
+      v.signal.throwIfAborted();
+      const images = await requirePayload(manifest, payload);
+      v.signal.throwIfAborted();
+      for (const row of manifest.files) ctx.ledger.register(id, row.kind, row.bytes, row.path);
+      await v.decode(images);
+      v.signal.throwIfAborted();
+      v.ready = { payload, white };
+      v.busy = false;
+    } catch (error) {
+      v.fail(error);
     }
-    if (!settled.ok) {
-      closePlateLane(lane);
-      throw settled.e;
-    }
-    payload = settled.v;
-    plateLane = lane;
-    const glbRow = manifest.files.find((row) => row.kind === 'glb');
-    if (glbRow === undefined) throw new Error(`${contract.id}: manifest has no glb row`);
-    ctx.ledger.register(contract.id, 'glb', payload.glb.byteLength, glbRow.path);
-    for (const [path, bytes] of payload.ktx2) {
-      ctx.ledger.register(contract.id, 'ktx2', bytes.byteLength, path);
-    }
-    if (lane.ok)
-      for (const f of lane.files) ctx.ledger.register(contract.id, 'plate', f.bytes, f.path);
-    whitePoint = manifestIntensity(manifest);
   },
   async mount(ctx) {
-    if (payload === null || whitePoint === null) {
-      throw new Error(`${contract.id}: mount before load`);
-    }
-    if (object !== null) return; // idempotent
-    object = await ctx.assets.mountParsed(contract.id, payload);
-    const env = await ctx.assets.mountEnvironment(contract.id, payload);
-    ctx.scene.setEnvironment(env); // §5/ADR-0013: the probe is mounted once, inside the hold
-    envHandle = env; // R24-ux: the identity this mount owns (environment-slot.ts)
-    const textures = await stateTextures(ctx);
-    // Head 133: the plate mounts whole or not at all — the lane's verdict, then the mount proof
-    // on the runtime uv1; any miss takes the unchanged stock program for the whole slot with
-    // the ONE warning. Nothing swaps after mount.
-    const lane = plateLane;
-    plateLane = null;
-    let reason = `lmMode ${ctx.lmMode}`;
-    if (ctx.lmMode === 'a') {
-      if (lane === null || !lane.ok) reason = lane?.reason ?? 'no plate lane';
-      else {
-        plateMount = wallPlateFor(
-          object as unknown as Object3D,
-          lane,
-          ctx.renderer as unknown as WebGLRenderer,
-          ctx.ledger,
-          contract.id,
-        );
-        reason = 'mount proof failed';
-      }
-    }
-    if (plateMount === null) {
-      closePlateLane(lane);
-      console.warn(`st-george: wall plate not mounted (${reason}); the wall keeps the stock light`);
-    }
-    setWallPlate(plateMount);
+    const v = current;
+    if (!v?.ready || v.busy) throw new Error('st-george: mount before settled load');
+    if (v.mounted) return;
+    v.busy = true;
+    const { payload, white } = v.ready;
     try {
-      applyTechnique(
-        ctx.lmMode,
-        contract.id,
-        object,
-        textures,
-        whitePoint,
-        ctx.renderer,
-        ctx.ledger,
-      );
-    } catch (e) {
-      disposeWallPlate(plateMount);
-      plateMount = null;
-      throw e;
-    } finally {
-      setWallPlate(null); // the spec never leaks into another room
+      v.signal.throwIfAborted();
+      const root = (await ctx.assets.mountParsed(id, payload)) as THREE.Object3D;
+      v.undo.push(() => ctx.assets.disposeParsed(root));
+      v.signal.throwIfAborted();
+      await attachChart(root, SG_TAPE, ctx.ledger);
+      const textures = v.upload(ctx);
+      v.signal.throwIfAborted();
+      applyTechnique(ctx.lmMode, id, root, textures, white, ctx.renderer, ctx.ledger);
+      v.undo.push(() => disposeTechnique(id));
+      v.signal.throwIfAborted();
+      const env = await ctx.assets.mountEnvironment(id, payload);
+      v.undo.push(() => ctx.assets.disposeEnvironment(id));
+      v.signal.throwIfAborted();
+      // WebGL can reject allocation without throwing from initTexture.
+      const gl = (ctx.renderer as THREE.WebGLRenderer).getContext();
+      const status = gl.getError();
+      if (gl.isContextLost() || status !== gl.NO_ERROR)
+        throw new Error(`st-george: WebGL not ready for entry (${status})`);
+      v.undo.push(() => ctx.scene.remove(root));
+      ctx.scene.add(root);
+      v.signal.throwIfAborted();
+      v.undo.push(() => {
+        ctx.scene.clearEnvironmentIfCurrent(env);
+      });
+      ctx.scene.setEnvironment(env);
+      v.signal.throwIfAborted();
+      v.parent.removeEventListener('abort', v.abort);
+      v.mounted = true;
+      v.busy = false;
+    } catch (error) {
+      v.fail(error);
     }
-    ctx.scene.add(object);
   },
-  unmount(ctx) {
-    // head 135 C: the pending-lane cleanup BEFORE the object-null return — a loaded-but-
-    // unmounted scope releases exactly once through this owning cancellation path
-    closePlateLane(plateLane);
-    plateLane = null;
-    if (object === null) {
-      ctx.ledger.release(contract.id);
-      return;
-    }
-    disposeTechnique(contract.id);
-    disposeWallPlate(plateMount);
-    plateMount = null;
-    closePlateLane(plateLane);
-    plateLane = null; // ours alone: no material references the plate, disposeParsed never meets it; the ledger rows go with the scope release below
-    // R24-ux: clear the slot ONLY if it still holds this mount's handle (interior
-    // lifetimes overlap during a transit — the destination published already); the
-    // resource is disposed regardless, exactly this mount's own (never early-return).
-    releaseOwnedEnvironment(ctx.scene, envHandle, () => ctx.assets.disposeEnvironment(contract.id));
-    envHandle = null;
-    ctx.scene.remove(object);
-    ctx.assets.disposeParsed(object);
-    ctx.ledger.release(contract.id);
-    object = null;
+  unmount() {
+    current?.stop();
   },
-};
-
-const manifestIntensity = (manifest: RoomManifest): LightmapIntensity => {
-  const record = manifest.lightmaps.intensity;
-  if (record === null) {
-    throw new Error(`${contract.id}: manifest has no lightmap intensity record`);
-  }
-  for (const state of LIGHT_STATES) {
-    const value = record[state];
-    if (!Number.isFinite(value) || value <= 0) {
-      throw new Error(`${contract.id}: lightmap intensity[${state}] must be finite and > 0`);
-    }
-  }
-  return record;
-};
-
-const stateTextures = async (ctx: RoomLoadContext): Promise<ReadonlyMap<StateId, unknown>> => {
-  if (payload === null) throw new Error(`${contract.id}: no payload`);
-  const decoded = await ctx.assets.decodeRoomTextures(contract.id, payload);
-  const out = new Map<StateId, unknown>();
-  for (const [path, texture] of decoded) {
-    const state = stateOfPath(path);
-    if (state !== null) out.set(state, texture);
-  }
-  if (out.size !== 3) {
-    throw new Error(`${contract.id}: expected three baked states, got ${out.size}`);
-  }
-  return out;
 };

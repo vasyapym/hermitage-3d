@@ -28,6 +28,9 @@ function bytes({ path, sha256 }, length) {
   need(createHash('sha256').update(b).digest('hex') === sha256, `hash mismatch ${path}`);
   return b;
 }
+
+export { crop, views };
+
 function views() {
   const path = new URL('../../public/assets/st-george/manifest.json', import.meta.url);
   const wp = JSON.parse(readFileSync(path, 'utf8')).lightmaps.intensity;
@@ -193,7 +196,7 @@ export async function scoreRungs(plan, keys = RUNGS, visit) {
  * optimized four-tap decomposition. `bound` is this selection's stored delta; a
  * maxFilteredDelta above it fails loud. Never edits results to fit the bound.
  */
-export function centreAudit(crops, bound) {
+export function centreAudit(crops, bound, emit) {
   let maxFilteredDelta = 0;
   const fields = crops.map(({ row, w, h, stage, plate }) => {
     const smear = new Float64Array(stage.length),
@@ -218,6 +221,7 @@ export function centreAudit(crops, bound) {
       read[i] /= 36;
       maxFilteredDelta = Math.max(maxFilteredDelta, Math.abs(read[i] - smear[i]));
     }
+    emit?.(row, smear, read);
     return { row, w, h, smear, read };
   });
   need(

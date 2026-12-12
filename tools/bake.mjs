@@ -16,6 +16,11 @@
  * ktx2. Fence: never writes public/basis; the ROOM descriptor (tools/gltf/<room>.mjs) is read,
  * never edited; never import this from tests (Blender is absent in CI).
  */
+if (process.argv.length === 3 && process.argv[2] === '--bake-sg-chart') {
+  await import('./st-george/chart-switch.mjs');
+  process.exit(0);
+}
+
 import {
   copyFileSync,
   existsSync,
@@ -55,6 +60,16 @@ const LAYOUT_JSON = path.join(ROOT, 'tools', 'gallery', 'layout.json');
 const SUMMARY_PREFIX = 'ZIMNY_SUMMARY ';
 const SLOW_BAKE_SECONDS = 45 * 60;
 const PUBLISH_PREFIXES = ['lm/', 'probe/'];
+
+import { existsSync as sgExists } from 'node:fs';
+import { sgLmRows as sgDelivered } from './common.mjs';
+import { hasChart as sgChart, live as sgDir } from './st-george/chart-lock.mjs';
+
+if (process.argv[2] === '--stage-sg-chart') {
+  if (process.argv.length !== 3) throw new ChainError('one complete SG chart only');
+  await (await import('./st-george/chart-admission.mjs')).admit('--stage');
+  process.exit(process.exitCode ?? 0);
+}
 
 // Same ETC1S economics as the committed albedo path, but the data is linear irradiance:
 // the OETF is assigned linear so KTX2Loader hands three.js NoColorSpace data.
@@ -151,7 +166,6 @@ function runBlenderBake(room, state, stage, lmTransfer) {
 }
 
 const SG_ROOM = 'st-george';
-const SG_LM_CAP = 480_000;
 const LIGHTMAP_TOKTX_BASE = [
   '--t2',
   '--encode',
@@ -184,6 +198,13 @@ const SG_LM_LADDER = [
 // behavior is UNCHANGED: the assign flags follow lmTransfer exactly as the shared
 // path assigns them (no tag flip; st-george stays linear per LM_ENCODE's absence).
 function finishSgLm(sgLmFiles, lmTransfer, artifacts) {
+  const manifestPath = path.join(sgDir, 'manifest.json');
+  if (sgExists(manifestPath) && sgChart(JSON.parse(readFileSync(manifestPath, 'utf8')).lightmaps))
+    throw new ChainError('required SG chart: legacy LM publication forbidden');
+  const retained = sgExists(manifestPath)
+    ? sgDelivered(sgDir).filter((f) => f.kind === 'plate')
+    : [];
+  const SG_LM_CAP = 480_000 - retained.reduce((n, f) => n + f.bytes, 0);
   if (sgLmFiles.length !== 3) {
     throw new ChainError(
       `st-george: expected the three LM states (day/dusk/night), got ${sgLmFiles.length} lm PNG row(s)`,

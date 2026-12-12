@@ -44,6 +44,7 @@ import type {
   RoomPayload,
   RowByteSink,
 } from '../world/registry';
+import { requiredShelf } from './sg-required';
 
 export interface Loaders extends RoomAssetService {
   /** §4.6: stage exactly one prefetch unit — bytes or one lm transcode, nothing GPU-side. */
@@ -59,8 +60,6 @@ export interface Loaders extends RoomAssetService {
 type RoomCache = {
   glb: ArrayBuffer | null;
   ktx2: Map<string, ArrayBuffer>;
-  /** Head 132: the optional wall-plate image bytes, keyed `sha256:path` (content-addressed). */
-  plates: Map<string, ArrayBuffer>;
   decoded: Map<string, RoomObject>;
 };
 
@@ -110,7 +109,6 @@ export function createLoaders(
     const fresh: RoomCache = {
       glb: null,
       ktx2: new Map(),
-      plates: new Map(),
       decoded: new Map(),
     };
     cache.set(roomId, fresh);
@@ -136,9 +134,11 @@ export function createLoaders(
     sink: RowByteSink | null,
   ): Promise<ArrayBuffer> => {
     const res =
-      signal === undefined
-        ? fetchImpl(`/assets/${roomId}/${row.path}`)
-        : fetchImpl(`/assets/${roomId}/${row.path}`, { signal });
+      roomId === 'st-george' && signal
+        ? fetchImpl(`/assets/${roomId}/${row.path}`, { signal, cache: 'no-store' })
+        : signal === undefined
+          ? fetchImpl(`/assets/${roomId}/${row.path}`)
+          : fetchImpl(`/assets/${roomId}/${row.path}`, { signal });
     return res.then(async (response) => {
       if (!response.ok) throw new Error(`fetchRoom: ${response.status} for ${row.path}`);
       const body = (response as Response).body;
@@ -170,14 +170,10 @@ export function createLoaders(
       return bytes.buffer;
     });
   };
+  const required = requiredShelf((row, signal, sink) => fetchRow('st-george', row, signal, sink));
   /** A cached row counts only when its size still matches the manifest — a mismatch re-fetches. */
   const cachedRow = (entry: RoomCache, row: RoomFileRow): ArrayBuffer | null => {
-    const hit =
-      row.kind === 'glb'
-        ? entry.glb
-        : row.kind === 'plate'
-          ? (entry.plates.get(`${row.sha256}:${row.path}`) ?? null)
-          : (entry.ktx2.get(row.path) ?? null);
+    const hit = row.kind === 'glb' ? entry.glb : (entry.ktx2.get(row.path) ?? null);
     if (hit === null) return null;
     return hit.byteLength === row.bytes ? hit : null;
   };
@@ -185,28 +181,53 @@ export function createLoaders(
     new Promise<RoomObject>((resolve, reject) => {
       ktx2.parse(bytes, (texture: unknown) => resolve(texture as RoomObject), reject);
     });
+  const disposeParsed = (object: RoomObject) => {
+    const root = object as Object3D;
+    const unique = new Set<{ dispose(): void }>();
+    const urls = blobsByRoot.get(root) ?? [];
+    blobsByRoot.delete(root);
+    const errors: unknown[] = [];
+    try {
+      root.traverse((obj) => {
+        const mesh = obj as Mesh;
+        if (mesh.isMesh === true) unique.add(mesh.geometry);
+        for (const material of materialsOf(obj)) {
+          for (const texture of texturesOf(material)) unique.add(texture);
+          unique.add(material);
+        }
+      });
+    } finally {
+      for (const item of unique)
+        try {
+          item.dispose();
+        } catch (e) {
+          errors.push(e);
+        }
+      for (const url of urls) URL.revokeObjectURL(url);
+    }
+    if (errors.length) throw new AggregateError(errors, 'disposeParsed');
+  };
   return {
     async fetchRoom(manifest, signal, onBytes) {
       // The effective sink: a direct param beats the host's bound chain sink — a caller
       // that asked for progress gets progress even while a binding happens to be stale.
       const sink = onBytes ?? progressSink;
+      if (manifest.id === 'st-george') return required.fetchRoom(manifest, signal, sink);
+      if (manifest.files.some((r) => r.kind === 'plate') || manifest.lightmaps.requiredChart)
+        throw new Error(`fetchRoom: unexpected chart in ${manifest.id}`);
       const entry = cacheOf(manifest.id);
-      // Head 132: the optional plate triplet never rides the required fetch — the optional
-      // fetchPlateSet lane owns it (its failure can never reject the core room load).
       const rows = await Promise.all(
-        manifest.files
-          .filter((row) => row.kind !== 'plate')
-          .map(async (row) => {
-            const hit = cachedRow(entry, row);
-            if (hit !== null) {
-              sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
-              return [row, hit] as const;
-            }
-            const bytes = await fetchRow(manifest.id, row, signal, sink);
-            if (row.kind === 'glb') entry.glb = bytes;
-            else entry.ktx2.set(row.path, bytes);
-            return [row, bytes] as const;
-          }),
+        manifest.files.map(async (row) => {
+          const hit = cachedRow(entry, row);
+          if (hit !== null) {
+            sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
+            return [row, hit] as const;
+          }
+          const bytes = await fetchRow(manifest.id, row, signal, sink);
+          if (row.kind === 'glb') entry.glb = bytes;
+          else entry.ktx2.set(row.path, bytes);
+          return [row, bytes] as const;
+        }),
       );
       const glbRow = rows.find(([row]) => row.kind === 'glb');
       if (!glbRow) throw new Error(`fetchRoom: manifest ${manifest.id} has no glb row`);
@@ -214,51 +235,10 @@ export function createLoaders(
       for (const [row, bytes] of rows) if (row.kind === 'ktx2') ktx2Map.set(row.path, bytes);
       return { glb: glbRow[1], ktx2: ktx2Map };
     },
-    /**
-     * Head 132: the optional St George wall-plate triplet — lossless image bytes cached
-     * beside the three core atlases. Never rejects on fetchRoom's behalf; the caller
-     * (room.ts, head 133) treats a failure as "the wall keeps the stock light".
-     */
-    async fetchPlateSet(manifest, signal, onBytes) {
-      const sink = onBytes ?? progressSink;
-      const entry = cacheOf(manifest.id);
-      const plates = manifest.files.filter((row) => row.kind === 'plate');
-      const ext = plates[0]?.path.split('.').pop();
-      const want = ['lm/plate-day', 'lm/plate-dusk', 'lm/plate-night'].map((s) => `${s}.${ext}`);
-      if (
-        manifest.id !== 'st-george' ||
-        plates.length !== 3 ||
-        !plates.every((row) => row.path.endsWith(`.${ext}`) && want.includes(row.path))
-      )
-        throw new Error(`fetchPlateSet: ${manifest.id} has no complete plate set`);
-      const tasks = plates.map(async (row) => {
-        const key = `${row.sha256}:${row.path}`;
-        const hit = entry.plates.get(key);
-        if (hit !== undefined && hit.byteLength === row.bytes) {
-          sink?.(row.path, row.bytes); // a cache hit is all of its bytes, at once
-          return [row.path, hit] as const;
-        }
-        const bytes = await fetchRow(manifest.id, row, signal, sink);
-        const digest = await crypto.subtle.digest('SHA-256', bytes);
-        const hex = [...new Uint8Array(digest)]
-          .map((b) => b.toString(16).padStart(2, '0'))
-          .join('');
-        if (hex !== row.sha256) throw new Error(`fetchPlateSet: sha256 mismatch ${row.path}`);
-        entry.plates.set(key, bytes);
-        return [row.path, bytes] as const;
-      });
-      const settled = await Promise.allSettled(tasks);
-      if (signal.aborted) throw signal.reason; // abort cancels the room, not a fallback
-      const out = new Map<string, ArrayBuffer>();
-      for (const result of settled) {
-        if (result.status === 'rejected') throw result.reason; // one failure rejects the set
-        out.set(result.value[0], result.value[1]);
-      }
-      return out;
-    },
     /** §4: decode only the lm rows — the glb's own ktx2 albedos already decoded inside parse.
      * §4.6: a staged decode is consumed exactly once (removed on return — see the header law). */
     async decodeRoomTextures(roomId, payload) {
+      if (roomId === 'st-george') throw new Error('st-george: required chart is not KTX2');
       const entry = cacheOf(roomId);
       const out = new Map<string, RoomObject>();
       await Promise.all(
@@ -303,6 +283,7 @@ export function createLoaders(
     async stageUnit(unit: PrefetchUnit, manifest: RoomManifest): Promise<void> {
       if (unit.roomId !== manifest.id)
         throw new Error(`stageUnit: ${unit.roomId} does not match manifest ${manifest.id}`);
+      if (unit.roomId === 'st-george') return required.stageUnit(unit, manifest);
       const entry = cacheOf(unit.roomId);
       if (unit.kind === 'decode') {
         // Head 132: a decode unit is an lm KTX2 row — no path prefix alone establishes the
@@ -327,8 +308,8 @@ export function createLoaders(
           ? manifest.files.find((candidate) => candidate.kind === 'glb')
           : manifest.files.find((candidate) => candidate.path === unit.path);
       if (row === undefined) throw new Error(`stageUnit: ${unit.roomId} has no row for this unit`);
-      if (row.kind === 'plate')
-        throw new Error(`stageUnit: ${row.path} is a plate — never a core byte unit`);
+      if (row.kind === 'plate' || row.kind !== unit.kind)
+        throw new Error(`stageUnit: unexpected kind for ${row.path}`);
       if (cachedRow(entry, row) !== null) return;
       const bytes = await fetchRow(unit.roomId, row, undefined, null); // prefetch is never a visitor wait
       if (row.kind === 'glb') entry.glb = bytes;
@@ -336,48 +317,65 @@ export function createLoaders(
     },
     async mountParsed(roomId: RoomId, payload: RoomPayload): Promise<RoomObject> {
       const blobUrls = new Map<string, string>();
-      for (const [key, bytes] of payload.ktx2) {
-        blobUrls.set(key, URL.createObjectURL(new Blob([bytes])));
+      let owned: Object3D | undefined;
+      const oldGltf = gltf.manager,
+        oldKtx = ktx2.manager;
+      try {
+        for (const [key, bytes] of payload.ktx2) {
+          blobUrls.set(key, URL.createObjectURL(new Blob([bytes])));
+        }
+        const manager = new LoadingManager();
+        manager.setURLModifier((url) => {
+          for (const [key, blob] of blobUrls) {
+            if (url === key || url.endsWith(`/${key}`)) return blob;
+          }
+          return url;
+        });
+        // Holds are serialized, so rebinding the shared loaders' manager per call is race-free.
+        // KTX2 bytes are fetched by KTX2Loader's own FileLoader, which consults the KTX2Loader's
+        // manager — both are rebound, not just GLTFLoader's.
+        gltf.manager = manager;
+        ktx2.manager = manager;
+        const parsed = await parseGlb(payload.glb, `/assets/${roomId}/`);
+        const root = parsed.scene;
+        owned = root;
+        blobsByRoot.set(root, [...blobUrls.values()]);
+        // §8.3 layer 1: every decoded asset registers its honest GPU size — textures from the
+        // transcoded mip data, geometries from their attribute + index arrays.
+        root.traverse((obj) => {
+          const mesh = obj as Mesh;
+          if (mesh.isMesh === true) {
+            let geometryBytes = 0;
+            for (const attribute of Object.values(mesh.geometry.attributes)) {
+              const array = attribute as { array: { byteLength: number } };
+              geometryBytes += array.array.byteLength;
+            }
+            const index = mesh.geometry.index as { array: { byteLength: number } } | null;
+            if (index !== null) geometryBytes += index.array.byteLength;
+            ledger.register(roomId, 'geometry', geometryBytes, `geo/${mesh.uuid}`);
+          }
+          for (const material of materialsOf(obj)) {
+            for (const texture of texturesOf(material)) {
+              if (roomId === 'st-george')
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+              renderer.initTexture(texture);
+              ledger.register(roomId, 'texture', vramBytes(texture), `tex/${texture.uuid}`);
+            }
+          }
+        });
+        return root;
+      } catch (error) {
+        try {
+          if (owned) disposeParsed(owned);
+          else for (const url of blobUrls.values()) URL.revokeObjectURL(url);
+        } catch (cleanup) {
+          throw new AggregateError([error, cleanup], 'mountParsed rollback');
+        }
+        throw error;
+      } finally {
+        gltf.manager = oldGltf;
+        ktx2.manager = oldKtx;
       }
-      const manager = new LoadingManager();
-      manager.setURLModifier((url) => {
-        for (const [key, blob] of blobUrls) {
-          if (url === key || url.endsWith(`/${key}`)) return blob;
-        }
-        return url;
-      });
-      // Holds are serialized, so rebinding the shared loaders' manager per call is race-free.
-      // KTX2 bytes are fetched by KTX2Loader's own FileLoader, which consults the KTX2Loader's
-      // manager — both are rebound, not just GLTFLoader's.
-      gltf.manager = manager;
-      ktx2.manager = manager;
-      const parsed = await parseGlb(payload.glb, `/assets/${roomId}/`);
-      const root = parsed.scene;
-      // §8.3 layer 1: every decoded asset registers its honest GPU size — textures from the
-      // transcoded mip data, geometries from their attribute + index arrays.
-      root.traverse((obj) => {
-        const mesh = obj as Mesh;
-        if (mesh.isMesh === true) {
-          let geometryBytes = 0;
-          for (const attribute of Object.values(mesh.geometry.attributes)) {
-            const array = attribute as { array: { byteLength: number } };
-            geometryBytes += array.array.byteLength;
-          }
-          const index = mesh.geometry.index as { array: { byteLength: number } } | null;
-          if (index !== null) geometryBytes += index.array.byteLength;
-          ledger.register(roomId, 'geometry', geometryBytes, `geo/${mesh.uuid}`);
-        }
-        for (const material of materialsOf(obj)) {
-          for (const texture of texturesOf(material)) {
-            if (roomId === 'st-george')
-              texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-            renderer.initTexture(texture);
-            ledger.register(roomId, 'texture', vramBytes(texture), `tex/${texture.uuid}`);
-          }
-        }
-      });
-      blobsByRoot.set(root, [...blobUrls.values()]);
-      return root;
     },
     /** §5/ADR-0013: decode the dusk probe, bake PMREM once — inside the hold, never per frame. */
     async mountEnvironment(roomId, payload) {
@@ -386,35 +384,34 @@ export function createLoaders(
       const source = await new Promise<Texture>((resolve, reject) =>
         ktx2.parse(probe[1], resolve, reject),
       );
-      const rt = pmrem.fromEquirectangular(source);
-      source.dispose(); // baked into the RT; the equirect is never sampled again
-      envByRoom.set(roomId, rt);
-      const image = rt.texture.image as { width: number; height: number };
-      ledger.register(roomId, 'renderTarget', image.width * image.height * 8, 'pmrem-probe');
-      return rt.texture;
+      let rt: WebGLRenderTarget | undefined;
+      try {
+        try {
+          rt = pmrem.fromEquirectangular(source);
+        } finally {
+          source.dispose();
+        }
+        const image = rt.texture.image as { width: number; height: number };
+        ledger.register(roomId, 'renderTarget', image.width * image.height * 8, 'pmrem-probe');
+        envByRoom.set(roomId, rt);
+        return rt.texture;
+      } catch (error) {
+        rt?.dispose();
+        throw error;
+      }
     },
     disposeEnvironment(roomId) {
-      envByRoom.get(roomId)?.dispose();
+      const rt = envByRoom.get(roomId);
       envByRoom.delete(roomId);
+      rt?.dispose();
     },
-    disposeParsed(object) {
-      const root = object as Object3D;
-      root.traverse((obj) => {
-        const mesh = obj as Mesh;
-        if (mesh.isMesh === true) mesh.geometry.dispose();
-        for (const material of materialsOf(obj)) {
-          for (const texture of texturesOf(material)) texture.dispose();
-          material.dispose();
-        }
-      });
-      for (const url of blobsByRoot.get(root) ?? []) URL.revokeObjectURL(url);
-      blobsByRoot.delete(root);
-    },
+    disposeParsed,
     /** R23-ux: the module-level sink binding, cleared between chains (see setLoadSink). */
     setLoadSink(sink) {
       progressSink = sink;
     },
     dispose() {
+      required.clear();
       pmrem.dispose();
       ktx2.dispose();
       cache.clear(); // the session ends with the loaders — the only legal clear

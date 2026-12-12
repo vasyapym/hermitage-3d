@@ -3,7 +3,7 @@
  * Pure prefetch scheduler — docs/design-walkthrough-ux.md §4.6 (arrival-settle prefetch of every
  * non-resident neighbour, staggered one row per idle frame: the 2-core stutter guard) + §12 R-UX1.
  *
- * Laws: exactly one unit per planPrefetch call; per room the order is glb → the ktx2 rows in
+ * Laws: exactly one unit per planPrefetch call; per room the order is glb → the byte rows in
  * manifest order → the decodes (lm/* rows) in manifest order; rooms are visited in the
  * neighbours' order; busy yields nothing; a neighbour with to: null is skipped; the square is a
  * resident and is never planned; the state never shrinks (no eviction in-session); malformed
@@ -16,6 +16,7 @@ import type { NodeHandle, RoomFileRow, RoomId, RoomNeighbor } from './registry';
 export type PrefetchUnit =
   | Readonly<{ kind: 'glb'; roomId: RoomId }>
   | Readonly<{ kind: 'ktx2'; roomId: RoomId; path: string }>
+  | Readonly<{ kind: 'plate'; roomId: RoomId; path: string }>
   | Readonly<{ kind: 'decode'; roomId: RoomId; path: string }>;
 
 export type Stage = 'pending' | 'fetched';
@@ -26,7 +27,8 @@ export type RoomStage = Readonly<{
   /** The single kind: 'glb' row's path — keyed on the manifest's kind, not an extension. */
   glbPath: string;
   glb: Stage;
-  /** The ktx2 rows in manifest order. */
+  /** Byte order and image kind are separate; only KTX2 can be a transcode unit. */
+  plates?: ReadonlySet<string>;
   files: ReadonlyMap<string, Stage>;
   /** The lm/* rows in manifest order; the probe row is mountEnvironment's, never staged. */
   decodes: ReadonlyMap<string, DecodeStage>;
@@ -61,6 +63,7 @@ export function noteManifest(
   if (rows.length === 0) throw new Error(`noteManifest: ${roomId} has no rows`);
   let glbPath: string | null = null;
   const files = new Map<string, Stage>();
+  const plates = new Set<string>();
   const decodes = new Map<string, DecodeStage>();
   for (const row of rows) {
     if (typeof row.path !== 'string' || row.path.length === 0)
@@ -68,9 +71,11 @@ export function noteManifest(
     if (row.kind === 'glb') {
       if (glbPath !== null) throw new Error(`noteManifest: ${roomId} has two glb rows`);
       glbPath = row.path;
-    } else if (row.kind !== 'plate') {
-      // Head 132: the optional plate rows are neither byte units nor decode units — the
-      // optional fetchPlateSet lane owns them, and no image is ever a KTX2 unit.
+    } else {
+      if (row.kind === 'plate') {
+        if (roomId !== 'st-george') throw new Error(`noteManifest: plate in ${roomId}`);
+        plates.add(row.path);
+      }
       if (files.has(row.path)) throw new Error(`noteManifest: ${roomId} repeats row ${row.path}`);
       files.set(row.path, 'pending');
       if (row.kind === 'ktx2' && isLightmapRow(row.path)) decodes.set(row.path, 'pending');
@@ -78,7 +83,14 @@ export function noteManifest(
   }
   if (glbPath === null) throw new Error(`noteManifest: ${roomId} has no glb row`);
   const rooms = new Map(state.rooms);
-  rooms.set(roomId, { manifest: true, glbPath, glb: 'pending', files, decodes });
+  rooms.set(roomId, {
+    manifest: true,
+    glbPath,
+    glb: 'pending',
+    files,
+    decodes,
+    ...(plates.size ? { plates } : {}),
+  });
   return { rooms };
 }
 
@@ -104,7 +116,8 @@ const commit = (state: PrefetchState, roomId: RoomId, stage: RoomStage): Prefetc
 const nextForRoom = (stage: RoomStage, roomId: RoomId): PrefetchUnit | null => {
   if (stage.glb === 'pending') return { kind: 'glb', roomId };
   for (const [path, status] of stage.files) {
-    if (status === 'pending') return { kind: 'ktx2', roomId, path };
+    if (status === 'pending')
+      return { kind: stage.plates?.has(path) ? 'plate' : 'ktx2', roomId, path };
   }
   for (const [path, status] of stage.decodes) {
     if (status === 'pending') return { kind: 'decode', roomId, path };
@@ -130,7 +143,7 @@ export function planPrefetch(
     const grown =
       unit.kind === 'glb'
         ? withGlb(stage)
-        : unit.kind === 'ktx2'
+        : unit.kind !== 'decode'
           ? withFile(stage, unit.path)
           : withDecode(stage, unit.path);
     return { state: commit(state, to, grown), unit };

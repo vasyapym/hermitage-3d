@@ -28,9 +28,11 @@ import Module from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
+import { sgLmRows } from '../common.mjs';
+import { charge, hasChart, live, reportChart, stage, staged } from './chart-lock.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const DEFAULT_STAGE = String.raw`C:\Users\v.argunov\Desktop\agent2\hermitage-3d-sg-room-improve\node_modules\.cache\zimny-asset-stage\st-george`;
+const DEFAULT_STAGE = stage;
 const BASELINE = join(ROOT, 'tools/st-george/lm-gate-baseline.json');
 const GAIN = 2; // the sitting's dial (lightmap-look.ts) — recorded in the baseline
 
@@ -101,6 +103,10 @@ const DEFINITIONS =
   'B_limit = min(480000, ceil(1.02*B_fixed_total)).';
 
 const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === '--staged-chart') {
+  reportChart(staged);
+  process.exit(0);
+}
 let stageRoot = DEFAULT_STAGE;
 let baselinePath = BASELINE;
 for (let i = 0; i < args.length; i += 1) {
@@ -115,6 +121,11 @@ for (let i = 0; i < args.length; i += 1) {
 const manifest = JSON.parse(
   readFileSync(join(ROOT, 'public/assets/st-george/manifest.json'), 'utf8'),
 );
+if (hasChart(manifest.lightmaps)) {
+  reportChart(live, stageRoot);
+  process.exit(0);
+}
+const delivered = charge(sgLmRows(live));
 const intensity = manifest.lightmaps.intensity;
 const law = JSON.parse(readFileSync(join(ROOT, 'tools/st-george/law.json'), 'utf8'));
 const STATES = [
@@ -160,7 +171,10 @@ for (const [state, fileState] of STATES) {
       `wp=${wp} gain=${GAIN} sha=${hash.slice(0, 12)} (${committed.length} B)`,
   );
 }
-console.error(`lm bytes total: ${bytesTotal} B (cap 480000)`);
+console.error(
+  `atlas ${bytesTotal} B; delivered light ${delivered.bytes} B (cap ${delivered.hard})`,
+);
+if (delivered.bytes > delivered.frozen) throw Error('delivered light exceeds stamp');
 
 let baseline = null;
 try {
@@ -169,6 +183,8 @@ try {
   baseline = null; // absent -> calibration
 }
 if (baseline === null) {
+  if (baselinePath === BASELINE || delivered.bytes !== bytesTotal)
+    throw Error('historical baseline unavailable; refusing calibration');
   const candidate = {
     schema: 1,
     definitions: DEFINITIONS,
@@ -208,8 +224,12 @@ for (const [state, m] of Object.entries(metrics)) {
   }
 }
 const bFixed = baseline.lmBytesTotal;
-const bLimit = Math.min(480000, Math.ceil(1.02 * bFixed));
-const bytesOver = bytesTotal > bLimit;
+const bLimit =
+  delivered.bytes === bytesTotal
+    ? Math.min(delivered.hard, Math.ceil(1.02 * bFixed))
+    : delivered.frozen;
+bytesTotal = delivered.bytes;
+const bytesOver = !Number.isFinite(bLimit) || bytesTotal > bLimit;
 failed = failed || bytesOver;
 console.error(
   `lm-gate: bytes ${bytesTotal} vs limit ${bLimit} (fixed ${bFixed}) — ${bytesOver ? 'REFUSE' : 'ok'}`,
