@@ -12,7 +12,7 @@ import {
   SQUARE_S1_GAZE,
   SQUARE_SH_GAZE,
 } from '../src/camera/square-rail';
-import { buildColumn, setColumnOpacity } from '../src/procedural/column';
+import { buildColumn, setColumnNight, setColumnOpacity } from '../src/procedural/column';
 import { GROUND_SNOW_FRAGMENT_BODY } from '../src/procedural/ground-snow';
 import { sampleSky } from '../src/sky/appearance';
 import {
@@ -39,9 +39,12 @@ import {
   COLUMN_SOURCE,
   COLUMN_TOTAL_HEIGHT_M,
   COLUMN_TRIANGLE_CEILING,
+  COLUMN_UPLIGHT,
+  COLUMN_UPLIGHT_FOOT_STATIONS_M,
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
+  columnNightGainAt,
   FACADE_OUTER_FACE_Z,
   SUN_SHADOW_FIT,
   shaftProfile,
@@ -93,9 +96,11 @@ describe('1 · the sourced chain', () => {
 
   it('resolves the shaft radii monotone non-increasing, end-exact, inside the pedestal', () => {
     const profile = shaftProfile();
-    expect(profile).toHaveLength(COLUMN_SHAFT.rings + 1);
+    // AMENDED (the granite uplight, head 3): the profile carries the uplight's peak station
+    // (the ONE added foot row, spliced after the base ring) beside the owned rings.
+    expect(profile).toHaveLength(COLUMN_SHAFT.rings + 1 + COLUMN_UPLIGHT_FOOT_STATIONS_M.length);
     expect(profile[0]?.[0]).toBe(1.83);
-    expect(profile[COLUMN_SHAFT.rings]?.[0]).toBe(1.575);
+    expect(profile.at(-1)?.[0]).toBe(1.575);
     for (let k = 1; k < profile.length; k++) {
       expect(profile[k]?.[0] ?? Number.NaN).toBeLessThanOrEqual(profile[k - 1]?.[0] ?? Number.NaN);
     }
@@ -152,26 +157,89 @@ describe('1 · the sourced chain', () => {
 describe('2 · one draw, one material, the exact count', () => {
   const build = buildColumn();
 
-  it('builds 1,362 triangles under the 1,500 ceiling', () => {
-    expect(build.triangles).toBe(1362);
+  it('builds 1,410 triangles under the 1,500 ceiling (the uplight peak row adds 48)', () => {
+    expect(build.triangles).toBe(1410);
     expect(build.triangles).toBeLessThanOrEqual(COLUMN_TRIANGLE_CEILING);
-    expect(build.mesh.geometry.getAttribute('position').count).toBe(1362 * 3);
+    expect(build.mesh.geometry.getAttribute('position').count).toBe(1410 * 3);
   });
 
-  it('is one mesh, one Lambert, vertex colours, no groups, no custom program key', () => {
+  it('is one mesh, one Lambert, vertex colours, no groups', () => {
     expect(build.mesh.children).toHaveLength(0);
     expect(build.mesh.geometry.groups).toHaveLength(0);
     expect(build.mesh.material).toBe(build.material);
     expect(build.material).toBeInstanceOf(THREE.MeshLambertMaterial);
     expect(build.material.vertexColors).toBe(true);
     expect(build.material.transparent).toBe(true);
-    expect(build.mesh.geometry.getAttribute('color').itemSize).toBe(3);
-    expect(build.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    // AMENDED (the granite uplight, head 3): the colour attribute is itemSize 4 — the night
+    // gain rides the vertex alpha, the throat idiom's own carrier. The one-mesh / one-Lambert /
+    // vertexColors / 0-groups pins above stay.
+    expect(build.mesh.geometry.getAttribute('color').itemSize).toBe(4);
+    // AMENDED (the granite uplight, head 3): the onBeforeCompile pin is replaced — the
+    // material now carries ONE material-local shader hook (patchColumnNightShader, the
+    // throat's established per-vertex night idiom), not a general facility; the amendment is
+    // the recorded one. The customProgramCacheKey pin STAYS: no override — three's default
+    // cache key already includes onBeforeCompile.toString(), so the patched program caches
+    // correctly beside every unpatched Lambert.
+    expect(build.material.onBeforeCompile).not.toBe(THREE.Material.prototype.onBeforeCompile);
     expect(build.material.customProgramCacheKey).toBe(
       THREE.Material.prototype.customProgramCacheKey,
     );
     expect(build.mesh.castShadow).toBe(true);
     expect(build.mesh.receiveShadow).toBe(true);
+  });
+});
+
+describe('2b · the granite uplight (the foot-of-column round, head 3)', () => {
+  const build = buildColumn();
+
+  it('carries the gain in the vertex alpha: only the shaft foot is lit, the seat stays dark', () => {
+    const alpha = build.mesh.geometry.getAttribute('color');
+    const pos = build.mesh.geometry.getAttribute('position');
+    const u = COLUMN_UPLIGHT;
+    let peak = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const a = alpha.getW(i);
+      const y = pos.getY(i);
+      expect(a).toBeCloseTo(columnNightGainAt(y), 6); // the alpha IS the law (Float32 exact)
+      if (a > 0) {
+        expect(y).toBeGreaterThan(u.baseY); // the dark contact at the bronze seat
+        expect(y).toBeLessThan(u.endY); // the wash is out above the end station
+      }
+      peak = Math.max(peak, a);
+    }
+    expect(peak).toBeCloseTo(u.peak, 6); // the broadest return is reached
+  });
+
+  it('gates on ONE strength for the square, idempotent, exactly 0 at wNight 0', () => {
+    expect(build.material.emissiveIntensity).toBe(0); // the build's day state
+    setColumnNight(build, 0);
+    expect(build.material.emissiveIntensity).toBe(0); // the day read is bit-exact
+    setColumnNight(build, 1);
+    expect(build.material.emissiveIntensity).toBe(COLUMN_UPLIGHT.strength);
+    setColumnNight(build, 1);
+    expect(build.material.emissiveIntensity).toBe(COLUMN_UPLIGHT.strength); // no accumulation
+  });
+
+  it('the gain law: the dark contact, the peak a little above, the softening, the end', () => {
+    const u = COLUMN_UPLIGHT;
+    expect(columnNightGainAt(u.baseY)).toBe(0);
+    expect(columnNightGainAt(u.peakY)).toBe(u.peak);
+    expect(columnNightGainAt(u.shoulderY)).toBe(u.shoulder);
+    expect(columnNightGainAt(u.endY)).toBe(0);
+    expect(columnNightGainAt(u.baseY - 1)).toBe(0);
+    expect(columnNightGainAt(u.endY + 1)).toBe(0);
+    // The wash's shape: the gain rises to the peak, then falls monotonically to the end.
+    let prev = 0;
+    let falling = false;
+    for (let y = u.baseY + 0.05; y < u.endY; y += 0.05) {
+      const g = columnNightGainAt(y);
+      expect(g).toBeLessThanOrEqual(u.peak + 1e-9);
+      if (falling) expect(g).toBeLessThanOrEqual(prev + 1e-9);
+      else if (g < prev - 1e-9) falling = true;
+      prev = g;
+    }
+    expect(falling).toBe(true); // the soft falloff exists above the peak
+    expect(prev).toBeLessThan(0.05); // the wash is out at the end station
   });
 });
 

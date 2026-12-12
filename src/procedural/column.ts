@@ -1,6 +1,10 @@
 /**
  * DEC-037 — the Alexander Column builder: ONE merged non-indexed mesh with vertex colours and ONE
- * MeshLambertMaterial (no shader slot, no program key). The law lives in src/world/column.ts.
+ * MeshLambertMaterial. The law lives in src/world/column.ts. The granite uplight (the
+ * foot-of-column round, head 3) joins the throat's established per-vertex night idiom: the
+ * colour attribute is itemSize 4 and its ALPHA is the night gain (0 on every unlit part), read
+ * by ONE material-local shader hook (patchColumnNightShader) — no program-key override (three's
+ * default cache key already includes onBeforeCompile.toString()).
  */
 import * as THREE from 'three';
 import {
@@ -19,9 +23,11 @@ import {
   COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
   COLUMN_TRIANGLES,
+  COLUMN_UPLIGHT,
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
+  columnNightGainAt,
   GRANITE_RAPAKIVI_LINEAR,
   type Rgb,
   shaftProfile,
@@ -33,7 +39,9 @@ export type ColumnBuild = Readonly<{
   triangles: number;
 }>;
 
-type Part = readonly [THREE.BufferGeometry, Rgb];
+/** The third slot, when present, is the part's night-gain law (vertex y → the alpha); every
+ * part without one is unlit (alpha 0 — the bronze seat keeps its dark contact). */
+type Part = readonly [THREE.BufferGeometry, Rgb, ((y: number) => number)?];
 
 type Side = readonly [readonly [number, number], readonly [number, number]];
 
@@ -186,14 +194,14 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const color: number[] = [];
-  for (const [source, rgb] of parts) {
+  for (const [source, rgb, night] of parts) {
     const flat = source.index === null ? source : source.toNonIndexed();
     const p = flat.getAttribute('position');
     const n = flat.getAttribute('normal');
     for (let i = 0; i < p.count; i++) {
       position.push(p.getX(i), p.getY(i), p.getZ(i));
       normal.push(n.getX(i), n.getY(i), n.getZ(i));
-      color.push(rgb[0], rgb[1], rgb[2]);
+      color.push(rgb[0], rgb[1], rgb[2], night === undefined ? 0 : night(p.getY(i)));
     }
     if (flat !== source) flat.dispose();
     source.dispose();
@@ -201,7 +209,7 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
   const merged = new THREE.BufferGeometry();
   merged.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   merged.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  merged.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  merged.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
   merged.computeBoundingSphere();
   return merged;
 }
@@ -316,6 +324,7 @@ export function buildColumn(): ColumnBuild {
   parts.push([
     new THREE.LatheGeometry(profile, COLUMN_SHAFT.segments).translate(0, y.pedestalTop, 0),
     granite,
+    columnNightGainAt, // the uplight's gain rides the shaft alone; every other part stays 0
   ]);
 
   const c = COLUMN_CAPITAL;
@@ -405,14 +414,51 @@ export function buildColumn(): ColumnBuild {
     vertexColors: true,
     transparent: true,
     opacity: 0,
+    // The granite uplight: the emissive carries the tint at intensity 0 — the night gate
+    // (setColumnNight) turns it on with the lattice weight; the shader patch multiplies it by
+    // the vertex alpha, so day stays bit-identical (intensity 0) and the fade law survives.
+    emissive: new THREE.Color(
+      COLUMN_UPLIGHT.tint[0],
+      COLUMN_UPLIGHT.tint[1],
+      COLUMN_UPLIGHT.tint[2],
+    ),
+    emissiveIntensity: 0,
   });
   material.name = 'ColumnGraniteBronze';
+  material.onBeforeCompile = (s) => patchColumnNightShader(s);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'AlexanderColumn';
   mesh.position.set(COLUMN_X, 0, COLUMN_Z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return Object.freeze({ mesh, material, triangles });
+}
+
+/**
+ * The column's night-spill patch (the throat lit patch's own idiom — one material-local
+ * hook, the 2026-11-28 doorway ruling's precedent): the vertex alpha (the uplight's gain,
+ * itemSize 4) gates the material's emissive, and the fragment alpha is restored to the
+ * material's own opacity so the massing fade law stays bit-exact under USE_COLOR_ALPHA
+ * (three's color_fragment multiplies the FULL vec4). Inert at emissiveIntensity 0 — the
+ * daylight read is bit-identical. Loud-fails if three renames a token (the repo's
+ * silent-noop law).
+ */
+export function patchColumnNightShader(shader: { fragmentShader: string }): void {
+  const patched = shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    '#include <color_fragment>\n\ttotalEmissiveRadiance *= vColor.a;\n\tdiffuseColor.a = opacity;',
+  );
+  if (patched === shader.fragmentShader) {
+    throw new Error('column: the night-shader patch found no <color_fragment> token');
+  }
+  shader.fragmentShader = patched;
+}
+
+/** The night gate: ONE strength for the whole square — the per-sample write is the lattice
+ * weight times the law's constant, exactly 0 at wNight 0 (the day read bit-exact) and
+ * idempotent (no accumulation across instant changes). */
+export function setColumnNight(build: ColumnBuild, wNight: number): void {
+  build.material.emissiveIntensity = wNight * COLUMN_UPLIGHT.strength;
 }
 
 /** The massing fade's reach (opaque once settled, like the kit and the throat). */

@@ -195,6 +195,49 @@ export const COLUMN_RAIL_CLEARANCE_M = 12;
 /** SOURCED, not modelled this round: the fence envelope (half-diagonal 11.67 m). */
 export const COLUMN_FENCE = { sideM: 16.5, heightM: 1.5 } as const;
 
+/**
+ * The granite uplight (the foot-of-column round, head 3): the stylized read of Lensvet's
+ * «the column is lit from below by 32 fixtures» (research-square-grounds.md) — no fixtures,
+ * no beams, no new light: the night gain rides the vertex-colour ALPHA (the throat's
+ * established per-vertex idiom) under ONE material-local shader hook, and ONE strength
+ * serves the whole square. The curve is a local wash, not a foot-to-summit ramp: a dark
+ * contact at the bronze seat (the shaft's onset row carries gain 0), the broadest return a
+ * little above it (the peak station — the ONE added profile row, inside the shaft's
+ * cylindrical lower third so its radius is exactly the base radius and the daylight read is
+ * unchanged), then a progressive softening through stations the shaft already owns (the
+ * falloff's slope drops at each), exactly 0 from the end station up. The bronze stays gain 0 —
+ * the seat keeps its dark metal read.
+ */
+export const COLUMN_UPLIGHT = {
+  /** The one strength for the square: emissiveIntensity = wNight · strength. */
+  strength: 0.4,
+  /** The tint (linear): warm rose — the stone's own pink lifted, not whitened. */
+  tint: [1.0, 0.62, 0.5] as const,
+  baseY: COLUMN_Y.pedestalTop, // 8.15 — the dark contact at the seat
+  peakY: 9.55, // the broadest return: 1.4 m up the shaft
+  shoulderY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 8, // 11.35 — the first owned station
+  endY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 4, // 14.55 — the second; the wash is out
+  peak: 1, // the gain at the peak station (the vertex alpha itself)
+  shoulder: 0.4, // the gain carried into the first owned station
+} as const;
+
+/** The added profile rows the uplight's curve needs (absolute column-local y): the peak
+ * station only — the two shoulders ride rows the shaft already owns (3.2 m ring pitch). */
+export const COLUMN_UPLIGHT_FOOT_STATIONS_M: ReadonlyArray<number> = [COLUMN_UPLIGHT.peakY];
+
+/** The night gain at a column-local y (m above the square): piecewise linear — 0 at the
+ * seat's contact, the peak a little above it, a progressive softening through the shaft's
+ * owned stations, exactly 0 from the end station up. Never negative; never above the peak. */
+export function columnNightGainAt(y: number): number {
+  const u = COLUMN_UPLIGHT;
+  if (y <= u.baseY || y >= u.endY) return 0;
+  if (y <= u.peakY) return (u.peak * (y - u.baseY)) / (u.peakY - u.baseY);
+  if (y <= u.shoulderY) {
+    return u.peak + ((u.shoulder - u.peak) * (y - u.peakY)) / (u.shoulderY - u.peakY);
+  }
+  return (u.shoulder * (u.endY - y)) / (u.endY - u.shoulderY);
+}
+
 /** r(t), t = 0 at the shaft base → 1 at its top: monotone non-increasing, end-exact. */
 export function shaftRadiusAt(t: number): number {
   const { baseRadiusM, topRadiusM, entasisFromT } = COLUMN_SHAFT;
@@ -203,13 +246,20 @@ export function shaftRadiusAt(t: number): number {
   return baseRadiusM * (1 - e) + topRadiusM * e;
 }
 
-/** The lathe silhouette: rings + 1 points of [radius, height above the shaft base]. */
+/** The lathe silhouette: the rings + 1 owned points, plus the uplight's peak station spliced
+ * after the base ring ([radius, height above the shaft base]). */
 export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
   const out: Array<readonly [number, number]> = [];
   for (let k = 0; k <= COLUMN_SHAFT.rings; k++) {
     const t = k / COLUMN_SHAFT.rings;
     out.push([shaftRadiusAt(t), t * COLUMN_SHAFT.heightM]);
   }
+  // The granite uplight's peak station (the ONLY added profile row): spliced after the base
+  // ring, inside the shaft's cylindrical lower third (t < entasisFromT), so its radius is
+  // exactly the base radius, the bands stay collinear and the daylight silhouette — positions
+  // and normals alike — is unchanged. The row exists to carry the alpha law's peak.
+  const peakH = COLUMN_UPLIGHT.peakY - COLUMN_Y.pedestalTop;
+  out.splice(1, 0, [shaftRadiusAt(peakH / COLUMN_SHAFT.heightM), peakH]);
   return out;
 }
 
@@ -225,7 +275,7 @@ export const COLUMN_PART_TRIANGLES = {
   festoonBands: 4 * 2 * COLUMN_FESTOON.stations * 2, // four faces × (underside + front) bands
   festoonLeaves: 4 * COLUMN_FESTOON.leaves * 2, // four faces × broad overlapping leaf planes
   festoonShoulders: 4 * 12, // one plain shared corner shoulder per arris
-  shaft: COLUMN_SHAFT.segments * COLUMN_SHAFT.rings * 2,
+  shaft: COLUMN_SHAFT.segments * (COLUMN_SHAFT.rings + COLUMN_UPLIGHT_FOOT_STATIONS_M.length) * 2,
   echinus: COLUMN_SHAFT.segments * 2,
   abacus: 12,
   drum: COLUMN_SHAFT.segments * 2,

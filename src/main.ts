@@ -114,7 +114,7 @@ import {
   unknownField,
 } from './perf/mobile-report';
 import { noteTransitFrame, openTransitLog, type TransitLog } from './perf/transit-log';
-import { buildColumn, setColumnOpacity } from './procedural/column';
+import { buildColumn, setColumnNight, setColumnOpacity } from './procedural/column';
 import { buildColumnFence, setColumnFenceOpacity } from './procedural/column-fence';
 import {
   buildFacade,
@@ -1024,6 +1024,7 @@ const applyEpoch = (nextEpochMs: number): void => {
   const wNight = lightmapWeights(elevationDegOf(sample)).nightChandeliers;
   nightLattice.setNight(wNight, day);
   setThroatNightSpill(throat, wNight); // the doorway's lamp forward spill rides the same switch
+  setColumnNight(alexanderColumn, wNight); // the granite uplight rides the same switch
   // DEC-033: the season law reads the same instant the sun samples (at=/det=), never Date.now();
   // four writes per frame — morph influence + cap visibility, and the two slots' uniforms (R12).
   const wSnow = snowWeight(nextEpochMs);
