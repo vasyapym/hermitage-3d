@@ -210,11 +210,11 @@ export const COLUMN_FENCE = { sideM: 16.5, heightM: 1.5 } as const;
  */
 export const COLUMN_UPLIGHT = {
   /** The one strength for the square: emissiveIntensity = wNight · strength. */
-  strength: 0.4,
+  strength: 0.3,
   /** The tint (linear): warm rose — the stone's own pink lifted, not whitened. */
   tint: [1.0, 0.62, 0.5] as const,
   baseY: COLUMN_Y.pedestalTop, // 8.15 — the dark contact at the seat
-  peakY: 9.55, // the broadest return: 1.4 m up the shaft
+  peakY: 9.2, // the broadest return: 1.05 m up the shaft
   shoulderY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 8, // 11.35 — the first owned station
   endY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 4, // 14.55 — the second; the wash is out
   peak: 1, // the gain at the peak station (the vertex alpha itself)

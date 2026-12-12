@@ -240,6 +240,17 @@ describe('2b · the granite uplight (the foot-of-column round, head 3)', () => {
     }
     expect(falling).toBe(true); // the soft falloff exists above the peak
     expect(prev).toBeLessThan(0.05); // the wash is out at the end station
+    // AMENDED (the uplight recut, head 4): the five-station table at UNIT night drive — the
+    // strength-weighted gains before tint (strength × the law) at the seat, the rise's
+    // midpoint (8.675), the peak, the shoulder and the end station.
+    const stations = [u.baseY, 8.675, u.peakY, u.shoulderY, u.endY];
+    const weighted = [0, 0.15, 0.3, 0.12, 0];
+    for (let i = 0; i < stations.length; i++) {
+      expect(
+        COLUMN_UPLIGHT.strength * columnNightGainAt(stations[i] ?? 0),
+        `y ${stations[i]}`,
+      ).toBeCloseTo(weighted[i] ?? Number.NaN, 9);
+    }
   });
 });
 
