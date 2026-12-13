@@ -233,10 +233,15 @@ export const COLUMN_THROW = {
   envelopeStartM: 13,
   envelopeEndM: 21,
   /** The cool contact shade's span (m): the lower receivers' soft screen over the ground
-   * contact — the foot stays dark, the face opens across its middle. */
-  contactScreenM: 1.2,
-  /** The one common strength for the square (the decisions' unit start). */
-  strength: 1,
+   * contact — the contact stays cool, the upper half of the plinth step can catch
+   * (the recalibration: 1.2 → 0.6). */
+  contactScreenM: 0.6,
+  /** The one common strength for the square (the recalibration: the unit start read too
+   * quiet twice — the owner's «it seems about the same» / «barely visible»; 2.5 puts the
+   * exposed face's peak added red ≈ 0.12–0.18 linear, still × the part's own RGB, so the
+   * stone stays red-brown; the close-review's describer read 2.5 as pale/pink/flat and
+   * lampshade on the shaft oval — the ONE allowed recut landed 2, the receivers kept). */
+  strength: 2,
 } as const;
 
 /**
@@ -250,20 +255,22 @@ export const COLUMN_THROW = {
  * The responses ride the merge's part slot; no second shader.
  */
 export const COLUMN_RECEIVERS = {
-  /** The three plinth steps: the near work, restrained. */
-  plinthStep: 0.1,
-  /** The pedestal body's wide faces: the near work, restrained (the face models across its
-   * middle; the relief's foot is screened by the contact shade's own dark absolute). */
-  pedestalBody: 0.1,
-  /** The relief panels: the upper work — and the bronze keeps its weight (darker and
-   * greener than granite through the receiver's own RGB, never overridden). */
-  relief: 0.22,
+  /** The three plinth steps: the near stone now carries the throw (the recalibration:
+   * the near stone may not sit at a fifth of the shaft's response — the inverted read). */
+  plinthStep: 0.3,
+  /** The pedestal body's wide faces: ≈ 0.38 effective at the pedestal's south face against
+   * ≈ 0.35 at the shaft foot — continuous, the pedestal slightly ahead (the light visibly
+   * rises out of the ground). */
+  pedestalBody: 0.45,
+  /** The relief panels: kept below the body so the reliefs keep their weight as shadow —
+   * and the bronze keeps its weight through the receiver's own RGB, never overridden. */
+  relief: 0.35,
   /** The projecting course (the lip's fascia + its downward-facing soffit, which catches
    * hardest: the down-facing band's normal-to-source cosine is the strongest in the field —
    * the direction cue that survives with the shaft covered). */
-  lip: 0.22,
+  lip: 0.5,
   /** The hanging oak (bands, leaves, corner shoulders): the upper work. */
-  festoon: 0.22,
+  festoon: 0.4,
   /** The shaft: the unit receiver (the shaft law untouched). */
   shaft: 1,
 } as const;
@@ -337,18 +344,21 @@ export function columnContactScreenAt(y: number): number {
  * overlay, no fence edit, no draw.
  */
 export const COLUMN_GROUND_BEARING = {
-  /** The cool contact shade: about a fifth of the ground light falls away at the contact. */
-  shadeDrop: 0.2,
+  /** The cool contact shade: about a third of the ground light falls away at the contact
+   * (the recalibration: the snow should disclose the bearing). */
+  shadeDrop: 0.3,
   /** The shade recovers within this distance of the footprint (m). */
   shadeRecoverM: 0.8,
   /** The reflected warmth rises to its muted read within this distance of the seam (m). */
   warmthRiseM: 0.9,
-  /** The reflected warmth vanishes within this distance of the south face (m). */
-  warmthReachM: 2.5,
+  /** The reflected warmth vanishes within this distance of the south face (m)
+   * (the recalibration: 2.5 → 3.5 — in step with the stone). */
+  warmthReachM: 3.5,
   /** The warmth feathers away at the two corners over this width (m). */
   cornerFeatherM: 1.0,
-  /** The muted return gain: the warmth term is gain × tint × profile × surface response. */
-  warmthGain: 0.1,
+  /** The muted return gain (the recalibration: 0.1 → 0.35 — still muted against the
+   * stone): the warmth term is gain × tint × profile × surface response. */
+  warmthGain: 0.35,
 } as const;
 
 /** The cool contact shade's multiplier at a rectangle distance d outside the footprint:

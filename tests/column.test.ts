@@ -315,14 +315,16 @@ describe('2 · one draw, one material, the exact count', () => {
 describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', () => {
   const build = buildColumn();
 
-  it('assigns the receivers: the near plinth restrained, the upper work stronger, the seat and the hidden returns excluded', () => {
+  it('assigns the receivers: the near stone carries the throw, the lip catches, the seat and the hidden returns excluded', () => {
     const alpha = build.mesh.geometry.getAttribute('color');
     const pos = build.mesh.geometry.getAttribute('position');
     const rcv = COLUMN_RECEIVERS;
     // The law's response set (float32-tolerant): the exclusions, the restrained near work,
     // the stronger upper work and the shaft's unit.
     const inSet = (a: number): boolean =>
-      [0, rcv.plinthStep, rcv.relief, rcv.shaft].some((law) => Math.abs(a - law) < 1e-6);
+      [0, rcv.plinthStep, rcv.relief, rcv.festoon, rcv.pedestalBody, rcv.lip, rcv.shaft].some(
+        (law) => Math.abs(a - law) < 1e-6,
+      );
     const pw = COLUMN_PEDESTAL.widthM;
     const capBottom = COLUMN_Y.plinthTop + COLUMN_PEDESTAL.heightM / 2 + COLUMN_RELIEF.heightM / 2;
     const lipBottom = capBottom + COLUMN_BEARING.returnH;
@@ -357,10 +359,15 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
         if (Math.abs(plan - (pw / 2 + COLUMN_RELIEF.standoffM)) < 2e-3) {
           expect(a).toBeCloseTo(rcv.relief, 6); // the panel: the upper work, bronze keeps its weight
           bump('relief');
+        } else if (Math.abs(y - COLUMN_Y.plinthTop) < 1e-6) {
+          // The plinth's top-face rim and the pedestal's bottom rim share the y 3.9 ring —
+          // both responses lawfully occur there (the plinth step 0.3, the body 0.45).
+          expect(Math.abs(a - rcv.plinthStep) < 1e-6 || Math.abs(a - rcv.pedestalBody) < 1e-6).toBe(
+            true,
+          );
+          bump('pedestal');
         } else {
-          // The plinth's top-face rim rides the y 3.9 ring (plan up to 2.9) with the same
-          // restrained response — the bound admits it beside the pedestal's own faces.
-          expect(plan).toBeLessThanOrEqual(pw / 2 + COLUMN_PLINTH.stepInsetM + 1e-3);
+          expect(plan).toBeLessThanOrEqual(pw / 2 + 1e-3); // nothing else lives in the band
           expect(a).toBeCloseTo(rcv.pedestalBody, 6); // the wide near face, restrained
           bump('pedestal');
         }
@@ -466,6 +473,23 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     // The cap head owns no unique-position vertices (its flat rings are shared with the
     // lip's rim and the roll's bed — both lawfully 0), so its exclusion rides the law's
     // assignment and the global response-set check rather than a counted class.
+    // AMENDED (the recalibration, the artifact's E): the ordering invariant — the near
+    // stone must carry the throw, so the inversion cannot return. The model is the
+    // artifact's own: the pedestal's effective incidence is its south-plane distance from
+    // the source, square-on (atten ≈ 0.87 at 4.7 m); the shaft foot's is its slant
+    // distance × the grazing cosine (≈ 0.60 × 0.58). The pedestal's received light may not
+    // fall below 90 % of the shaft foot's.
+    const atten = (d: number): number => 1 / (1 + (d / COLUMN_THROW.halfGainM) ** 2);
+    const pedestalSouthPlane = COLUMN_THROW.source[2] - COLUMN_PEDESTAL.widthM / 2;
+    const shaftFootSlant = Math.hypot(
+      COLUMN_Y.pedestalTop - COLUMN_THROW.source[1],
+      COLUMN_THROW.source[2] - COLUMN_SHAFT.baseRadiusM,
+    );
+    const pedestalReceived = rcv.pedestalBody * atten(pedestalSouthPlane);
+    const shaftFootReceived =
+      (rcv.shaft * atten(shaftFootSlant) * (COLUMN_THROW.source[2] - COLUMN_SHAFT.baseRadiusM)) /
+      shaftFootSlant;
+    expect(pedestalReceived).toBeGreaterThanOrEqual(shaftFootReceived * 0.9);
   });
 
   it("the crown ray: the steepest ray grazes the roll's outer top edge and keeps the seat dark", () => {
@@ -501,7 +525,7 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     expect(columnThrowEnvelopeAt(17)).toBeCloseTo(0.5, 9); // the ease's midpoint
     // AMENDED (the catch-under-the-lip head): the lower receivers' regime — the cool contact
     // shade opens over the ground contact while the crown shadow stays the shaft's alone.
-    expect(COLUMN_THROW.contactScreenM).toBe(1.2);
+    expect(COLUMN_THROW.contactScreenM).toBe(0.6); // the recalibration: 1.2 → 0.6
     expect(columnContactScreenAt(0)).toBe(0); // the cool contact shade: the foot stays dark
     expect(columnContactScreenAt(COLUMN_THROW.contactScreenM)).toBe(1);
     expect(columnContactScreenAt(COLUMN_THROW.contactScreenM + 1)).toBe(1);
@@ -547,8 +571,12 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     // the cool contact shade below it, the crown shadow above it.
     expect(shader.fragmentShader).toContain('colContact');
     expect(shader.fragmentShader).toContain('if (vColumnPos.y <');
-    expect(shader.fragmentShader).toContain('8.06'); // the crown edge (the split point)
-    expect(shader.fragmentShader).toContain('1.2'); // the contact shade's span
+    // AMENDED (the recalibration, the artifact's E): the regime bound is pinned EQUAL to
+    // the law constant's own two-decimal spelling — the injected literal cannot drift.
+    expect(shader.fragmentShader).toContain(
+      `if (vColumnPos.y < ${COLUMN_CROWN_RAY.crownY.toFixed(2)})`,
+    ); // the crown edge (the split point)
+    expect(shader.fragmentShader).toContain('0.6'); // the contact shade's span (1.2 → 0.6)
     // The law's numbers ride the shader text (world owns them):
     expect(shader.fragmentShader).toContain('12.0'); // the half gain
     expect(shader.fragmentShader).toContain('4.0'); // the cosine-fourth feather

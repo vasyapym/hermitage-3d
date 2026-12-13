@@ -582,23 +582,24 @@ describe('the ground bearing (the ground-bearing head)', () => {
     // at the column axis — the law derives it from the sourced chain.
     expect(COLUMN_PLINTH.footprintM).toBe(6.3);
     expect(COLUMN_GROUND_BEARING).toMatchObject({
-      shadeDrop: 0.2, // about a fifth of the ground light falls away at the contact
+      shadeDrop: 0.3, // about a third of the ground light falls away at the contact (the recalibration)
       shadeRecoverM: 0.8,
       warmthRiseM: 0.9,
-      warmthReachM: 2.5, // the warmth vanishes within 2.5 m of the south face
+      warmthReachM: 3.5, // the warmth vanishes within 3.5 m of the south face (the recalibration)
       cornerFeatherM: 1.0,
-      warmthGain: 0.1, // the muted return
+      warmthGain: 0.35, // the muted return (still muted against the stone; the recalibration)
     });
     expect(COLUMN_X).toBe(0);
     expect(COLUMN_Z).toBe(190);
   });
 
   it('the profiles: the cool seam, the rise just beyond, the corners, the vanish', () => {
-    // The shade: ×0.8 at the seam (never a lift), recovered within 0.8 m.
-    expect(columnGroundShadeAt(0)).toBeCloseTo(0.8, 9);
+    // The shade: ×0.7 at the seam (never a lift — the recalibration's drop 0.3),
+    // recovered within 0.8 m.
+    expect(columnGroundShadeAt(0)).toBeCloseTo(0.7, 9);
     expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM)).toBe(1);
     expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM + 5)).toBe(1);
-    expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM / 2)).toBeCloseTo(0.9, 9);
+    expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM / 2)).toBeCloseTo(0.85, 9);
     // The warmth: 0 at the seam (the seam stays cool), rising just beyond it...
     expect(columnGroundWarmthAt(0, 0)).toBe(0);
     expect(columnGroundWarmthAt(COLUMN_GROUND_BEARING.warmthRiseM, 0)).toBeCloseTo(1, 9);
@@ -622,18 +623,20 @@ describe('the ground bearing (the ground-bearing head)', () => {
       'diffuseColor.rgb *= mix( 1.0, gbShade, uNight );',
     );
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain(
-      'diffuseColor.rgb += uNight * 0.1 * vec3( 1.0, 0.9, 0.8 ) * gbWarmth * diffuseColor.rgb;',
+      'diffuseColor.rgb += uNight * 0.35 * vec3( 1.0, 0.9, 0.8 ) * gbWarmth * diffuseColor.rgb;',
     );
     // Spatial limits: the TRUE square footprint relative to the column axis, the bypass
     // neighbourhood, the seam distances and the corner feather — the law's baked literals.
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('vec2 gbAxis = vGroundXZ - vec2( 0.0, 190.0 );');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('abs( gbAxis.x ) < 4.15');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbAxis.y > -3.95');
-    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbAxis.y < 5.65');
+    // AMENDED (the recalibration): the Δz upper bound is DERIVED from the law —
+    // 3.15 + warmthReachM 3.5 = 6.65 (injected, never retyped).
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbAxis.y < 6.65');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('vec2 gbRect = abs( gbAxis ) - vec2( 3.15 );');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbOut / 0.8');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbSouth / 0.9');
-    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('( 2.5 - gbSouth ) / 1.6');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('( 3.5 - gbSouth ) / 2.6');
     expect(GROUND_BEARING_FRAGMENT_BODY).toContain('( gbAbsX - 3.15 ) / 1.0');
     // No overlay: the chunk only multiplies/adds into the resolved diffuse (albedo-only,
     // the slot's own idiom) — no new draw, no texture, no geometry.
