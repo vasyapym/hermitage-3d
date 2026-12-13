@@ -624,12 +624,12 @@ body {
   /* R7-owner: the thumb a small rectangle (the height kept, the width widened from the
      1 px hairline) — the desktop hairline rule stays untouched. */
   #scrub::-webkit-slider-thumb {
-    width: 10px;
+    width: 8px;
     height: 12px;
     margin-top: -4.5px;
   }
   #scrub::-moz-range-thumb {
-    width: 10px;
+    width: 8px;
     height: 12px;
   }
   #scrub::-moz-range-track {
