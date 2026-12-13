@@ -6,7 +6,7 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sq-improve · 2026-12-13 (the merge 4e617c4 of the st-george atlas ff; the branch battery 95/9/22; the union's battery post-merge — the six square flips + the G1 pre-existing ×3)
+Tree: main @ sq-improve2 · 2026-12-13 (the direct-main round 0f19310..40a3a85; the units 1,564/2; the battery 93/9/22 — the flips within the owed set)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
 Lanes: none open — the sq-improve lane merged (the merge 4e617c4 of the st-george atlas's 017e7b7; the owner's deploy word)
 
@@ -25,7 +25,7 @@ Owed:
 - Turn-cascade/Mac references — closes on held-stop/wall-order rulings and assigned re-baseline DEC → docs/archive/2026-12-06-sgroom.md#carry-turncascade
 - rg-improve — closes on the owner's sitting: the merged build's frame judgment + the runner/sash verdicts and the goldens' re-baseline → docs/archive/2026-12-06-sgroom.md#carry-rg · 2026-12-07-rg-furnish.md
 
-Recent: 2026-12-13 sq-improve → docs/archive/2026-12-12-sqimprove.md · 2026-12-13 sg-atlas (017e7b7) · 2026-12-08 sg-room-improve → docs/archive/2026-12-07-sgroom.md
+Recent: 2026-12-13 sq-improve2 → docs/archive/2026-12-13-sqimprove2.md · 2026-12-13 sq-improve → docs/archive/2026-12-12-sqimprove.md · 2026-12-13 sg-atlas (017e7b7)
 
 ## Standing protocol
 
