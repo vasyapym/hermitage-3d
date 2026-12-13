@@ -32,6 +32,13 @@
  */
 import type { Material } from 'three';
 import {
+  COLUMN_GROUND_BEARING,
+  COLUMN_PLINTH,
+  COLUMN_THROW,
+  COLUMN_X,
+  COLUMN_Z,
+} from '../world/column';
+import {
   GROUND_DRIFT_MIN,
   GROUND_DRIFT_OCTAVES,
   GROUND_LANE,
@@ -49,16 +56,20 @@ export type GroundSnowUniforms = Readonly<{
   uSnow: { value: number };
   /** sq-arch-day B3: E(h), the §8 day weight — the day-class blend factor, 0 at night. */
   uDay: { value: number };
+  /** The ground bearing's one shared night drive (the ground-bearing head): the same
+   * wNight the column's throw rides, written once per epoch; exactly 0 by day. */
+  uNight: { value: number };
   uDriftMin: { value: number };
   uOctaveA: { value: readonly [number, number] };
   uOctaveB: { value: readonly [number, number] };
   uMacro: { value: readonly [number, number] };
 }>;
 
-/** The uniforms the host writes per epoch (uSnow + uDay) and the static octave pairs. */
+/** The uniforms the host writes per epoch (uSnow + uDay + uNight) and the static octave pairs. */
 export const GROUND_SNOW_UNIFORMS: GroundSnowUniforms = {
   uSnow: { value: 0 },
   uDay: { value: 0 },
+  uNight: { value: 0 },
   uDriftMin: { value: GROUND_DRIFT_MIN },
   uOctaveA: { value: [GROUND_DRIFT_OCTAVES.a.scaleM, GROUND_DRIFT_OCTAVES.a.amp] },
   uOctaveB: { value: [GROUND_DRIFT_OCTAVES.b.scaleM, GROUND_DRIFT_OCTAVES.b.amp] },
@@ -73,7 +84,10 @@ export const GROUND_SNOW_UNIFORMS: GroundSnowUniforms = {
 // #include <normal_fragment_begin> (the snow mode's one physical lever under a frontal sun).
 // The review fix bumps to @6: the tilt's calibration (the gradient divides by
 // SNOW_TILT_GRAD_BOUND) and the uSnow = 0 exact-identity select — the emitted body changed.
-const GROUND_SNOW_CACHE_KEY = 'Ground/snow-slot@6';
+// The ground-bearing head bumps to @7: the bearing chunk splices after the snow body (the
+// cool contact shade + the one-sided reflected warmth, uNight-gated) — the emitted body
+// changed again.
+const GROUND_SNOW_CACHE_KEY = 'Ground/snow-slot@7';
 
 const glslFloat = (x: number): string => (Number.isInteger(x) ? `${x}.0` : `${x}`);
 
@@ -133,6 +147,43 @@ groundSnowRgb *= mix( 1.0, mix( 1.0, groundDrift, 1.0 - groundLane ), uDay );
 diffuseColor.rgb = mix( diffuseColor.rgb, groundSnowRgb, uSnow );
 }`;
 
+/**
+ * The ground bearing (the ground-bearing head): the lit south stone's return to the night
+ * ground, spliced AFTER the snow body — the resolved surface response (paving → snow, lane
+ * and drift included) is in diffuseColor.rgb by then, so the warmth scales with it and
+ * snow takes more than setts. Two uNight-gated terms, baked from src/world/column.ts
+ * (COLUMN_GROUND_BEARING / COLUMN_PLINTH / COLUMN_THROW / COLUMN_X / COLUMN_Z — the law
+ * owns the numbers; vGroundXZ is the world xz the slot's vertex stage already provides):
+ * the cool contact shade (about a fifth of the ground light falls away at the contact — a
+ * ×0.8 multiplier at the seam, recovering within 0.8 m of the true square footprint,
+ * never a lift) and the faint, broad, ONE-SIDED reflected warmth (rising just beyond the
+ * seam, feathering at the two corners, vanishing within 2.5 m of the south face). The
+ * neighbourhood bypass bounds the cost; at uNight 0 the chunk is skipped entirely — the
+ * day read is bit-exact (and the mix/adding zero paths are exact besides).
+ */
+const GB = COLUMN_GROUND_BEARING;
+const GB_HALF = COLUMN_PLINTH.footprintM / 2;
+const GB_TINT = COLUMN_THROW.incidentTint;
+const GB_SMOOTHER =
+  'float gbSstep(float t){t=clamp(t,0.0,1.0);return t*t*t*(t*(t*6.0-15.0)+10.0);}';
+export const GROUND_BEARING_FRAGMENT_BODY = `{
+if ( uNight > 0.0 ) {
+vec2 gbAxis = vGroundXZ - vec2( ${glslFloat(COLUMN_X)}, ${glslFloat(COLUMN_Z)} );
+if ( abs( gbAxis.x ) < ${glslFloat(GB_HALF + GB.cornerFeatherM)} && gbAxis.y > ${glslFloat(-(GB_HALF + GB.shadeRecoverM))} && gbAxis.y < ${glslFloat(GB_HALF + GB.warmthReachM)} ) {
+float gbAbsX = abs( gbAxis.x );
+vec2 gbRect = abs( gbAxis ) - vec2( ${glslFloat(GB_HALF)} );
+float gbOut = length( max( gbRect, 0.0 ) );
+float gbShade = 1.0 - ${glslFloat(GB.shadeDrop)} * ( 1.0 - gbSstep( gbOut / ${glslFloat(GB.shadeRecoverM)} ) );
+float gbSouth = gbAxis.y - ${glslFloat(GB_HALF)};
+float gbWarmth = gbSstep( gbSouth / ${glslFloat(GB.warmthRiseM)} )
+* gbSstep( ( ${glslFloat(GB.warmthReachM)} - gbSouth ) / ${glslFloat(GB.warmthReachM - GB.warmthRiseM)} )
+* ( 1.0 - gbSstep( ( gbAbsX - ${glslFloat(GB_HALF)} ) / ${glslFloat(GB.cornerFeatherM)} ) );
+diffuseColor.rgb *= mix( 1.0, gbShade, uNight );
+diffuseColor.rgb += uNight * ${glslFloat(GB.warmthGain)} * vec3( ${GB_TINT.map(glslFloat).join(', ')} ) * gbWarmth * diffuseColor.rgb;
+}
+}
+}`;
+
 const VERTEX_COMMON = `#include <common>
 varying vec2 vGroundXZ;`;
 
@@ -144,12 +195,14 @@ vGroundXZ = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;`;
 const FRAGMENT_COMMON = `#include <common>
 uniform float uSnow;
 uniform float uDay;
+uniform float uNight;
 uniform float uDriftMin;
 uniform vec2 uOctaveA;
 uniform vec2 uOctaveB;
 uniform vec2 uMacro;
 varying vec2 vGroundXZ;
-${GROUND_NOISE_GLSL}`;
+${GROUND_NOISE_GLSL}
+${GB_SMOOTHER}`;
 
 export function patchGroundSnowSlot(
   material: Material,
@@ -158,6 +211,7 @@ export function patchGroundSnowSlot(
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSnow = uniforms.uSnow;
     shader.uniforms.uDay = uniforms.uDay;
+    shader.uniforms.uNight = uniforms.uNight;
     shader.uniforms.uDriftMin = uniforms.uDriftMin;
     shader.uniforms.uOctaveA = uniforms.uOctaveA;
     shader.uniforms.uOctaveB = uniforms.uOctaveB;
@@ -173,10 +227,12 @@ export function patchGroundSnowSlot(
       '#include <common>',
       `${FRAGMENT_COMMON}\n${pavingGlsl()}`,
     );
+    // The ground bearing rides the SAME hook, spliced after the snow body (the resolved
+    // surface response is in diffuseColor.rgb by then) — one hook, one material, no draw.
     shader.fragmentShader = spliceChunk(
       shader.fragmentShader,
       '#include <color_fragment>',
-      GROUND_SNOW_FRAGMENT_BODY,
+      `${GROUND_SNOW_FRAGMENT_BODY}\n${GROUND_BEARING_FRAGMENT_BODY}`,
     );
     // sq-fix-improve R3: the snow normal tilt — after the include that defines `normal`, so
     // the Lambert lighting (lights_fragment_begin's geometryNormal) reads the tilted one.

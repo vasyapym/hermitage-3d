@@ -14,12 +14,21 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SQUARE_RAIL } from '../src/camera/square-rail';
 import {
+  GROUND_BEARING_FRAGMENT_BODY,
   GROUND_NOISE_GLSL,
   GROUND_NOISE_GLSL_FN,
   GROUND_SNOW_FRAGMENT_BODY,
   GROUND_SNOW_UNIFORMS,
   patchGroundSnowSlot,
 } from '../src/procedural/ground-snow';
+import {
+  COLUMN_GROUND_BEARING,
+  COLUMN_PLINTH,
+  COLUMN_X,
+  COLUMN_Z,
+  columnGroundShadeAt,
+  columnGroundWarmthAt,
+} from '../src/world/column';
 import {
   detailFade,
   driftFactor,
@@ -522,7 +531,9 @@ describe('patchGroundSnowSlot', () => {
     // review's P1 off-lane drift gate; the paving @2. sq-fix-improve R3: the snow slot is @5
     // (the snow normal tilt splice), the paving @3. The review fix: the snow slot is @6 (the
     // tilt's calibration + the uSnow = 0 exact-identity select), the paving @4.
-    expect(material.customProgramCacheKey?.()).toBe('Ground/snow-slot@6|Ground/paving-slot@4');
+    // AMENDED (the ground-bearing head): the snow slot is @7 — the bearing chunk splices
+    // after the snow body (the contact shade + the one-sided warmth, uNight-gated).
+    expect(material.customProgramCacheKey?.()).toBe('Ground/snow-slot@7|Ground/paving-slot@4');
   });
 
   it('throws when an anchor is missing', () => {
@@ -543,5 +554,90 @@ describe('patchGroundSnowSlot', () => {
     expect(shader.fragmentShader).toContain('uSnow');
     expect(shader.fragmentShader).toContain('groundTrample');
     expect(shader.uniforms.uSnow).toBe(GROUND_SNOW_UNIFORMS.uSnow);
+  });
+
+  it('wires the ground bearing: the uNight uniform and the chunk after the snow body', () => {
+    const material = makeMaterial();
+    patchGroundSnowSlot(material as unknown as Parameters<typeof patchGroundSnowSlot>[0]);
+    const shader = makeShader(vertexWithAnchors, fragmentWithAnchors);
+    material.onBeforeCompile?.(shader);
+    expect(shader.uniforms.uNight).toBe(GROUND_SNOW_UNIFORMS.uNight);
+    // The bearing chunk composes AFTER the snow body in the SAME hook (the resolved surface
+    // response is in diffuseColor.rgb by then) — one hook, one material, no draw.
+    const composed = shader.fragmentShader as string;
+    const snowEnd = composed.indexOf(
+      'diffuseColor.rgb = mix( diffuseColor.rgb, groundSnowRgb, uSnow );',
+    );
+    const bearingStart = composed.indexOf('if ( uNight > 0.0 ) {');
+    expect(snowEnd).toBeGreaterThan(-1);
+    expect(bearingStart).toBeGreaterThan(snowEnd);
+    expect(shader.fragmentShader).toContain('uniform float uNight;');
+    expect(shader.fragmentShader).toContain('gbSstep');
+  });
+});
+
+describe('the ground bearing (the ground-bearing head)', () => {
+  it('pins the law: the footprint, the shade, the reach and the muted gain', () => {
+    // The TRUE square plinth footprint (never a UV or a circular decal): the 6.3 m square
+    // at the column axis — the law derives it from the sourced chain.
+    expect(COLUMN_PLINTH.footprintM).toBe(6.3);
+    expect(COLUMN_GROUND_BEARING).toMatchObject({
+      shadeDrop: 0.2, // about a fifth of the ground light falls away at the contact
+      shadeRecoverM: 0.8,
+      warmthRiseM: 0.9,
+      warmthReachM: 2.5, // the warmth vanishes within 2.5 m of the south face
+      cornerFeatherM: 1.0,
+      warmthGain: 0.1, // the muted return
+    });
+    expect(COLUMN_X).toBe(0);
+    expect(COLUMN_Z).toBe(190);
+  });
+
+  it('the profiles: the cool seam, the rise just beyond, the corners, the vanish', () => {
+    // The shade: ×0.8 at the seam (never a lift), recovered within 0.8 m.
+    expect(columnGroundShadeAt(0)).toBeCloseTo(0.8, 9);
+    expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM)).toBe(1);
+    expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM + 5)).toBe(1);
+    expect(columnGroundShadeAt(COLUMN_GROUND_BEARING.shadeRecoverM / 2)).toBeCloseTo(0.9, 9);
+    // The warmth: 0 at the seam (the seam stays cool), rising just beyond it...
+    expect(columnGroundWarmthAt(0, 0)).toBe(0);
+    expect(columnGroundWarmthAt(COLUMN_GROUND_BEARING.warmthRiseM, 0)).toBeCloseTo(1, 9);
+    // ...feathering at the two corners...
+    expect(columnGroundWarmthAt(0.9, 0)).toBe(1); // the muted peak, just beyond the seam
+    expect(columnGroundWarmthAt(1.5, 0)).toBeGreaterThan(0.5); // the reach's ease underway
+    expect(columnGroundWarmthAt(1.5, 0)).toBeLessThan(1);
+    expect(columnGroundWarmthAt(0.9, COLUMN_GROUND_BEARING.cornerFeatherM)).toBe(0);
+    expect(columnGroundWarmthAt(0.9, COLUMN_GROUND_BEARING.cornerFeatherM / 2)).toBeCloseTo(0.5, 9);
+    // ...and vanishing within 2.5 m of the south face.
+    expect(columnGroundWarmthAt(COLUMN_GROUND_BEARING.warmthReachM, 0)).toBe(0);
+    expect(columnGroundWarmthAt(COLUMN_GROUND_BEARING.warmthReachM + 5, 0)).toBe(0);
+    // One-sided by construction: behind the south face there is no warmth.
+    expect(columnGroundWarmthAt(-1, 0)).toBe(0);
+  });
+
+  it('the chunk: zero-drive, the spatial limits and the resolved-response ordering', () => {
+    // Zero-drive: the chunk is skipped entirely at uNight 0, and its two paths are exact.
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('if ( uNight > 0.0 ) {');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain(
+      'diffuseColor.rgb *= mix( 1.0, gbShade, uNight );',
+    );
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain(
+      'diffuseColor.rgb += uNight * 0.1 * vec3( 1.0, 0.9, 0.8 ) * gbWarmth * diffuseColor.rgb;',
+    );
+    // Spatial limits: the TRUE square footprint relative to the column axis, the bypass
+    // neighbourhood, the seam distances and the corner feather — the law's baked literals.
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('vec2 gbAxis = vGroundXZ - vec2( 0.0, 190.0 );');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('abs( gbAxis.x ) < 4.15');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbAxis.y > -3.95');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbAxis.y < 5.65');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('vec2 gbRect = abs( gbAxis ) - vec2( 3.15 );');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbOut / 0.8');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('gbSouth / 0.9');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('( 2.5 - gbSouth ) / 1.6');
+    expect(GROUND_BEARING_FRAGMENT_BODY).toContain('( gbAbsX - 3.15 ) / 1.0');
+    // No overlay: the chunk only multiplies/adds into the resolved diffuse (albedo-only,
+    // the slot's own idiom) — no new draw, no texture, no geometry.
+    expect(GROUND_BEARING_FRAGMENT_BODY).not.toContain('gl_FragColor');
+    expect(GROUND_BEARING_FRAGMENT_BODY).not.toContain('outgoingLight');
   });
 });

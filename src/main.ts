@@ -902,6 +902,12 @@ if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('sqdebug') === '1
 if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('lmprobe') === '1') {
   (window as unknown as { __lmProbe?: object }).__lmProbe = { scene, renderer };
 }
+// sq-improve2 (the ground-bearing head): the contribution-off twin's GROUND arm — the
+// sqdebug/lmprobe URL-gate class: `sqground=0` in the hash query holds the ground term's
+// night drive at 0 (the per-epoch write below is gated), so the twin can zero the head's
+// ground contribution in-page beside the column's emissive zero. Inert without the param.
+const groundTwinZero =
+  new URLSearchParams(location.hash.split('?')[1] ?? '').get('sqground') === '0';
 
 // Debug HUD — ?hud=1 shares the hash query with time/tier (parseHudParam never persists;
 // H toggles at runtime). Re-bound at most every 500 ms from the whole-frame aggregates.
@@ -1032,6 +1038,10 @@ const applyEpoch = (nextEpochMs: number): void => {
   FACADE_SURFACE_UNIFORMS.uSnow.value = wSnow;
   GROUND_SNOW_UNIFORMS.uSnow.value = wSnow;
   GROUND_SNOW_UNIFORMS.uDay.value = day; // sq-arch-day B3: the ground's day-class blend
+  // sq-improve2 (the ground-bearing head): the ground term's one shared night drive — the
+  // same wNight the column's throw and the lattice ride, blended once; the sqground=0 twin
+  // arm holds it at 0 for the contribution-off capture (inert without the param).
+  GROUND_SNOW_UNIFORMS.uNight.value = groundTwinZero ? 0 : wNight;
   // sq-shadow-dirt R6 (probe-gated): the square's albedo rides the same E(h) — the
   // endpoint-exact per-channel lerp from the immutable endpoints above (day = 0 writes the
   // committed 0x3f3f3f bit for bit; the snow slot's uSnow mix is untouched).

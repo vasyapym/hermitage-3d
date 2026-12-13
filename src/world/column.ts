@@ -322,6 +322,59 @@ export function columnContactScreenAt(y: number): number {
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
+/**
+ * The ground bearing (the ground-bearing head; the adopted decisions): the lit south stone
+ * returns a little light to the night ground — a soft close contact shade and a faint,
+ * broad, one-sided reflection. The receiver is the square's OWN ground material (one more
+ * chunk inside the ground-snow slot's existing hook — the round's one narrowly local
+ * extension), positioned relative to the TRUE square plinth footprint (COLUMN_PLINTH's
+ * 6.3 m square at the column axis), never a UV or a circular decal. Two terms, blended
+ * once by the shared night weight: the cool contact shade (about a fifth of the ground
+ * light falls away at the contact, recovering within 0.8 m of the footprint) and the
+ * muted reflected warmth (rising just beyond the seam, feathering at the two corners,
+ * vanishing within 2.5 m of the south face). The resolved surface response scales the
+ * warmth — snow takes more than setts. The neighbourhood bypass bounds the cost; no
+ * overlay, no fence edit, no draw.
+ */
+export const COLUMN_GROUND_BEARING = {
+  /** The cool contact shade: about a fifth of the ground light falls away at the contact. */
+  shadeDrop: 0.2,
+  /** The shade recovers within this distance of the footprint (m). */
+  shadeRecoverM: 0.8,
+  /** The reflected warmth rises to its muted read within this distance of the seam (m). */
+  warmthRiseM: 0.9,
+  /** The reflected warmth vanishes within this distance of the south face (m). */
+  warmthReachM: 2.5,
+  /** The warmth feathers away at the two corners over this width (m). */
+  cornerFeatherM: 1.0,
+  /** The muted return gain: the warmth term is gain × tint × profile × surface response. */
+  warmthGain: 0.1,
+} as const;
+
+/** The cool contact shade's multiplier at a rectangle distance d outside the footprint:
+ * 0.8 at the seam, recovering to 1 within shadeRecoverM — never a lift. The ground chunk
+ * mirrors this arithmetic with the same baked constants. */
+export function columnGroundShadeAt(d: number): number {
+  const t = Math.min(1, Math.max(0, d / COLUMN_GROUND_BEARING.shadeRecoverM));
+  return 1 - COLUMN_GROUND_BEARING.shadeDrop * (1 - t * t * t * (t * (t * 6 - 15) + 10));
+}
+
+/** The reflected warmth's profile: the along-seam rise (out = metres beyond the south
+ * face) × the reach falloff (vanishing at warmthReachM) × the corner feather (cornerOut =
+ * metres beyond the face's half-width). The ground chunk mirrors this arithmetic. */
+export function columnGroundWarmthAt(out: number, cornerOut: number): number {
+  const b = COLUMN_GROUND_BEARING;
+  const sstep = (t: number): number => {
+    const c = Math.min(1, Math.max(0, t));
+    return c * c * c * (c * (c * 6 - 15) + 10);
+  };
+  return (
+    sstep(out / b.warmthRiseM) *
+    sstep((b.warmthReachM - out) / (b.warmthReachM - b.warmthRiseM)) *
+    (1 - sstep(cornerOut / b.cornerFeatherM))
+  );
+}
+
 /** The preserved topology: the ONE added profile row the field's read rides — the row
  * inside the shaft's cylindrical lower third (the retired gain curve's peak station,
  * kept because the profile, the daylight silhouette and the triangle count pin it). */
