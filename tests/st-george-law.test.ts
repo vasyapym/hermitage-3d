@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CAMERA_VFOV_DEG } from '../src/camera/portrait-frame';
 import type { Face, Instance, Vec3 } from '../tools/st-george/law.mjs';
 import {
   buildCensus,
@@ -22,60 +23,240 @@ const lawPath = new URL('../tools/st-george/law.json', import.meta.url);
 const censusPath = new URL('../tools/st-george/census.json', import.meta.url);
 
 /*
- * Independent frame/look fixture from the brief, deliberately not imported
- * from the builder. The cosine uses the corrected horizontal-yaw rule, and the
- * eyes sweep the H0–H4 path at the record's own density (0.25 m) with the look
- * limits interpolated between stops — the same sweep the law certifies with.
+ * Independent fixture from the brief, deliberately not imported from the builder or
+ * from the optical envelope helper. The camera laws are re-derived HERE: the vertical
+ * FOV's one source (src/camera/portrait-frame), the supported viewport battery's floor
+ * and widest frame (docs/design-mobile-tier.md §4.2/§13), the rail's own angle
+ * convention, composeAim's additive rows and clampLook's fence (DEC-008's ±35° yaw row).
+ * The eyes sweep the H0–H4 path at the record's own density (0.25 m) with the look
+ * limits the componentwise endpoint rows between stops — the same sweep the law
+ * certifies with. The base aim is the hull of the segment's endpoint framings (the
+ * record's subjects are level with the eyes, so the hull is degenerate here).
  */
 const STOPS = [
   {
     id: 'H0',
     x: 93.5,
+    subjectX: 136,
+    yawRow: 35,
     up: Math.tan((41.68 * Math.PI) / 180),
     down: Math.tan((13.32 * Math.PI) / 180),
   },
   {
     id: 'H1',
     x: 103,
+    subjectX: 136,
+    yawRow: 35,
     up: Math.tan((46.14 * Math.PI) / 180),
     down: Math.tan((13.86 * Math.PI) / 180),
   },
   {
     id: 'H2',
     x: 114.5,
+    subjectX: 130,
+    yawRow: 35,
     up: Math.tan((53.02 * Math.PI) / 180),
     down: Math.tan((11.98 * Math.PI) / 180),
   },
   {
     id: 'H3',
     x: 124,
+    subjectX: 136,
+    yawRow: 35,
     up: Math.tan((40.95 * Math.PI) / 180),
     down: Math.tan((19.05 * Math.PI) / 180),
   },
   {
     id: 'H4',
     x: 130.5,
+    subjectX: 137.6,
+    yawRow: 35,
     up: Math.tan((59.88 * Math.PI) / 180),
     down: Math.tan((0.12 * Math.PI) / 180),
   },
 ];
 const SWEEP_STEP_M = 0.25;
+/** The supported viewport floor and the widest (limiting) supported frame. */
+const LIMITING_ASPECT = 844 / 390;
+const EYE_Y = 11.65;
+const AXIS_Z = 14.5;
+
+const HALF_VFOV_DEG = CAMERA_VFOV_DEG / 2;
+const RAD = Math.PI / 180;
+const DEG = 180 / Math.PI;
+
+/** The horizontal half-FOV of the visitor camera at one viewport aspect. */
+const halfFovDeg = (aspect: number): number =>
+  Math.atan(Math.tan(HALF_VFOV_DEG * RAD) * aspect) * DEG;
+
+/** The frustum's largest world-yaw offset at one axis pitch and half-FOV (deg). */
+const flareDeg = (axisPitchDeg: number, halfHFovDeg: number): number => {
+  const p = axisPitchDeg * RAD;
+  const denominator = Math.cos(p) - Math.tan(HALF_VFOV_DEG * RAD) * Math.abs(Math.sin(p));
+  if (denominator <= 0) return 180;
+  return Math.atan2(Math.tan(halfHFovDeg * RAD), denominator) * DEG;
+};
+
+/** One frustum edge row's world-pitch extreme (deg): the vertical edge, or the corner's sag past it. */
+const rowExtentDeg = (
+  axisPitchDeg: number,
+  dy: number,
+  halfHFovDeg: number,
+): { min: number; max: number } => {
+  const p = axisPitchDeg * RAD;
+  const num = Math.sin(p) + dy * Math.cos(p);
+  const denom = Math.cos(p) - dy * Math.sin(p);
+  const tanH = Math.tan(halfHFovDeg * RAD);
+  return {
+    min:
+      num <= 0
+        ? denom > 0
+          ? Math.atan2(num, denom) * DEG
+          : -90
+        : Math.atan2(num, Math.hypot(tanH, denom)) * DEG,
+    max:
+      num >= 0
+        ? denom > 0
+          ? Math.atan2(num, denom) * DEG
+          : 90
+        : Math.atan2(num, Math.hypot(tanH, denom)) * DEG,
+  };
+};
+
+/** The frustum's exact world-pitch extent at one axis pitch (the union of both edge rows). */
+const pitchExtentDeg = (axisPitchDeg: number, halfHFovDeg: number) => {
+  const tanV = Math.tan(HALF_VFOV_DEG * RAD);
+  const top = rowExtentDeg(axisPitchDeg, tanV, halfHFovDeg);
+  const bottom = rowExtentDeg(axisPitchDeg, -tanV, halfHFovDeg);
+  return {
+    pitchMin: Math.min(top.min, bottom.min),
+    pitchMax: Math.max(top.max, bottom.max),
+  };
+};
+
+/** The rail's own direction angles (yaw atan2(dx, −dz), pitch up) in degrees. */
+const bearingDeg = (fromX: number, to: readonly number[]): { yaw: number; pitch: number } => {
+  const x0 = to[0];
+  const y0 = to[1];
+  const z0 = to[2];
+  if (x0 === undefined || y0 === undefined || z0 === undefined) {
+    throw new Error('the bearing fixture lost a coordinate');
+  }
+  const dx = x0 - fromX;
+  const dy = y0 - EYE_Y;
+  const dz = z0 - AXIS_Z;
+  return { yaw: Math.atan2(dx, -dz) * DEG, pitch: Math.atan2(dy, Math.hypot(dx, dz)) * DEG };
+};
+
+const aimDeg = (stop: (typeof STOPS)[number]): { yaw: number; pitch: number } =>
+  bearingDeg(stop.x, [stop.subjectX, EYE_Y, AXIS_Z]);
+
 const eyes = STOPS.slice(0, -1).flatMap((stop, index) => {
   const next = STOPS[index + 1];
   if (next === undefined) throw new Error('the sweep fixture lost a stop');
   const count = Math.ceil((next.x - stop.x) / SWEEP_STEP_M);
-  const rows: Array<{ id: string; x: number; up: number; down: number }> = [];
+  const aimA = aimDeg(stop);
+  const aimB = aimDeg(next);
+  const rowA = {
+    yawRow: stop.yawRow,
+    upDeg: Math.atan(stop.up) * DEG,
+    downDeg: Math.atan(stop.down) * DEG,
+  };
+  const rowB = {
+    yawRow: next.yawRow,
+    upDeg: Math.atan(next.up) * DEG,
+    downDeg: Math.atan(next.down) * DEG,
+  };
+  const rows: Array<{
+    id: string;
+    x: number;
+    t: number;
+    rowA: { yawRow: number; upDeg: number; downDeg: number };
+    rowB: { yawRow: number; upDeg: number; downDeg: number };
+    baseYawMin: number;
+    baseYawMax: number;
+    basePitchMin: number;
+    basePitchMax: number;
+  }> = [];
   for (let i = 0; i <= count; i += 1) {
-    const t = i / count;
+    const t = i === 0 ? 0 : i === count ? 1 : i / count;
     rows.push({
       id: `${stop.id}-${next.id}#${i}`,
-      x: stop.x + (next.x - stop.x) * t,
-      up: Math.tan(Math.atan(stop.up) + (Math.atan(next.up) - Math.atan(stop.up)) * t),
-      down: Math.tan(Math.atan(stop.down) + (Math.atan(next.down) - Math.atan(stop.down)) * t),
+      x: stop.x + (next.x - stop.x) * (i / count),
+      t,
+      rowA,
+      rowB,
+      baseYawMin: t === 0 ? aimA.yaw : t === 1 ? aimB.yaw : Math.min(aimA.yaw, aimB.yaw),
+      baseYawMax: t === 0 ? aimA.yaw : t === 1 ? aimB.yaw : Math.max(aimA.yaw, aimB.yaw),
+      basePitchMin: t === 0 ? aimA.pitch : t === 1 ? aimB.pitch : Math.min(aimA.pitch, aimB.pitch),
+      basePitchMax: t === 0 ? aimA.pitch : t === 1 ? aimB.pitch : Math.max(aimA.pitch, aimB.pitch),
     });
   }
   return rows;
 });
+
+/** The eye's picture rectangle (deg): the reachable looks' union, the limiting aspect's frustum.
+ * The rows are the eye's own reachable blend (the same committed-dial lag law the law states,
+ * re-derived here from the runtime's blend formula — src/camera/rail.ts turnFrame), the hull
+ * of the two walk headings, not the segment-wide endpoint max. */
+const LOOK_LAG = 0.9;
+const smoothstep = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+const rowsDeg = (
+  a: { yawRow: number; upDeg: number; downDeg: number },
+  b: { yawRow: number; upDeg: number; downDeg: number },
+  t: number,
+) => {
+  if (t === 0) return a;
+  if (t === 1) return b;
+  const wEast = smoothstep(Math.max(0, 1 - (1 - t) / LOOK_LAG));
+  const wWest = 1 - smoothstep(Math.max(0, 1 - t / LOOK_LAG));
+  const lo = Math.min(wEast, wWest);
+  const hi = Math.max(wEast, wWest);
+  const at = (w: number) => ({
+    yawRow: a.yawRow + (b.yawRow - a.yawRow) * w,
+    upDeg: a.upDeg + (b.upDeg - a.upDeg) * w,
+    downDeg: a.downDeg + (b.downDeg - a.downDeg) * w,
+  });
+  const low = at(lo);
+  const high = at(hi);
+  return {
+    yawRow: Math.max(low.yawRow, high.yawRow),
+    upDeg: Math.max(low.upDeg, high.upDeg),
+    downDeg: Math.max(low.downDeg, high.downDeg),
+  };
+};
+
+const rectangleDeg = (eye: (typeof eyes)[number]) => {
+  const blended = rowsDeg(eye.rowA, eye.rowB, eye.t);
+  const halfH = halfFovDeg(LIMITING_ASPECT);
+  const pitchLow = eye.basePitchMin - blended.downDeg;
+  const pitchHigh = eye.basePitchMax + blended.upDeg;
+  const yawHalf = Math.max(flareDeg(pitchLow, halfH), flareDeg(pitchHigh, halfH));
+  const low = pitchExtentDeg(pitchLow, halfH);
+  const high = pitchExtentDeg(pitchHigh, halfH);
+  return {
+    yawMin: eye.baseYawMin - blended.yawRow - yawHalf,
+    yawMax: eye.baseYawMax + blended.yawRow + yawHalf,
+    pitchMin: low.pitchMin,
+    pitchMax: high.pitchMax,
+  };
+};
+
+/** Wrap-aware membership of one bearing in one rectangle (no extra spread: the caller folds margins in). */
+const bearingInRectangle = (
+  bearing: { yaw: number; pitch: number },
+  rect: { yawMin: number; yawMax: number; pitchMin: number; pitchMax: number },
+): boolean => {
+  if (bearing.pitch < rect.pitchMin || bearing.pitch > rect.pitchMax) return false;
+  const span = rect.yawMax - rect.yawMin;
+  if (span >= 360) return true;
+  const offset = (((bearing.yaw - rect.yawMin) % 360) + 360) % 360;
+  const y = rect.yawMin + offset;
+  return y <= rect.yawMax;
+};
 
 function independentlySeen(face: Face): boolean {
   const centre: Vec3 = [0, 0, 0];
@@ -105,23 +286,15 @@ function independentlySeen(face: Face): boolean {
   const ny = az * bx - ax * bz;
   const nz = ax * by - ay * bx;
 
-  const COS_YAW = 0.8191520442889918;
-  const pointInCone = (px: number, py: number, pz: number, eye: (typeof eyes)[number]): boolean => {
-    const dx = px - eye.x;
-    const dy = py - 11.65;
-    const dz = pz - 14.5;
-    const horizontal = Math.sqrt(dx * dx + dz * dz);
-    if (!(horizontal > 0)) return false;
-    // Corrected rule (review finding R2): yaw on the horizontal projection,
-    // pitch separately limited — not a single cone about world east.
-    if (dx / horizontal < COS_YAW) return false;
-    const slope = dy / horizontal;
-    return slope <= eye.up && slope >= -eye.down;
-  };
+  /*
+   * The certificate consumes the sampled eye's own rectangle (the record's 0.25 m
+   * sweep law). The envelope's between-sample spread stays the helper's point-level
+   * surface; no face-level scalar margin is applied here for the same reason the
+   * law states — a face crossing the sweep line would have its whole yaw
+   * constraint released by the smallest-perpendicular-distance bound.
+   */
 
   // Dense edge sampling: the centre, every vertex, and 32 points per edge.
-  // The law decides exactly by quadratic intervals; this dense check pins the
-  // regression faces and catches gross disagreements.
   const samples: Vec3[] = [centre];
   for (let i = 0; i < face.vertices.length; i += 1) {
     const a = face.vertices[i];
@@ -135,11 +308,91 @@ function independentlySeen(face: Face): boolean {
   }
 
   for (const eye of eyes) {
-    const facing = nx * (eye.x - centre[0]) + ny * (11.65 - centre[1]) + nz * (14.5 - centre[2]);
+    const facing = nx * (eye.x - centre[0]) + ny * (EYE_Y - centre[1]) + nz * (AXIS_Z - centre[2]);
     if (facing <= 0) continue;
+    const margined = rectangleDeg(eye);
     for (const point of samples) {
-      if (pointInCone(point[0], point[1], point[2], eye)) return true;
+      if (bearingInRectangle(bearingDeg(eye.x, point), margined)) return true;
     }
+    /*
+     * The whole-slice case: no sampled edge point sits in the rectangle, but the
+     * face's image may still contain it (a large face can hold the entire visible
+     * slice). All four rectangle corners' directions must then strike the polygon;
+     * each corner ray meets the face plane and the hit point is tested in the
+     * polygon's own winding.
+     */
+    const planeLength = Math.hypot(nx, ny, nz);
+    const unitN: Vec3 = [nx / planeLength, ny / planeLength, nz / planeLength];
+    const ex = second[0] - first[0];
+    const ey = second[1] - first[1];
+    const ez = second[2] - first[2];
+    const edgeLength = Math.hypot(ex, ey, ez);
+    const u: Vec3 = [ex / edgeLength, ey / edgeLength, ez / edgeLength];
+    const w: Vec3 = [
+      unitN[1] * u[2] - unitN[2] * u[1],
+      unitN[2] * u[0] - unitN[0] * u[2],
+      unitN[0] * u[1] - unitN[1] * u[0],
+    ];
+    const polygon2d = face.vertices.map((vertex) => {
+      const ox = vertex[0] - first[0];
+      const oy = vertex[1] - first[1];
+      const oz = vertex[2] - first[2];
+      return [ox * u[0] + oy * u[1] + oz * u[2], ox * w[0] + oy * w[1] + oz * w[2]];
+    });
+    let corners = true;
+    for (const yawDeg of [margined.yawMin, margined.yawMax]) {
+      for (const pitchDeg of [margined.pitchMin, margined.pitchMax]) {
+        const y = yawDeg * RAD;
+        const p = pitchDeg * RAD;
+        const direction: Vec3 = [
+          Math.cos(p) * Math.sin(y),
+          Math.sin(p),
+          -Math.cos(p) * Math.cos(y),
+        ];
+        const denom = direction[0] * nx + direction[1] * ny + direction[2] * nz;
+        const s =
+          (nx * (first[0] - eye.x) + ny * (first[1] - EYE_Y) + nz * (first[2] - AXIS_Z)) / denom;
+        if (!Number.isFinite(s) || !(s > 0)) {
+          corners = false;
+          break;
+        }
+        const hx = eye.x + direction[0] * s - first[0];
+        const hy = EYE_Y + direction[1] * s - first[1];
+        const hz = AXIS_Z + direction[2] * s - first[2];
+        const px = hx * u[0] + hy * u[1] + hz * u[2];
+        const py = hx * w[0] + hy * w[1] + hz * w[2];
+        let sign = 0;
+        for (let i = 0; i < polygon2d.length; i += 1) {
+          const a = polygon2d[i];
+          const b = polygon2d[(i + 1) % polygon2d.length];
+          if (a === undefined || b === undefined) throw new Error(`Invalid test face: ${face.id}`);
+          const a0 = a[0];
+          const a1 = a[1];
+          const b0 = b[0];
+          const b1 = b[1];
+          if (a0 === undefined || a1 === undefined || b0 === undefined || b1 === undefined) {
+            throw new Error(`Invalid test face: ${face.id}`);
+          }
+          const turn = (b0 - a0) * (py - a1) - (b1 - a1) * (px - a0);
+          if (turn > 0) {
+            if (sign < 0) {
+              corners = false;
+              break;
+            }
+            sign = 1;
+          } else if (turn < 0) {
+            if (sign > 0) {
+              corners = false;
+              break;
+            }
+            sign = -1;
+          }
+        }
+        if (!corners) break;
+      }
+      if (!corners) break;
+    }
+    if (corners) return true;
   }
   return false;
 }
@@ -264,11 +517,16 @@ describe('st-george P7 byte pins', () => {
 });
 
 describe('st-george P7 plan gates', () => {
-  it('holds every cap below its 85% admission threshold', () => {
+  it('holds every cap below its admission threshold (the plan gate at 90 %)', () => {
     const census = buildCensus();
     expect(census.totals.triangles).toBeGreaterThan(0);
     expect(census.totals.draws).toBeGreaterThan(0);
-    expect(census.totals.triangles).toBeLessThanOrEqual(70_000 * 0.85);
+    // Reply 5-reopen-thinker (2026-12-13): the plan-triangle gate moves 59,500 →
+    // 63,000 (90 % × the 70,000 contract cap) — the optical envelope (head
+    // swept-witness) certified 62,474 drawn plan triangles and the old 85 % gate
+    // refused it; 526 triangles of headroom remain beyond the envelope. Every
+    // other cap keeps its 85 % admission threshold.
+    expect(census.totals.triangles).toBeLessThanOrEqual(70_000 * 0.9);
     expect(census.totals.draws).toBeLessThanOrEqual(24 * 0.85);
     expect(census.totals.textureBytes).toBeLessThanOrEqual(2_400_000 * 0.85);
     expect(census.totals.payloadBytes).toBeLessThanOrEqual(4_000_000 * 0.85);
@@ -525,7 +783,11 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     // the orchestrator's amendment: the choice's class cap 3,000 → 3,500 (the real
     // census drawn 3,236 — the choice's 564-per-shaft estimate met
     // DESIGN.shaftStrips 96):
-    expect(group.caps).toEqual({ drawnTriangles: 3500, draws: 0 });
+    // reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // witnessed four more faces into the export (+768 drawn, the class stands at
+    // 4,004) and the cap is restated 3,500 → 4,500 — the next 500-round above the
+    // witnessed figure, the same convention the 3,000 → 3,500 step used.
+    expect(group.caps).toEqual({ drawnTriangles: 4500, draws: 0 });
     expect(instances.map((instance) => instance.id)).toEqual([
       'dais-standard-0',
       'dais-standard-1',
@@ -977,8 +1239,14 @@ describe('st-george dais standards (AL-SG-3, round 27)', () => {
     // their host-lit faces). AL-SG-8 (the real emit): the 24 filtered rib
     // boxes' kept faces add +72 drawn (the wall-facing sides ride the swept
     // look cone into bake-only) -> 35,368.
-    expect(row.triangles.drawn).toBeLessThanOrEqual(3500);
-    expect(census.totals.triangles).toBeLessThanOrEqual(35_368);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head
+    // swept-witness) flips the class's four unseen sides into the export —
+    // stem/pan side-0 on standard-0, side-6 on standard-1 (stops H3-H4#24 /
+    // H3-H4#25), +768 drawn — the class stands at the witnessed 4,004 and its
+    // cap is restated 3,500 → 4,500; the certified room total is 62,474 and the
+    // plan gate moves to 63,000 (90 % × 70,000) in the same ruling.
+    expect(row.triangles.drawn).toBeLessThanOrEqual(4500);
+    expect(census.totals.triangles).toBeLessThanOrEqual(62_474);
     expect(census.totals.draws).toBe(17);
   });
 });

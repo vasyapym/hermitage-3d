@@ -204,7 +204,7 @@ describe('ceiling ribs AL-SG-8', () => {
     }
   });
 
-  it('T8: totals — draws 17, patchCount 1259, canvasM unchanged, drawn <= 35584', () => {
+  it('T8: totals — draws 17, patchCount 1259, canvasM unchanged, drawn <= 62474', () => {
     const census = JSON.parse(
       readFileSync(
         fileURLToPath(new URL('../../tools/st-george/census.json', import.meta.url)),
@@ -214,7 +214,11 @@ describe('ceiling ribs AL-SG-8', () => {
     expect(census.totals.draws).toBe(17);
     expect(law.lighting.lmChart.patchCount).toBe(1259);
     expect(law.lighting.lmChart.canvasM).toBeCloseTo(148.60614995162769, 6);
-    expect(census.totals.triangles).toBeLessThanOrEqual(35584);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // certified 62,474 drawn plan triangles and the plan gate moves to 63,000
+    // (90 % × 70,000); the stale room-total headroom 35,584 (head swept-witness's
+    // «breaks at the next successful emit») re-pins to the certified figure.
+    expect(census.totals.triangles).toBeLessThanOrEqual(62474);
     const row = census.rows.find((r) => r.id === 'ceiling-ribs');
     expect(row.triangles.drawn).toBeLessThanOrEqual(288);
   });

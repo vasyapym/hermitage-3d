@@ -457,7 +457,7 @@
     "requestKey": "cfcb8a83bb944ab1ef16e77864b5c47a03aecb8c35e476a94e032222a7a1dbc1",
     "rawSha": "517c8aeadf6f865f3c2300903ef32f8129dace775c4b093a48057f7d97287389",
     "inputs": {
-      "st-george/law.json": "b7c6deaa98fdc90068c018e9c9b7e7f0d6d65525b1586a0a52ab5994c5cb8542",
+      "st-george/law.json": "9a1ac03d191eba5b4ce8ff697c7858ec073b3850005130521629e75f0f6a90bd",
       "probes/sg-chart-read.mjs": "2a8161e5239c2be8cd6168e81d1bcb7121be54597b4d6af6ebfb63c2d5aed779",
       "probes/sg-wall-metrics.mjs": "158607cd0547355ccb5b008ace917f44ef1ee2d709ee29fc19ac918e0eeaeadd",
       "st-george/wall-plate-score.mjs": "df4a72f324d847a51e49509a1259f30956f0a6e9dcf52b04c312fd7cee9e6fc1",
@@ -484,7 +484,7 @@
     "layout": "846ea968e16872968e1ca64c07937143b8f15bedb9cdf0286c174a39ec924521",
     "proof": "b16f0d1cac16afa2e681759797c3687227c86e9efd65a4020927ac8a1364be18",
     "priorManifest": "c2841285f9e8c60f3a433981ef2e5948210b2ef4d9c3f7a5d24965f7ae6d2575",
-    "other": "66f4faa55099ce34591856e0cc14a0223ed4b6290d4090061aa4a601db0ac569",
+    "other": "1ceb1673bc0dce299f0a483dea5b73180f8fb82664915b26b361ac83c46f8d4f",
     "lightmaps": {
       "states": [
         "day",
@@ -531,15 +531,15 @@
     "decoded": "39f7c4c017f0c2aaf1cc570982d00eb26ec767bfd368fae37255e5cbed0a9b46",
     "score": "e70713f1c12f63180a50dbcd43c61008157edc003c1d9c716baf16d6e316a7c3"
   },
-  "generation": "21933e093fa58de78b5329deeb5174fc00b6210c048fdc4e31c6e3f28976e41d",
-  "manifestSha256": "b3aad004e77245deabf3a123b8e08d14e342037ab97fc9a36c87d4c9685269dd",
+  "generation": "e54cc10fd8448a405266ab96b3aa6a9374f36a7c47a6a683d138c3e3928a8a78",
+  "manifestSha256": "f77b37a659a60247ef79ac1917dcb7140e77047a104c60ffd2a740c2b3b165b8",
   "actual": {
     "light": 748160,
-    "texture": 2238611,
-    "payload": 2565964,
-    "manifest": 13061,
-    "envelope": 909549,
+    "texture": 2238636,
+    "payload": 2762313,
+    "manifest": 13065,
+    "envelope": 909524,
     "firstMargin": -268160,
-    "margin": 161389
+    "margin": 161364
   }
 }

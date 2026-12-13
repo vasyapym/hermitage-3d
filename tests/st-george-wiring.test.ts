@@ -213,9 +213,10 @@ describe('P6 — the manifest mirrors the contract', () => {
       const v = intensity?.[state];
       expect(typeof v === 'number' && Number.isFinite(v) && v > 0, `intensity.${state}`).toBe(true);
     }
-    // the published geometry grew +106 with the combined AL-SG-5/6 chain (the law's own
-    // 33,588 drawn pin; the manifest's measured evidence row re-pinned with it)
-    expect(manifest.uvSpread.triangles).toBe(35368);
+    // the published geometry grew to the optical envelope's certified export (the law's
+    // own 62,474 drawn pin; the manifest's measured evidence row re-pinned with it —
+    // head same-light-return's export, reply 5-reopen-thinker + 6942494's certificate)
+    expect(manifest.uvSpread.triangles).toBe(62474);
     expect(manifest.uvSpread.collapsed).toBe(0);
     expect(manifest.uvSpread.stageSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(Object.keys(manifest.uvSpread.meshes)).toHaveLength(17);
@@ -225,7 +226,7 @@ describe('P6 — the manifest mirrors the contract', () => {
     expect(manifest.uvSpread.glbSha256).toBe(glb?.sha256);
     const final = manifest.uvSpread.final;
     expect(final).toBeDefined();
-    expect(final.triangles).toBe(35368);
+    expect(final.triangles).toBe(62474);
     expect(final.collapsed).toBe(0);
     expect(final.glbSha256).toBe(glb?.sha256);
     expect(Object.keys(final.meshes)).toHaveLength(17);
@@ -233,7 +234,7 @@ describe('P6 — the manifest mirrors the contract', () => {
     // AL-SG-7/8: the class census is 24 (the balusters + the ceiling-ribs).
     expect(Object.keys(final.perClass)).toHaveLength(24);
     expect(Object.values(final.perClass).every((r) => r.collapsed === 0)).toBe(true);
-    expect(Object.values(final.perClass).reduce((n, r) => n + r.triangles, 0)).toBe(35368);
+    expect(Object.values(final.perClass).reduce((n, r) => n + r.triangles, 0)).toBe(62474);
   });
 });
 
@@ -300,6 +301,33 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     // object's pin test is the lane's own test, created on its own branch
     /^tests\/st-george\/cornice-pins\.test\.mjs$/,
     /^tests\/st-george\/throne-wall-pins\.test\.mjs$/,
+    // the estimate amendment (head estimate-amendment, round 1): the certified
+    // 62,474 room total re-stamps the two earlier pin files' own room-total rows
+    // (ceiling-ribs T8, balustrade A7) — pre-existing st-george pin tests the
+    // envelope's emit outgrew (head swept-witness's «breaks at the next
+    // successful emit», handed to this head)
+    /^tests\/st-george\/ceiling-ribs-pins\.test\.mjs$/,
+    /^tests\/st-george\/balustrade-pins\.test\.mjs$/,
+    // the optical envelope's regression (head picture-envelope, round 1): the lane's own
+    // test beside the law/wiring pins
+    /^tests\/st-george-envelope\.test\.ts$/,
+    // the control-capture support task's probe (round 1, the thinker's control decision):
+    // the served-state reconstruction of IMG_0229.PNG, run against the deployed site
+    /^tools\/probes\/sg-sitting-capture\.mjs$/,
+    // head same-light-return (round 1): the runtime tape's re-derivation after the
+    // +1,411-face export (the switch's one-shot --capture cannot run post-install)
+    /^tools\/probes\/sg-sitting-tape\.mjs$/,
+    // head same-light-return (round 1): the after-publication captures (the banked
+    // control pose re-run on the local build, the opposite look, the small pan) —
+    // the banked control probe's own grammar, artifacts local-only under probes/
+    /^tools\/probes\/sg-sitting-after3\.mjs$/,
+    // head same-light-return (round 1): the chart evidence lock's dependent-proof
+    // refresh (the SG140 row's owner step; the switch itself is one-shot) re-derives
+    // the runtime pins through chart-switch constants()'s formula
+    /^src\/assets\/sg-pin\.generated\.ts$/,
+    // head same-light-return (round 1): the certified 62,474 drawn total re-stamps
+    // the final-UV gate's own census pins (the P6 twin)
+    /^tests\/st-george-final-uv\.test\.ts$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

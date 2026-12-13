@@ -25,8 +25,15 @@ import {
   sha256,
   writeGlb,
 } from '../common.mjs';
+import { json as readJson } from '../st-george/chart-lock.mjs';
 import { assertPlateBinding, bindPlatesByMaterial } from './plate-law.mjs';
 import { gateUvSpread } from './st-george-uv.mjs';
+
+// The required chart's generation reads the evidence lock (the one identity the
+// chart chain stamps); a stale lock here is a build-time refusal, not a silent drop.
+const CHART_GENERATION = readJson(
+  new URL('../st-george/lm-chart.evidence.json', import.meta.url),
+).generation;
 
 export const ROOM = {
   id: 'st-george',
@@ -43,6 +50,12 @@ export const ROOM = {
   // stay the committed 2/2/2 (the rendered light is bake × gain).
   // res is the FINAL chart (law.lighting.lmChart.finalRes) — the S4 flip landed with
   // st-george.py's LM_RES flip (the lightmapsRow agreement gate pins both).
+  // requiredChart rides the delivery contract (the chart switch's own marker, generation
+  // 21933e09): the switch wrote it into the installed manifest directly, so the
+  // descriptor carried no row; every post-switch manifest rebuild must re-derive it
+  // from the evidence lock (never hand-stamped) or writeManifest drops the runtime's
+  // required chart. chart-lock-refresh.mjs re-derives the lock's generation when the
+  // law/certificate re-stamps.
   lightmaps: {
     states: ['day', 'dusk', 'nightChandeliers'],
     res: 2048,
@@ -56,6 +69,7 @@ export const ROOM = {
       dusk: 6.849593200683594,
       nightChandeliers: 2.0497754859924315,
     },
+    requiredChart: { kind: 'sg-chart', version: 2, required: true, generation: CHART_GENERATION },
   },
 };
 
