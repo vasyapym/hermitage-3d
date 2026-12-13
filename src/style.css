@@ -616,22 +616,22 @@ body {
     touch-action: none;
   }
   /* R7-mobile (the executor's values): the track is a visible 3 px line centred in the
-     44 px band (about 34 px above the page edge), the thumb a 20 px bar — legibility over
+     44 px band (about 34 px above the page edge), the thumb a 12 px bar (the owner's ~40 % smaller word) — legibility over
      the lit stone; the desktop rules stay as they are. */
   #scrub::-webkit-slider-runnable-track {
     height: 3px;
   }
   #scrub::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-    margin-top: -8.5px;
+    width: 12px;
+    height: 12px;
+    margin-top: -4.5px;
   }
   #scrub::-moz-range-track {
     height: 3px;
   }
   #scrub::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
+    width: 12px;
+    height: 12px;
   }
   #chrome-row {
     bottom: 64px;
