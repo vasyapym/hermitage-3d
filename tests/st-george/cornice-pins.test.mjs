@@ -83,7 +83,7 @@ describe('cornice AL-SG-5', () => {
     for (const b of boxes) expect(overlaps(b, ornament)).toBe(false);
     expect(M.CHANDELIER.lowestY).toBe(16.95);
   });
-  it('pins every face against the swept look cone and eye-plane rule', () => {
+  it('pins every face against the optical envelope and eye-plane rule', () => {
     for (const i of group.instances)
       for (const f of i.faces) {
         const side = f.id.slice(f.id.lastIndexOf('/') + 1);
@@ -91,7 +91,14 @@ describe('cornice AL-SG-5', () => {
           ? ['north', 'bottom'].includes(side)
           : i.id.endsWith('-north')
             ? ['south', 'bottom'].includes(side)
-            : i.id.endsWith('-east') && ['west', 'bottom'].includes(side);
+            : i.id.endsWith('-east') && ['west', 'bottom'].includes(side)
+              ? true
+              : // the optical envelope (head swept-witness, round 1, 2026-12-13): the west
+                // crown block's room-facing east side and its underside sit inside H0's
+                // left look's up-look picture (the witness eye H0-H1#0, axis yaw 55,
+                // axis pitch ≈43, the limiting aspect) — the bed block below stays baked
+                // (its lower pitch row misses the same look).
+                i.id === 'cornice-crown-west' && ['east', 'bottom'].includes(side);
         expect(f.visibility, `${f.id}: ${JSON.stringify(M.railWitness(f))}`).toBe(
           drawn ? 'exported' : 'bake-only',
         );
@@ -117,15 +124,22 @@ describe('cornice AL-SG-5', () => {
     expect(law.lighting.lmChart.patchCount).toBe(1259);
     expect(law.lighting.lmChart.canvasM).toBe(148.60614995162769);
     const census = M.buildCensus(law);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // moves the west crown block's room-facing east side and underside into the
+    // export (head 2's amendment) — the cornice row reads 28 drawn / 68 bake-only,
+    // 14 exported / 34 bake-only faces (was 24/72, 12/36 at the pre-envelope emit).
     expect(census.rows.find((r) => r.id === 'cornice')).toMatchObject({
       count: 8,
-      triangles: { drawn: 24, bakeOnly: 72 },
-      exportedFaces: 12,
-      bakeOnlyFaces: 36,
+      triangles: { drawn: 28, bakeOnly: 68 },
+      exportedFaces: 14,
+      bakeOnlyFaces: 34,
       materialSlots: [5],
       flags: { licence: 'AL-SG-5', census: 'provisional', caps: { drawnTriangles: 400, draws: 0 } },
     });
-    expect(census.totals.triangles).toBe(35368);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // certified 62,474 drawn plan triangles (the cornice's own row is unchanged) and
+    // the plan gate moves to 63,000 (90 % × 70,000); the measured-emit total re-pins.
+    expect(census.totals.triangles).toBe(62474);
     expect(census.totals.draws).toBe(17);
     expect(24 / 400).toBeLessThanOrEqual(census.maximumCapFraction);
   });

@@ -300,6 +300,19 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     // object's pin test is the lane's own test, created on its own branch
     /^tests\/st-george\/cornice-pins\.test\.mjs$/,
     /^tests\/st-george\/throne-wall-pins\.test\.mjs$/,
+    // the estimate amendment (head estimate-amendment, round 1): the certified
+    // 62,474 room total re-stamps the two earlier pin files' own room-total rows
+    // (ceiling-ribs T8, balustrade A7) — pre-existing st-george pin tests the
+    // envelope's emit outgrew (head swept-witness's «breaks at the next
+    // successful emit», handed to this head)
+    /^tests\/st-george\/ceiling-ribs-pins\.test\.mjs$/,
+    /^tests\/st-george\/balustrade-pins\.test\.mjs$/,
+    // the optical envelope's regression (head picture-envelope, round 1): the lane's own
+    // test beside the law/wiring pins
+    /^tests\/st-george-envelope\.test\.ts$/,
+    // the control-capture support task's probe (round 1, the thinker's control decision):
+    // the served-state reconstruction of IMG_0229.PNG, run against the deployed site
+    /^tools\/probes\/sg-sitting-capture\.mjs$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

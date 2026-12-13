@@ -27,8 +27,10 @@ export interface Stop {
 
 export interface Witness {
   stop: string;
-  edge: number;
-  t: number;
+  /** The admitting edge index; null when the witness rides the whole-slice branch. */
+  edge: number | null;
+  /** The admitting edge parameter; null when the witness rides the whole-slice branch. */
+  t: number | null;
 }
 
 export interface FaceGeometry {
@@ -173,8 +175,15 @@ export interface Law {
   rail: Stop[];
   visibilityRule: {
     source: string;
-    cosineYaw: number;
-    tangents: Record<number, number>;
+    rule: string;
+    envelope: {
+      module: string;
+      cameraHalfVfovDeg: number;
+      viewport: { minAspect: number; maxAspect: number; sources: string };
+      yawRows: string;
+      pitchRows: string;
+    };
+    betweenSamples: string;
     samples: string;
     eyes: string;
     occlusion: string;
@@ -253,6 +262,7 @@ export interface Census {
   caps: Caps;
   subcaps: Subcaps;
   maximumCapFraction: number;
+  capFractions: Record<string, number>;
   textureReservations: {
     lightmaps: number;
     plates: number;

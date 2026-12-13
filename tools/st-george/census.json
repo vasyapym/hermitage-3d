@@ -1,4 +1,10 @@
 {
+  "capFractions": {
+    "draws": 0.85,
+    "payloadBytes": 0.85,
+    "textureBytes": 0.85,
+    "triangles": 0.9
+  },
   "caps": {
     "draws": 24,
     "payloadBytes": 4000000,
@@ -15,7 +21,7 @@
   "drawRule": "merge exported patches by material slot; no per-instance draws",
   "lightmap": {
     "canvasM": 148.60614995162769,
-    "exportedArea": 4919.05096611887,
+    "exportedArea": 5360.673906356029,
     "finalAtlasSize": 2048,
     "patchCount": 1259,
     "shellAtlasSize": 1024,
@@ -24,7 +30,7 @@
     "texelsPerMetreShell": 6.890697325334914,
     "totalPatchArea": 6161.53790412127
   },
-  "maximumCapFraction": 0.85,
+  "maximumCapFraction": 0.9,
   "rows": [
     {
       "bakeOnlyFaces": 1,
@@ -123,9 +129,9 @@
       "visibility": "exported"
     },
     {
-      "bakeOnlyFaces": 180,
+      "bakeOnlyFaces": 108,
       "count": 48,
-      "exportedFaces": 108,
+      "exportedFaces": 180,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -147,17 +153,17 @@
       ],
       "placedCount": 48,
       "triangles": {
-        "bakeOnly": 360,
+        "bakeOnly": 216,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 216,
-        "unique": 216
+        "drawn": 360,
+        "unique": 360
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 340,
+      "bakeOnlyFaces": 216,
       "count": 48,
-      "exportedFaces": 140,
+      "exportedFaces": 264,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -179,17 +185,17 @@
       ],
       "placedCount": 48,
       "triangles": {
-        "bakeOnly": 47424,
+        "bakeOnly": 23616,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 26880,
-        "unique": 26880
+        "drawn": 50688,
+        "unique": 50688
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 90,
+      "bakeOnlyFaces": 54,
       "count": 24,
-      "exportedFaces": 54,
+      "exportedFaces": 90,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -211,17 +217,17 @@
       ],
       "placedCount": 24,
       "triangles": {
-        "bakeOnly": 180,
+        "bakeOnly": 108,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 108,
-        "unique": 108
+        "drawn": 180,
+        "unique": 180
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 16,
+      "bakeOnlyFaces": 0,
       "count": 48,
-      "exportedFaces": 32,
+      "exportedFaces": 48,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -243,17 +249,17 @@
       ],
       "placedCount": 48,
       "triangles": {
-        "bakeOnly": 32,
+        "bakeOnly": 0,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 64,
-        "unique": 64
+        "drawn": 96,
+        "unique": 96
       },
-      "visibility": "mixed"
+      "visibility": "exported"
     },
     {
-      "bakeOnlyFaces": 2279,
+      "bakeOnlyFaces": 2110,
       "count": 5,
-      "exportedFaces": 991,
+      "exportedFaces": 1160,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -284,22 +290,22 @@
       ],
       "placedCount": 5,
       "triangles": {
-        "bakeOnly": 3656,
+        "bakeOnly": 3354,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 1764,
-        "unique": 1764
+        "drawn": 2066,
+        "unique": 2066
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 114,
+      "bakeOnlyFaces": 110,
       "count": 2,
-      "exportedFaces": 110,
+      "exportedFaces": 114,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
         "caps": {
-          "drawnTriangles": 3500,
+          "drawnTriangles": 4500,
           "draws": 0
         },
         "census": "provisional",
@@ -326,17 +332,17 @@
       ],
       "placedCount": 2,
       "triangles": {
-        "bakeOnly": 3260,
+        "bakeOnly": 2492,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 3236,
-        "unique": 3236
+        "drawn": 4004,
+        "unique": 4004
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 648,
+      "bakeOnlyFaces": 248,
       "count": 48,
-      "exportedFaces": 552,
+      "exportedFaces": 952,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -364,10 +370,10 @@
       ],
       "placedCount": 48,
       "triangles": {
-        "bakeOnly": 1296,
+        "bakeOnly": 496,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 1104,
-        "unique": 1104
+        "drawn": 1904,
+        "unique": 1904
       },
       "visibility": "mixed"
     },
@@ -436,9 +442,9 @@
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 1406,
+      "bakeOnlyFaces": 850,
       "count": 376,
-      "exportedFaces": 850,
+      "exportedFaces": 1406,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -468,17 +474,17 @@
       ],
       "placedCount": 376,
       "triangles": {
-        "bakeOnly": 2812,
+        "bakeOnly": 1700,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 1700,
-        "unique": 1700
+        "drawn": 2812,
+        "unique": 2812
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 36,
+      "bakeOnlyFaces": 34,
       "count": 8,
-      "exportedFaces": 12,
+      "exportedFaces": 14,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -506,17 +512,17 @@
       ],
       "placedCount": 8,
       "triangles": {
-        "bakeOnly": 72,
+        "bakeOnly": 68,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 24,
-        "unique": 24
+        "drawn": 28,
+        "unique": 28
       },
       "visibility": "mixed"
     },
     {
-      "bakeOnlyFaces": 36,
+      "bakeOnlyFaces": 4,
       "count": 24,
-      "exportedFaces": 36,
+      "exportedFaces": 68,
       "flags": {
         "UNSOURCED": false,
         "bands": "pending-three-state-bake",
@@ -546,10 +552,10 @@
       ],
       "placedCount": 24,
       "triangles": {
-        "bakeOnly": 72,
+        "bakeOnly": 8,
         "basis": "no instancing credit; explicit patch tessellation",
-        "drawn": 72,
-        "unique": 72
+        "drawn": 136,
+        "unique": 136
       },
       "visibility": "mixed"
     },
@@ -876,11 +882,11 @@
     "probe": 6800
   },
   "totals": {
-    "bakeOnlyTriangles": 59466,
+    "bakeOnlyTriangles": 32360,
     "draws": 17,
-    "payloadBytes": 2631168,
+    "payloadBytes": 3281712,
     "textureBytes": 1716800,
-    "triangles": 35368,
-    "uniqueTriangles": 35368
+    "triangles": 62474,
+    "uniqueTriangles": 62474
   }
 }

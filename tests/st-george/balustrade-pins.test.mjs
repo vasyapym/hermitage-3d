@@ -153,7 +153,7 @@ describe('balustrade AL-SG-7', () => {
     expect(row.placedCount).toBe(376);
   });
 
-  it('A7: the normal-path census: draws 17, drawn <= 45588, patches 1259, canvasM at the measured 148.606 under the round cap 152', () => {
+  it('A7: the normal-path census: draws 17, drawn <= 62474, patches 1259, canvasM at the measured 148.606 under the round cap 152', () => {
     const census = JSON.parse(
       readFileSync(
         fileURLToPath(new URL('../../tools/st-george/census.json', import.meta.url)),
@@ -161,7 +161,11 @@ describe('balustrade AL-SG-7', () => {
       ),
     );
     expect(census.totals.draws).toBe(17);
-    expect(census.totals.triangles).toBeLessThanOrEqual(45588);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // certified 62,474 drawn plan triangles and the plan gate moves to 63,000
+    // (90 % × 70,000); the stale room-total headroom 45,588 (head swept-witness's
+    // «breaks at the next successful emit») re-pins to the certified figure.
+    expect(census.totals.triangles).toBeLessThanOrEqual(62474);
     const row = census.rows.find((r) => r.id === 'balusters');
     expect(row.triangles.drawn).toBeLessThanOrEqual(4000);
     expect(law.lighting.lmChart.patchCount).toBe(1259);

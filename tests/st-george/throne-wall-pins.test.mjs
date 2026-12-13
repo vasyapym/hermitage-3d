@@ -93,7 +93,10 @@ describe('throne wall AL-SG-6', () => {
       });
     });
     // AL-SG-7/8 (2026-12-09, the measured emit): the drawn total 33,588 -> 35,368.
-    expect(census.totals.triangles).toBe(35368);
+    // Reply 5-reopen-thinker (2026-12-13): the optical envelope (head swept-witness)
+    // certified 62,474 drawn plan triangles (the throne-wall rows above are unchanged)
+    // and the plan gate moves to 63,000 (90 % × 70,000); the measured total re-pins.
+    expect(census.totals.triangles).toBe(62474);
     expect(census.totals.draws).toBe(17);
   });
   it('keeps all new boxes disjoint from the throne envelopes and protected rays', () => {
