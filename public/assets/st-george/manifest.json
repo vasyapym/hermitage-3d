@@ -27,8 +27,8 @@
     },
     {
       "path": "st-george.glb",
-      "bytes": 314292,
-      "sha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d",
+      "bytes": 510612,
+      "sha256": "47fa84f857578210ebee9881cf67296340439f10f56cbe7aa8e3fdd94a0c64bb",
       "kind": "glb"
     },
     {
@@ -39,20 +39,20 @@
     },
     {
       "path": "tex/ornament-gilt.ktx2",
-      "bytes": 141361,
-      "sha256": "f80d9c88663d552c3ff1854ec77b1bfab3084e2fdabe1b2380791a7269032cb0",
+      "bytes": 141362,
+      "sha256": "92d7116d307566c049cf95298709fcb03ea38e861f29131c420f389cc5a571de",
       "kind": "ktx2"
     },
     {
       "path": "tex/ornament-parquet.ktx2",
-      "bytes": 143413,
-      "sha256": "31dc4ec4f3ade79165eff57f39ae676f163eeca8f94e3e83e51cf271f865859f",
+      "bytes": 143401,
+      "sha256": "13e2d9dff6328292bc64f242f06b82a477b7cfa128a3f67ef82f15d0f79d8b93",
       "kind": "ktx2"
     },
     {
       "path": "tex/relief.ktx2",
-      "bytes": 71201,
-      "sha256": "4cb85d866d822b9396b0e22403252b6e4960e9706f257160cb46723c88828d7d",
+      "bytes": 71237,
+      "sha256": "3ad20debc68bf8e3bb3d34c453d22b0dd6af2c299c3ef872c09b3fa11ac9f6f1",
       "kind": "ktx2"
     }
   ],
@@ -62,25 +62,25 @@
         "name": "wall-marble",
         "instances": 1,
         "primitives": 1,
-        "triangles": 1110
+        "triangles": 1910
       },
       {
         "name": "column-marble",
         "instances": 1,
         "primitives": 1,
-        "triangles": 27112
+        "triangles": 51064
       },
       {
         "name": "capital-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 132
+        "triangles": 204
       },
       {
         "name": "window-light",
         "instances": 1,
         "primitives": 1,
-        "triangles": 64
+        "triangles": 96
       },
       {
         "name": "balcony-stone",
@@ -92,7 +92,7 @@
         "name": "balcony-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 1812
+        "triangles": 2992
       },
       {
         "name": "parquet",
@@ -152,17 +152,17 @@
         "name": "chandelier-gilt",
         "instances": 1,
         "primitives": 1,
-        "triangles": 4054
+        "triangles": 4962
       },
       {
         "name": "chandelier-flame",
         "instances": 1,
         "primitives": 1,
-        "triangles": 922
+        "triangles": 1084
       }
     ],
-    "trianglesUnique": 35368,
-    "trianglesDrawn": 35368,
+    "trianglesUnique": 62474,
+    "trianglesDrawn": 62474,
     "extensionsRequired": [
       "EXT_meshopt_compression",
       "KHR_mesh_quantization",
@@ -185,7 +185,7 @@
       "kind": "sg-chart",
       "version": 2,
       "required": true,
-      "generation": "21933e093fa58de78b5329deeb5174fc00b6210c048fdc4e31c6e3f28976e41d"
+      "generation": "e54cc10fd8448a405266ab96b3aa6a9374f36a7c47a6a683d138c3e3928a8a78"
     }
   },
   "budget": {
@@ -203,19 +203,19 @@
   "uvSpread": {
     "meshes": {
       "wall-marble": {
-        "triangles": 1110,
+        "triangles": 1910,
         "collapsed": 0
       },
       "column-marble": {
-        "triangles": 27112,
+        "triangles": 51064,
         "collapsed": 0
       },
       "capital-gilt": {
-        "triangles": 132,
+        "triangles": 204,
         "collapsed": 0
       },
       "window-light": {
-        "triangles": 64,
+        "triangles": 96,
         "collapsed": 0
       },
       "balcony-stone": {
@@ -223,7 +223,7 @@
         "collapsed": 0
       },
       "balcony-gilt": {
-        "triangles": 1812,
+        "triangles": 2992,
         "collapsed": 0
       },
       "parquet": {
@@ -263,45 +263,45 @@
         "collapsed": 0
       },
       "chandelier-gilt": {
-        "triangles": 4054,
+        "triangles": 4962,
         "collapsed": 0
       },
       "chandelier-flame": {
-        "triangles": 922,
+        "triangles": 1084,
         "collapsed": 0
       }
     },
-    "triangles": 35368,
+    "triangles": 62474,
     "collapsed": 0,
-    "stageSha256": "dd790accb46dd49e3bd262010d7076558a913205e94db12a08499133f91aa98a",
-    "glbSha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d",
+    "stageSha256": "cd7adbcead0e592c2a6fbd7561fac7791fdb46ef567474570dd90f414a854683",
+    "glbSha256": "47fa84f857578210ebee9881cf67296340439f10f56cbe7aa8e3fdd94a0c64bb",
     "final": {
-      "triangles": 35368,
+      "triangles": 62474,
       "collapsed": 0,
       "texcoord0Collapsed": 0,
       "texcoord1Collapsed": 0,
-      "ambiguous": 744,
+      "ambiguous": 984,
       "meshes": {
         "wall-marble": {
-          "triangles": 1110,
+          "triangles": 1910,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "column-marble": {
-          "triangles": 27112,
+          "triangles": 51064,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "capital-gilt": {
-          "triangles": 132,
+          "triangles": 204,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "window-light": {
-          "triangles": 64,
+          "triangles": 96,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
@@ -313,7 +313,7 @@
           "texcoord1Collapsed": 0
         },
         "balcony-gilt": {
-          "triangles": 1812,
+          "triangles": 2992,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
@@ -373,13 +373,13 @@
           "texcoord1Collapsed": 0
         },
         "chandelier-gilt": {
-          "triangles": 4054,
+          "triangles": 4962,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "chandelier-flame": {
-          "triangles": 922,
+          "triangles": 1084,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
@@ -405,43 +405,43 @@
           "texcoord1Collapsed": 0
         },
         "column-bases": {
-          "triangles": 216,
+          "triangles": 360,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "column-shafts": {
-          "triangles": 26880,
+          "triangles": 50688,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "column-capitals": {
-          "triangles": 108,
+          "triangles": 180,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "windows": {
-          "triangles": 64,
+          "triangles": 96,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "chandeliers": {
-          "triangles": 1764,
+          "triangles": 2066,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "dais-standards": {
-          "triangles": 3236,
+          "triangles": 4004,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "glazing-bars": {
-          "triangles": 1104,
+          "triangles": 1904,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
@@ -453,13 +453,13 @@
           "texcoord1Collapsed": 0
         },
         "balcony-rails": {
-          "triangles": 584,
+          "triangles": 756,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "cornice": {
-          "triangles": 24,
+          "triangles": 28,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
@@ -519,19 +519,19 @@
           "texcoord1Collapsed": 0
         },
         "balusters": {
-          "triangles": 1132,
+          "triangles": 2072,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         },
         "ceiling-ribs": {
-          "triangles": 72,
+          "triangles": 136,
           "collapsed": 0,
           "texcoord0Collapsed": 0,
           "texcoord1Collapsed": 0
         }
       },
-      "glbSha256": "e5bf86ea673d3431d5f4d4d336a211f9ad84a57ea75a9abf976a6cd804c4290d"
+      "glbSha256": "47fa84f857578210ebee9881cf67296340439f10f56cbe7aa8e3fdd94a0c64bb"
     }
   }
 }

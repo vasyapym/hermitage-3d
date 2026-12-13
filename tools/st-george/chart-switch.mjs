@@ -31,7 +31,13 @@ import {
   verifyChart,
 } from './chart-lock.mjs';
 
-const generation = '21933e093fa58de78b5329deeb5174fc00b6210c048fdc4e31c6e3f28976e41d';
+// The reviewed winner's generation. 141 staged it as 21933e09…; head same-light-return's
+// evidence-lock refresh (tools/st-george/chart-lock-refresh.mjs — the SG140 dependent-proof
+// refresh after the optical envelope's law re-stamp and the +1,411-face export) re-derived
+// it through chart-lock's own identity maths: the triplet, key R2-d2 and the 748,160 B
+// light are unchanged; the law input hash and the non-light delivery index moved, so the
+// generation moved with them (no changed binding keeps a stale identity).
+const generation = 'e54cc10fd8448a405266ab96b3aa6a9374f36a7c47a6a683d138c3e3928a8a78';
 const path = (p) => join(root, p);
 const evidence = path('tools/st-george/lm-chart.evidence.json');
 const pins = path('src/assets/sg-pin.generated.ts'),

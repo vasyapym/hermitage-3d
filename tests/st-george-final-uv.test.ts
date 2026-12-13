@@ -19,16 +19,16 @@ describe('B1 — final meshopt/raw-quantized UV gate', () => {
     const glb = bytes();
     const proof = await gateFinalUvSpread(glb);
     expect(proof.glbSha256).toBe(digest(glb));
-    // AL-SG-7/8 (2026-12-09, the measured publish): the drawn census 33,588 -> 35,368;
-    // the class census 22 -> 24 (the balusters + the ceiling-ribs); the meshes stay 17.
-    expect(proof.triangles).toBe(35368);
+    // head same-light-return: the optical envelope's certified export (62,474 drawn,
+    // the 24-class census, the meshes stay 17) — re-pinned to the measured publish
+    expect(proof.triangles).toBe(62474);
     expect(proof.collapsed).toBe(0);
     expect(proof.texcoord0Collapsed).toBe(0);
     expect(proof.texcoord1Collapsed).toBe(0);
     expect(Object.keys(proof.meshes)).toHaveLength(17);
     expect(Object.keys(proof.perClass)).toHaveLength(24);
     const rows = Object.values(proof.perClass) as { triangles: number; collapsed: number }[];
-    expect(rows.reduce((n, r) => n + r.triangles, 0)).toBe(35368);
+    expect(rows.reduce((n, r) => n + r.triangles, 0)).toBe(62474);
     expect(rows.every((r) => r.collapsed === 0)).toBe(true);
   }, 120000);
 
