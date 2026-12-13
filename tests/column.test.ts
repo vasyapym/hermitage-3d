@@ -14,6 +14,7 @@ import {
 } from '../src/camera/square-rail';
 import {
   buildColumn,
+  columnThrowBakes,
   patchColumnNightShader,
   setColumnNight,
   setColumnOpacity,
@@ -54,6 +55,7 @@ import {
   columnContactScreenAt,
   columnCrownRayY,
   columnThrowEnvelopeAt,
+  columnThrowFieldAt,
   FACADE_OUTER_FACE_Z,
   SUN_SHADOW_FIT,
   shaftProfile,
@@ -296,35 +298,115 @@ describe('2 · one draw, one material, the exact count', () => {
     // now carries the constant part response, the throat idiom's own carrier. The one-mesh /
     // one-Lambert / vertexColors / 0-groups pins above stay.
     expect(build.mesh.geometry.getAttribute('color').itemSize).toBe(4);
-    // RETAINED (the shaft-rake head's extension of the recorded amendment): the material
-    // carries ONE material-local shader hook (patchColumnNightShader, the throat's
-    // established per-vertex night idiom) — now with the merged position/normal varyings
-    // and the per-fragment southern field — never a general facility. The
-    // customProgramCacheKey pin STAYS: no override — three's default cache key already
-    // includes onBeforeCompile.toString(), so the patched program caches correctly beside
-    // every unpatched Lambert.
+    // AMENDED (the CONTINGENCY): the material carries ONE material-local shader hook per
+    // variant — the trivial bake hook or the 9c63548 field hook — never a general
+    // facility. The customProgramCacheKey row is REPLACED by the bake gate's explicit
+    // keys (the recorded amendment: two onBeforeCompile variants need distinct keys —
+    // three's toString-based default would also distinguish them, but the artifact's
+    // strings are the law).
     expect(build.material.onBeforeCompile).not.toBe(THREE.Material.prototype.onBeforeCompile);
-    expect(build.material.customProgramCacheKey).toBe(
-      THREE.Material.prototype.customProgramCacheKey,
+    expect(build.material.customProgramCacheKey?.()).toBe(
+      build.material.customProgramCacheKey?.() === 'column-throw-bake'
+        ? 'column-throw-bake'
+        : 'column-throw-field',
     );
     expect(build.mesh.castShadow).toBe(true);
     expect(build.mesh.receiveShadow).toBe(true);
   });
+
+  it('the bake gate picks the variant: bake → the trivial hook + the baked alpha, field → the 9c63548 hook + the raw response', () => {
+    // The CONTINGENCY ONLY (the artifact's pins): buildColumn(false) installs the field
+    // patch with the OLD assertions; buildColumn(true) installs the new trivial one.
+    const baked = buildColumn(true);
+    const field = buildColumn(false);
+    expect(baked.material.customProgramCacheKey?.()).toBe('column-throw-bake');
+    expect(field.material.customProgramCacheKey?.()).toBe('column-throw-field');
+    // The bake hook's fragment (the new trivial two lines):
+    const bakeShader = {
+      vertexShader: 'void main() {}',
+      fragmentShader:
+        'void main() {\n\tvec3 totalEmissiveRadiance = emissive;\n\t#include <color_fragment>\n}',
+    };
+    (baked.material.onBeforeCompile as unknown as (shader: object) => void)(bakeShader);
+    expect(bakeShader.fragmentShader).toContain(
+      '#include <color_fragment>\n\ttotalEmissiveRadiance = emissive * vColor.a * vColor.rgb;\n\tdiffuseColor.a = opacity;',
+    );
+    // The field hook's fragment (the OLD assertions, restored from 9c63548): the varyings
+    // declared on both sides, the per-fragment field, the alpha restore, the loud failure.
+    const fieldShader = {
+      vertexShader:
+        'void main() {\n\t#include <common>\n\t#include <beginnormal_vertex>\n\t#include <begin_vertex>\n}',
+      fragmentShader:
+        'void main() {\n\t#include <common>\n\tvec3 totalEmissiveRadiance = emissive;\n\t#include <color_fragment>\n}',
+    };
+    (field.material.onBeforeCompile as unknown as (shader: object) => void)(fieldShader);
+    expect(fieldShader.vertexShader).toContain('varying vec3 vColumnPos;');
+    expect(fieldShader.vertexShader).toContain('varying vec3 vColumnNormal;');
+    expect(fieldShader.vertexShader).toContain('vColumnNormal = objectNormal;');
+    expect(fieldShader.vertexShader).toContain('vColumnPos = transformed;');
+    expect(fieldShader.fragmentShader).toContain('varying vec3 vColumnPos;');
+    expect(fieldShader.fragmentShader).toContain('vColumnPos');
+    expect(fieldShader.fragmentShader).toContain('vColumnNormal');
+    expect(fieldShader.fragmentShader).toContain('colAtten');
+    expect(fieldShader.fragmentShader).toContain('colCos');
+    expect(fieldShader.fragmentShader).toContain('colFeather');
+    expect(fieldShader.fragmentShader).toContain('colShadow');
+    expect(fieldShader.fragmentShader).toContain('colEnv');
+    expect(fieldShader.fragmentShader).toContain('vColor.rgb');
+    expect(fieldShader.fragmentShader).toContain('vColor.a');
+    expect(fieldShader.fragmentShader).toContain('diffuseColor.a = opacity;');
+    expect(fieldShader.fragmentShader).toContain(
+      `if (vColumnPos.y < ${COLUMN_CROWN_RAY.crownY.toFixed(2)})`,
+    );
+    // The baked build's alpha carries the field × response; the field build's carries the
+    // raw response — the same vertex classified both ways (the pedestal body's band).
+    const bakeAlpha = baked.mesh.geometry.getAttribute('color');
+    const fieldAlpha = field.mesh.geometry.getAttribute('color');
+    const bakePos = baked.mesh.geometry.getAttribute('position');
+    const bakeNrm = baked.mesh.geometry.getAttribute('normal');
+    let seen = 0;
+    for (let i = 0; i < bakePos.count; i++) {
+      const y = bakePos.getY(i);
+      const plan = Math.max(Math.abs(bakePos.getX(i)), Math.abs(bakePos.getZ(i)));
+      // The pedestal body's front/back rims: the box is 1-segment, so its vertices sit on
+      // the two rings (plan 2.8, y 3.9 / 7.575) — both carry the body's response.
+      if (
+        Math.abs(plan - COLUMN_PEDESTAL.widthM / 2) < 1e-3 &&
+        (Math.abs(y - COLUMN_Y.plinthTop) < 1e-3 ||
+          Math.abs(y - (COLUMN_Y.plinthTop + COLUMN_PEDESTAL.heightM - COLUMN_RELIEF.heightM / 2)) <
+            1e-3)
+      ) {
+        seen++;
+        expect(fieldAlpha.getW(i)).toBeCloseTo(COLUMN_RECEIVERS.pedestalBody, 6);
+        expect(bakeAlpha.getW(i)).toBe(
+          Math.fround(
+            columnThrowFieldAt(
+              bakePos.getX(i),
+              y,
+              bakePos.getZ(i),
+              bakeNrm.getX(i),
+              bakeNrm.getY(i),
+              bakeNrm.getZ(i),
+              COLUMN_RECEIVERS.pedestalBody,
+            ),
+          ),
+        );
+        if (seen >= 50) break;
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(8);
+  });
 });
 
 describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', () => {
-  const build = buildColumn();
+  // The bake build (the iOS path) — the classifier's exact compares are the bake's.
+  const build = buildColumn(true);
 
-  it('assigns the receivers: the near stone carries the throw, the lip catches, the seat and the hidden returns excluded', () => {
+  it('assigns the receivers: alpha = the baked field × the part response; the near stone carries the throw, the lip catches, the seat and the hidden returns excluded', () => {
     const alpha = build.mesh.geometry.getAttribute('color');
     const pos = build.mesh.geometry.getAttribute('position');
+    const nrm = build.mesh.geometry.getAttribute('normal');
     const rcv = COLUMN_RECEIVERS;
-    // The law's response set (float32-tolerant): the exclusions, the restrained near work,
-    // the stronger upper work and the shaft's unit.
-    const inSet = (a: number): boolean =>
-      [0, rcv.plinthStep, rcv.relief, rcv.festoon, rcv.pedestalBody, rcv.lip, rcv.shaft].some(
-        (law) => Math.abs(a - law) < 1e-6,
-      );
     const pw = COLUMN_PEDESTAL.widthM;
     const capBottom = COLUMN_Y.plinthTop + COLUMN_PEDESTAL.heightM / 2 + COLUMN_RELIEF.heightM / 2;
     const lipBottom = capBottom + COLUMN_BEARING.returnH;
@@ -333,8 +415,7 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     const returnPlan = pw / 2 - COLUMN_BEARING.returnInsetM;
     // The oak's plan signature: the bands' front (3.05) and the leaves (to 3.09) run out
     // past everything below the roll; the bands' back row rides 2.98 between the lip's
-    // face (2.95) and nothing else in its y range; the shoulders' inner faces ride
-    // pw/2 − shoulderM/2 + the arris offset (2.535).
+    // face (2.95) and nothing else in its y range; the shoulders' inner faces ride 2.535.
     const isFestoon = (plan: number, fy: number): boolean =>
       plan > 3.03 ||
       (plan >= 2.97 && fy > 7.6 + 1e-6 && fy < lipTop - 1e-6) ||
@@ -345,44 +426,78 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     const bump = (k: string): void => {
       seen[k] = (seen[k] ?? 0) + 1;
     };
+    // The exact baked value at a vertex for a candidate response (the same Float32
+    // inputs merge used, so the compare is exact — the artifact's Math.fround route).
+    const baked = (
+      vx: number,
+      vy: number,
+      vz: number,
+      vnx: number,
+      vny: number,
+      vnz: number,
+      r: number,
+    ): number => Math.fround(columnThrowFieldAt(vx, vy, vz, vnx, vny, vnz, r));
+    // The baked values for the whole law set — the global per-vertex check draws from it.
+    const lawSet = [
+      0,
+      rcv.plinthStep,
+      rcv.relief,
+      rcv.festoon,
+      rcv.pedestalBody,
+      rcv.lip,
+      rcv.shaft,
+    ];
+    let maxShaft = 0;
+    let maxPedestal = 0;
+    let maxLip = 0;
     for (let i = 0; i < pos.count; i++) {
       const a = alpha.getW(i);
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
+      const nx = nrm.getX(i);
+      const ny = nrm.getY(i);
+      const nz = nrm.getZ(i);
       const plan = Math.max(Math.abs(x), Math.abs(z)); // the plan half-width proxy
-      expect(inSet(a)).toBe(true); // a law response, not a curve
+      // AMENDED (the bake): every vertex's alpha is the baked field × its part response —
+      // exact against the same inputs. The candidate set is the law's responses.
+      expect(
+        lawSet.some((r) => a === baked(x, y, z, nx, ny, nz, r)),
+        `alpha ${a} at (${x}, ${y}, ${z})`,
+      ).toBe(true);
+      expect(Number.isFinite(a) && a >= 0 && a <= 1).toBe(true); // finite, in [0, 1]
       if (y < COLUMN_Y.plinthTop - 1e-6) {
-        expect(a).toBeCloseTo(rcv.plinthStep, 6); // the near work, restrained
+        expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.plinthStep)); // the near work, restrained
         bump('plinth');
       } else if (y < capBottom - 1e-6) {
         if (Math.abs(plan - (pw / 2 + COLUMN_RELIEF.standoffM)) < 2e-3) {
-          expect(a).toBeCloseTo(rcv.relief, 6); // the panel: the upper work, bronze keeps its weight
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.relief)); // the panel: the bronze keeps its weight
           bump('relief');
         } else if (Math.abs(y - COLUMN_Y.plinthTop) < 1e-6) {
           // The plinth's top-face rim and the pedestal's bottom rim share the y 3.9 ring —
           // both responses lawfully occur there (the plinth step 0.3, the body 0.45).
-          expect(Math.abs(a - rcv.plinthStep) < 1e-6 || Math.abs(a - rcv.pedestalBody) < 1e-6).toBe(
-            true,
-          );
+          expect(
+            a === baked(x, y, z, nx, ny, nz, rcv.plinthStep) ||
+              a === baked(x, y, z, nx, ny, nz, rcv.pedestalBody),
+          ).toBe(true);
           bump('pedestal');
         } else {
           expect(plan).toBeLessThanOrEqual(pw / 2 + 1e-3); // nothing else lives in the band
-          expect(a).toBeCloseTo(rcv.pedestalBody, 6); // the wide near face, restrained
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.pedestalBody)); // the wide near face, restrained
           bump('pedestal');
         }
       } else if (y < lipBottom - 1e-6) {
         if (isFestoon(plan, y)) {
-          expect(a).toBeCloseTo(rcv.festoon, 6); // the oak crosses the return's y band
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.festoon)); // the oak crosses the return's y band
           bump('festoon');
         } else if (Math.abs(y - capBottom) < 1e-3 && plan <= pw / 2 + 1e-3) {
-          // The 7.575 ring is position-shared: the pedestal's top rim (0.1) and the
-          // return's bottom rim (0) lawfully coincide there.
-          expect(a === 0 || Math.abs(a - rcv.pedestalBody) < 1e-6).toBe(true);
+          // The 7.575 ring is position-shared: the pedestal's top rim and the return's
+          // bottom rim (excluded) lawfully coincide there.
+          expect(a === 0 || a === baked(x, y, z, nx, ny, nz, rcv.pedestalBody)).toBe(true);
           bump('pedestal');
         } else if (Math.abs(plan - (pw / 2 + COLUMN_RELIEF.standoffM)) < 2e-3) {
           // The relief's top rim rides the same ring (Float32, again).
-          expect(a).toBeCloseTo(rcv.relief, 6);
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.relief));
           bump('relief');
         } else {
           expect(plan).toBeLessThanOrEqual(returnPlan + 1e-3);
@@ -391,12 +506,12 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
         }
       } else if (y < lipTop - 1e-6) {
         if (isFestoon(plan, y)) {
-          expect(a).toBeCloseTo(rcv.festoon, 6);
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.festoon));
           bump('festoon');
         } else if (Math.abs(y - lipBottom) < 1e-6 && plan <= returnPlan + 1e-3) {
-          // The shared ring: the return's top rim (0) meets the soffit's inner edge (0.22)
-          // — both responses lawfully occur at the coincident position, and each is counted.
-          expect(a === 0 || Math.abs(a - rcv.lip) < 1e-6).toBe(true);
+          // The shared ring: the return's top rim (excluded) meets the soffit's inner
+          // edge — both lawfully occur at the coincident position, and each is counted.
+          expect(a === 0 || a === baked(x, y, z, nx, ny, nz, rcv.lip)).toBe(true);
           if (a === 0) {
             bump('return'); // the return course's own rim: the rejection is observable here
           } else {
@@ -404,14 +519,14 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
           }
         } else {
           expect(plan).toBeCloseTo(lipFace, 6);
-          expect(a).toBeCloseTo(rcv.lip, 6); // the projecting course's fascia + soffit rims
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.lip)); // the projecting course's fascia + soffit rims
           bump('lip');
         }
       } else if (y < COLUMN_Y.pedestalTop - 1e-6) {
         // The boundary rings (7.575 / 7.75 / 7.97) are position-shared between the excluded
         // seat work and the lit course/oak — only the lawfully-coincident pairs are asserted.
         if (isFestoon(plan, y)) {
-          expect(a).toBeCloseTo(rcv.festoon, 6); // the leaves rise past the seat's y band
+          expect(a).toBe(baked(x, y, z, nx, ny, nz, rcv.festoon)); // the leaves rise past the seat's y band
           bump('festoon');
         } else if (Math.abs(y - lipTop) < 1e-6 && plan > 2.56 && plan < 2.94) {
           expect(a).toBe(0); // the cap head's soffit ring + the sealing top deck: the seat
@@ -419,43 +534,39 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
         } else if (Math.abs(y - lipTop) < 1e-6 && Math.abs(plan - lipFace) < 1e-3) {
           // The fascia's top rim rides the 7.97 ring against the cap head's outer edge —
           // both responses lawfully occur at the coincident position.
-          expect(a === 0 || Math.abs(a - rcv.lip) < 1e-6).toBe(true);
-          if (Math.abs(a - rcv.lip) < 1e-6) bump('lip');
+          expect(a === 0 || a === baked(x, y, z, nx, ny, nz, rcv.lip)).toBe(true);
+          if (a === baked(x, y, z, nx, ny, nz, rcv.lip)) bump('lip');
         } else if (y > lipTop + 1e-6) {
           // The roll's own y band: the taper region (plan ≤ 2.6) is uniquely the roll —
-          // pinned dark; the outer body (plan to 3.0) shares its plan range with the
-          // yawed leaves, so both the roll's 0 and the oak's 0.22 lawfully occur there.
+          // pinned dark; the outer body shares its plan range with the yawed leaves, so
+          // both the roll's exclusion and the oak's bake lawfully occur there.
           if (plan <= 2.6) {
             expect(a).toBe(0); // the roll: no lit roll — the dark seat holds
             bump('roll');
           }
         }
       } else if (y < COLUMN_Y.shaftTop - 1e-6) {
-        // Above the seat: the shaft's interior is the unit receiver; the roll's body and the
-        // capital stay 0 (the boundary rings are position-shared, both lawfully).
+        // Above the seat: the shaft's interior is the unit receiver; the roll's body and
+        // the capital stay excluded (the boundary rings are position-shared, both lawful).
         if (y > COLUMN_Y.pedestalTop + 1e-6) {
-          expect(a).toBe(1); // the field's receiver
           bump('shaft');
-        } else if (y > lipTop + 1e-6 && plan <= 2.6) {
-          // The roll's taper region, uniquely the roll at the shaft's y band. The 8.15 ring
-          // is position-shared with the shaft's base ring (0 and 1 lawfully coincide), so
-          // only the strictly-interior rows pin the roll dark.
-          if (y < COLUMN_Y.pedestalTop - 1e-6) {
-            expect(a).toBe(0); // the roll: no lit roll — the dark seat holds
-            bump('roll');
-          }
+          maxShaft = Math.max(maxShaft, a);
+        } else if (y > lipTop + 1e-6 && plan <= 2.6 && y < COLUMN_Y.pedestalTop - 1e-6) {
+          expect(a).toBe(0); // the roll's taper region: the dark seat holds
+          bump('roll');
         }
       } else if (y <= COLUMN_Y.shaftTop + 1e-6) {
-        // The 33.75 ring is position-shared: the shaft's top rim (1) and the echinus's
-        // bottom rim (0) lawfully coincide there.
-        expect(a === 0 || a === 1).toBe(true);
+        // The 33.75 ring is position-shared: the shaft's top rim and the echinus's bottom
+        // rim (excluded) lawfully coincide there.
+        expect(a === 0 || a === baked(x, y, z, nx, ny, nz, rcv.shaft)).toBe(true);
       } else {
         expect(a).toBe(0); // the bronze above the shaft stays excluded
       }
-      if (a === 1) {
-        expect(y).toBeGreaterThanOrEqual(COLUMN_Y.pedestalTop - 1e-6); // the seat stays at 0
-        expect(y).toBeLessThan(COLUMN_Y.shaftTop + 1e-6);
-      }
+      // AMENDED (the bake): the alpha carries the FIELD now — the old alpha === 1 row is
+      // vacuous. The artifact's rows instead: the max baked response > 0 on the shaft,
+      // the pedestal body and the lip (tracked here; asserted below).
+      if (y > capBottom && y < lipTop) maxPedestal = Math.max(maxPedestal, a);
+      if (y >= lipBottom && y <= lipTop) maxLip = Math.max(maxLip, a);
     }
     for (const k of [
       'plinth',
@@ -470,15 +581,37 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     ]) {
       expect(seen[k] ?? 0).toBeGreaterThan(0); // every class is exercised
     }
+    // The artifact's rows: the cap-head band (lip top < y ≤ the crown edge) is the seat.
+    // Its real occupants are the roll lathe (its vertices ride the profile radii exactly)
+    // and the cap head — all excluded, so alpha is exactly 0 there; the oak's leaves
+    // legitimately overlap the band's y range (their bake is asserted by the classifier),
+    // so the row scopes to the lathe's own radius signature.
+    const crownY = COLUMN_CROWN_RAY.crownY;
+    const rollRadii = new Set(COLUMN_ROLL_PROFILE.map(([radius]) => radius));
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const radial = Math.hypot(x, z);
+      if (y > lipTop && y <= crownY && [...rollRadii].some((r) => Math.abs(radial - r) < 1e-4)) {
+        expect(alpha.getW(i)).toBe(0);
+      }
+      if (y > COLUMN_Y.shaftTop + 1e-6) {
+        expect(alpha.getW(i)).toBe(0); // the bronze above the shaft
+      }
+    }
+    expect(maxShaft).toBeGreaterThan(0); // the shaft carries the baked throw
+    expect(maxPedestal).toBeGreaterThan(0); // the pedestal body carries it
+    expect(maxLip).toBeGreaterThan(0); // the lip catches
     // The cap head owns no unique-position vertices (its flat rings are shared with the
     // lip's rim and the roll's bed — both lawfully 0), so its exclusion rides the law's
-    // assignment and the global response-set check rather than a counted class.
-    // AMENDED (the recalibration, the artifact's E): the ordering invariant — the near
-    // stone must carry the throw, so the inversion cannot return. The model is the
-    // artifact's own: the pedestal's effective incidence is its south-plane distance from
-    // the source, square-on (atten ≈ 0.87 at 4.7 m); the shaft foot's is its slant
-    // distance × the grazing cosine (≈ 0.60 × 0.58). The pedestal's received light may not
-    // fall below 90 % of the shaft foot's.
+    // assignment and the per-vertex checks above rather than a counted class.
+    // AMENDED (the recalibration, kept): the ordering invariant — the near stone must
+    // carry the throw, so the inversion cannot return. The model is the artifact's own:
+    // the pedestal's effective incidence is its south-plane distance from the source,
+    // square-on (atten ≈ 0.87 at 4.7 m); the shaft foot's is its slant distance × the
+    // grazing cosine (≈ 0.60 × 0.58). The pedestal's received light may not fall below
+    // 90 % of the shaft foot's.
     const atten = (d: number): number => 1 / (1 + (d / COLUMN_THROW.halfGainM) ** 2);
     const pedestalSouthPlane = COLUMN_THROW.source[2] - COLUMN_PEDESTAL.widthM / 2;
     const shaftFootSlant = Math.hypot(
@@ -533,67 +666,89 @@ describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', (
     expect(columnContactScreenAt(COLUMN_Y.pedestalTop)).toBe(1); // the shaft's regime untouched
   });
 
-  it('the shader hook: varyings + the per-fragment field, alpha restored unconditionally, loud on a renamed token', () => {
-    const vertex = [
-      'void main() {',
-      '\t#include <common>',
-      '\t#include <beginnormal_vertex>',
-      '\t#include <begin_vertex>',
-      '}',
-    ].join('\n');
+  it('the shader hook: no custom varyings, the baked field rides vColor.a, alpha restored unconditionally, loud on a renamed token', () => {
+    const vertex = 'void main() {\n\t#include <common>\n}';
     const fragment = [
       'void main() {',
-      '\t#include <common>',
       '\tvec3 totalEmissiveRadiance = emissive;',
       '\t#include <color_fragment>',
       '}',
     ].join('\n');
     const shader = { vertexShader: vertex, fragmentShader: fragment };
     patchColumnNightShader(shader);
-    // The varyings carry the merged local position and normal — declared on BOTH sides:
-    expect(shader.vertexShader).toContain('varying vec3 vColumnPos;');
-    expect(shader.vertexShader).toContain('varying vec3 vColumnNormal;');
-    expect(shader.vertexShader).toContain('vColumnNormal = objectNormal;');
-    expect(shader.vertexShader).toContain('vColumnPos = transformed;');
-    expect(shader.fragmentShader).toContain('varying vec3 vColumnPos;');
-    expect(shader.fragmentShader).toContain('varying vec3 vColumnNormal;');
-    expect(shader.fragmentShader).toContain('vColumnPos');
-    expect(shader.fragmentShader).toContain('vColumnNormal');
-    // The field's terms (receiver RGB once, incident cosine, the feather, the shadow, the ease):
-    expect(shader.fragmentShader).toContain('vColor.rgb');
-    expect(shader.fragmentShader).toContain('vColor.a');
-    expect(shader.fragmentShader).toContain('colAtten');
-    expect(shader.fragmentShader).toContain('colCos');
-    expect(shader.fragmentShader).toContain('colFeather');
-    expect(shader.fragmentShader).toContain('colShadow');
-    expect(shader.fragmentShader).toContain('colEnv');
-    // AMENDED (the catch-under-the-lip head): the two regimes split at the crown edge —
-    // the cool contact shade below it, the crown shadow above it.
-    expect(shader.fragmentShader).toContain('colContact');
-    expect(shader.fragmentShader).toContain('if (vColumnPos.y <');
-    // AMENDED (the recalibration, the artifact's E): the regime bound is pinned EQUAL to
-    // the law constant's own two-decimal spelling — the injected literal cannot drift.
+    // The vertex shader passes through untouched — no vertex patch any more:
+    expect(shader.vertexShader).toBe(vertex);
+    // The fragment drives the baked field and restores the alpha, nothing else:
     expect(shader.fragmentShader).toContain(
-      `if (vColumnPos.y < ${COLUMN_CROWN_RAY.crownY.toFixed(2)})`,
-    ); // the crown edge (the split point)
-    expect(shader.fragmentShader).toContain('0.6'); // the contact shade's span (1.2 → 0.6)
-    // The law's numbers ride the shader text (world owns them):
-    expect(shader.fragmentShader).toContain('12.0'); // the half gain
-    expect(shader.fragmentShader).toContain('4.0'); // the cosine-fourth feather
-    expect(shader.fragmentShader).toContain('1.6'); // the clearance feather
-    expect(shader.fragmentShader).toContain('(21.0 - vColumnPos.y) / 8.0'); // the 13→21 ease
-    expect(shader.fragmentShader).toContain('vec2(0.0, -1.0)'); // the −Z aim
-    // The alpha restore is unconditional (the fade law):
-    expect(shader.fragmentShader).toContain('diffuseColor.a = opacity;');
-    // The retired multiplicative-only patch is gone:
-    expect(shader.fragmentShader).not.toContain('totalEmissiveRadiance *= vColor.a;');
-    // Loud failure on every renamed token (the repo's silent-noop law):
-    expect(() =>
-      patchColumnNightShader({ vertexShader: 'no tokens', fragmentShader: fragment }),
-    ).toThrow(/no .* token/);
+      '#include <color_fragment>\n\ttotalEmissiveRadiance = emissive * vColor.a * vColor.rgb;\n\tdiffuseColor.a = opacity;',
+    );
+    // No custom varyings anywhere (the R7 iOS failure class is gone):
+    expect(shader.vertexShader.includes('vColumnPos')).toBe(false);
+    expect(shader.vertexShader.includes('vColumnNormal')).toBe(false);
+    expect(shader.fragmentShader.includes('vColumnPos')).toBe(false);
+    expect(shader.fragmentShader.includes('vColumnNormal')).toBe(false);
+    // Loud failure on a renamed token (the repo's silent-noop law):
     expect(() =>
       patchColumnNightShader({ vertexShader: vertex, fragmentShader: 'no tokens' }),
-    ).toThrow(/no .* token/);
+    ).toThrow(/found no <fragment color> token/);
+  });
+
+  it('the bake gate: WebKit/iOS bakes, Chromium/Firefox keeps the field, ?throw overrides both ways', () => {
+    // The CONTINGENCY ONLY (the artifact's pins) — the matrix:
+    const iPhoneSafari =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+    const iPhoneYandex =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) YaBrowser/23.9.0 Mobile/15E148 Safari/604.1';
+    const iPhoneCriOS =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.0.0 Mobile/15E148 Safari/604.1';
+    const macSafari =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+    const macChrome =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    const windowsYandex =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 YaBrowser/23.9.2.938 Safari/604.1';
+    const androidChrome =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+    const firefox =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:120.0) Gecko/20100101 Firefox/120.0';
+    const gate = (ua: string, platform = 'MacIntel', touch = 0, search = ''): boolean =>
+      columnThrowBakes(ua, platform, touch, search);
+    expect(gate(iPhoneSafari)).toBe(true); // iPhone Safari
+    expect(gate(iPhoneYandex)).toBe(true); // iPhone Yandex
+    expect(gate(iPhoneCriOS)).toBe(true); // iPhone CriOS
+    expect(gate(macSafari, 'MacIntel', 5)).toBe(true); // iPadOS desktop mode ('MacIntel', touch 5)
+    expect(gate(macSafari)).toBe(true); // Mac Safari
+    expect(gate(macChrome)).toBe(false); // Mac Chrome
+    expect(gate(windowsYandex, 'Win32')).toBe(false); // Windows Yandex
+    expect(gate(androidChrome, 'Linux armv8l')).toBe(false); // Android Chrome
+    expect(gate(firefox)).toBe(false); // desktop Firefox
+    // The overrides both ways:
+    expect(gate(macChrome, 'MacIntel', 0, '?throw=bake')).toBe(true);
+    expect(gate(iPhoneSafari, 'iPhone', 5, '?throw=field')).toBe(false);
+  });
+
+  it('columnThrowFieldAt: the law per vertex', () => {
+    // An excluded part bakes to 0 regardless of position:
+    expect(columnThrowFieldAt(0, 5, 2.8, 0, 0, 1, 0)).toBe(0);
+    // The contact screen: the seat's contact stays dark.
+    expect(columnThrowFieldAt(0, 0, 1, 0, 0, 1, 1)).toBe(0);
+    // The envelope: the return is out above 21 m.
+    expect(columnThrowFieldAt(0, 21, 1, 0, 0, 1, 1)).toBe(0);
+    // The inline atten · cos at the pedestal's south-face point (0, 5, 0.6):
+    expect(columnThrowFieldAt(0, 5, 0.6, 0, 0, 1, 1)).toBeCloseTo(0.5507, 4);
+    // The back face catches nothing:
+    expect(columnThrowFieldAt(0, 5, 0.6, 0, 0, -1, 1)).toBe(0);
+    // The feather: south of the source there is no throw.
+    expect(columnThrowFieldAt(0, 2, 8, 0, 0, -1, 1)).toBe(0);
+    // Degenerate inputs — where GLSL normalize would produce NaN — bake 0:
+    expect(columnThrowFieldAt(0, 0.2, 7.5, 0, 0, 1, 1)).toBe(0); // at the source
+    expect(columnThrowFieldAt(0, 5, 2.8, 0, 0, 0, 1)).toBe(0); // a zero normal
+    // The seat's dark side: at the crown edge the shadow regime clamps to 0.
+    expect(columnThrowFieldAt(0, COLUMN_CROWN_RAY.crownY, 1.5, 0, 0, 1, 1)).toBe(0);
+    // The contact regime just below the crown edge still catches.
+    expect(columnThrowFieldAt(0, COLUMN_CROWN_RAY.crownY - 0.01, 2.5, 0, 0, 1, 1)).toBeGreaterThan(
+      0,
+    );
   });
 
   it('gates on ONE shared night drive, idempotent, exactly 0 at wNight 0, the incident tint on the material', () => {

@@ -30,6 +30,7 @@ import {
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
+  columnThrowFieldAt,
   GRANITE_RAPAKIVI_LINEAR,
   type Rgb,
   shaftProfile,
@@ -200,7 +201,45 @@ function festoonLeaf(
   return leaf;
 }
 
-function merge(parts: readonly Part[]): THREE.BufferGeometry {
+/**
+ * The CONTINGENCY's bake gate (the R7 mobile fork): which column throw path a device
+ * rides — the per-vertex bake (the iOS-safe idiom) or the 9c63548 per-fragment field.
+ * ?throw=bake / ?throw=field override both ways. Pure.
+ */
+export function columnThrowBakes(
+  ua: string,
+  platform: string,
+  maxTouchPoints: number,
+  search: string,
+): boolean {
+  const forced = new URLSearchParams(search).get('throw');
+  if (forced === 'bake') return true;
+  if (forced === 'field') return false;
+  return (
+    /iP(hone|ad|od)/.test(ua) ||
+    (platform === 'MacIntel' && maxTouchPoints > 1) ||
+    (/Safari\//.test(ua) && !/(Chrome|Chromium|Edg|OPR|Firefox)\//.test(ua))
+  );
+}
+
+function defaultColumnThrowBake(): boolean {
+  // DEVIATION RECORDED (the executor): the artifact passes location.search, but this app's
+  // URL grammar is hash-based (the sqdebug/lmprobe/sqground arms all read the hash query) —
+  // the capture step's ?throw=bake must be readable, so the search string is the hash
+  // query, falling back to location.search. columnThrowBakes itself stays verbatim.
+  if (typeof navigator === 'undefined' || typeof location === 'undefined') return true;
+  const search = location.hash.includes('?')
+    ? (location.hash.split('?')[1] ?? '')
+    : location.search;
+  return columnThrowBakes(
+    navigator.userAgent,
+    navigator.platform ?? '',
+    navigator.maxTouchPoints ?? 0,
+    search,
+  );
+}
+
+function merge(parts: readonly Part[], bake: boolean): THREE.BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const color: number[] = [];
@@ -209,9 +248,22 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
     const p = flat.getAttribute('position');
     const n = flat.getAttribute('normal');
     for (let i = 0; i < p.count; i++) {
-      position.push(p.getX(i), p.getY(i), p.getZ(i));
-      normal.push(n.getX(i), n.getY(i), n.getZ(i));
-      color.push(rgb[0], rgb[1], rgb[2], night ?? 0);
+      const px = p.getX(i);
+      const py = p.getY(i);
+      const pz = p.getZ(i);
+      const nx = n.getX(i);
+      const ny = n.getY(i);
+      const nz = n.getZ(i);
+      position.push(px, py, pz);
+      normal.push(nx, ny, nz);
+      // The baked throw rides the alpha — the one channel iOS WebKit was seen to carry
+      // intact; the field path keeps the raw response (the 9c63548 alpha law).
+      color.push(
+        rgb[0],
+        rgb[1],
+        rgb[2],
+        bake ? columnThrowFieldAt(px, py, pz, nx, ny, nz, night ?? 0) : (night ?? 0),
+      );
     }
     if (flat !== source) flat.dispose();
     source.dispose();
@@ -224,7 +276,7 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
   return merged;
 }
 
-export function buildColumn(): ColumnBuild {
+export function buildColumn(bake: boolean = defaultColumnThrowBake()): ColumnBuild {
   const granite = GRANITE_RAPAKIVI_LINEAR;
   const bronze = BRONZE_PATINA_LINEAR;
   const rcv = COLUMN_RECEIVERS;
@@ -428,7 +480,7 @@ export function buildColumn(): ColumnBuild {
     bronze,
   ]);
 
-  const geometry = merge(parts);
+  const geometry = merge(parts, bake);
   const triangles = geometry.getAttribute('position').count / 3;
   if (triangles !== COLUMN_TRIANGLES) {
     throw new Error(`[column] built ${triangles} triangles; the law pins ${COLUMN_TRIANGLES}`);
@@ -440,8 +492,8 @@ export function buildColumn(): ColumnBuild {
     opacity: 0,
     // The common southern throw: the emissive carries the incident tint at intensity 0 —
     // the night gate (setColumnNight) turns it on with the lattice weight; the shader hook
-    // evaluates the per-fragment field against the vertex colour, so day stays
-    // bit-identical (intensity 0) and the fade law survives.
+    // drives the per-vertex baked field (the vertex alpha) against the vertex colour, so day
+    // stays bit-identical (intensity 0) and the fade law survives.
     emissive: new THREE.Color(
       COLUMN_THROW.incidentTint[0],
       COLUMN_THROW.incidentTint[1],
@@ -450,13 +502,50 @@ export function buildColumn(): ColumnBuild {
     emissiveIntensity: 0,
   });
   material.name = 'ColumnGraniteBronze';
-  material.onBeforeCompile = (s) => patchColumnNightShader(s);
+  // The CONTINGENCY's pick (the two onBeforeCompile variants need distinct keys — the
+  // AMENDED wording: the repo's «customProgramCacheKey stays three's default» row is
+  // replaced by the bake gate's explicit keys; three's toString-based default would also
+  // distinguish them, but the artifact's strings are the law).
+  material.onBeforeCompile = bake
+    ? (s) => patchColumnNightShader(s)
+    : (s) => patchColumnNightShaderField(s);
+  material.customProgramCacheKey = () => (bake ? 'column-throw-bake' : 'column-throw-field');
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'AlexanderColumn';
   mesh.position.set(COLUMN_X, 0, COLUMN_Z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return Object.freeze({ mesh, material, triangles });
+}
+
+/**
+ * The column's night hook (the throat lit patch's idiom — one material-local hook). The common
+ * southern throw is BAKED per vertex in merge() from the law in src/world/column.ts
+ * (columnThrowFieldAt) and carried in the vertex-colour alpha (itemSize 4); the fragment only
+ * drives it: emissive × field × the receiver's RGB. No custom varyings or attributes — the
+ * per-fragment field collapsed on iOS WebKit (R7 mobile); the vertex-colour path did not. The
+ * fragment alpha is restored to the material opacity UNCONDITIONALLY so the massing fade stays
+ * bit-exact under USE_COLOR_ALPHA (three's color_fragment multiplies the full vec4). Inert at
+ * emissiveIntensity 0 (three folds the intensity into the emissive uniform) — the day read is
+ * bit-identical. Loud-fails on a renamed token (the repo's silent-noop law).
+ * customProgramCacheKey stays three's default.
+ */
+export function patchColumnNightShader(shader: {
+  vertexShader: string;
+  fragmentShader: string;
+}): void {
+  const token = '#include <color_fragment>';
+  if (!shader.fragmentShader.includes(token)) {
+    throw new Error('column: the night-shader patch found no <fragment color> token');
+  }
+  shader.fragmentShader = shader.fragmentShader.replace(
+    token,
+    [
+      token,
+      '\ttotalEmissiveRadiance = emissive * vColor.a * vColor.rgb;',
+      '\tdiffuseColor.a = opacity;',
+    ].join('\n'),
+  );
 }
 
 /**
@@ -471,8 +560,10 @@ export function buildColumn(): ColumnBuild {
  * The law values are baked from src/world/column.ts (world owns the numbers); loud-fails
  * if three renames a token (the repo's silent-noop law). customProgramCacheKey stays
  * three's default.
+ * (The CONTINGENCY's field variant: restored VERBATIM from 9c63548 and renamed — the
+ * desktop path; the bake gate picks between this and the trivial hook.)
  */
-export function patchColumnNightShader(shader: {
+export function patchColumnNightShaderField(shader: {
   vertexShader: string;
   fragmentShader: string;
 }): void {

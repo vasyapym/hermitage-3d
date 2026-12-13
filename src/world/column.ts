@@ -312,6 +312,44 @@ export function columnCrownRayY(z: number): number {
   return COLUMN_CROWN_RAY.sourceY + COLUMN_CROWN_RAY.slopeM * (COLUMN_CROWN_RAY.sourceZ - z);
 }
 
+/** A vertex ON the seat (the shaft's base ring) resolves to the shadow side: baked per vertex, its value spreads over a whole ring interval, so the per-fragment law's measure-zero tie must not light it. */
+const CROWN_SEAT_TOLERANCE_M = 1e-3;
+
+/**
+ * The common southern throw at one surface point (merged LOCAL position + normal) × the part's
+ * receiver response. Baked per vertex by the column merge and carried in the vertex-colour alpha:
+ * iOS WebKit lost the per-fragment field (R7 mobile); the vertex-colour path survived. Pure; 0 for
+ * an excluded part and for degenerate inputs (where GLSL normalize would have produced NaN).
+ */
+export function columnThrowFieldAt(
+  px: number,
+  py: number,
+  pz: number,
+  nx: number,
+  ny: number,
+  nz: number,
+  response: number,
+): number {
+  if (!(response > 0)) return 0;
+  const t = COLUMN_THROW;
+  const unit = (v: number): number => Math.min(1, Math.max(0, v));
+  const dx = t.source[0] - px;
+  const dy = t.source[1] - py;
+  const dz = t.source[2] - pz;
+  const dist = Math.hypot(dx, dy, dz);
+  const nLen = Math.hypot(nx, ny, nz);
+  const fLen = Math.hypot(px - t.source[0], pz - t.source[2]);
+  if (dist === 0 || nLen === 0 || fLen === 0) return 0;
+  const g = dist / t.halfGainM;
+  const atten = 1 / (1 + g * g);
+  const cos = unit((nx * dx + ny * dy + nz * dz) / (nLen * dist));
+  const feather = unit((t.source[2] - pz) / fLen) ** t.featherPower;
+  const below = py < COLUMN_CROWN_RAY.crownY - CROWN_SEAT_TOLERANCE_M;
+  const contact = below ? columnContactScreenAt(py) : 1;
+  const shadow = below ? 1 : unit((py - columnCrownRayY(pz)) / t.clearanceFeatherM);
+  return atten * cos * feather * shadow * contact * columnThrowEnvelopeAt(py) * response;
+}
+
 /** The throw's vertical envelope: smootherstep from 1 at/below envelopeStartM to 0 at/above
  * envelopeEndM — the return eases out from 13 to 21 m instead of the retired hard end. */
 export function columnThrowEnvelopeAt(y: number): number {

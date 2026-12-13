@@ -602,6 +602,92 @@ body {
      (~168 px at 14 px in both languages) + the 24 px insets. */
   #corner-stack {
     max-width: calc(100vw - 48px - 10.5rem);
+    /* R7-mobile: the stack steps over the lifted slider band together with the link row,
+       so the stack stays on the link's own line. */
+    bottom: 64px;
+  }
+  /* R7-mobile: the slider becomes a 44 px touch band lifted 12 px off the page edge (the
+     browser bar or the home indicator sits there); the link row and the stack step over it
+     together, so the stack stays on the link's own line. touch-action keeps a drag from
+     panning the page, collapsing the bar and re-firing resize. */
+  #scrub {
+    bottom: 12px;
+    height: 44px;
+    touch-action: none;
+  }
+  /* R7-mobile (the executor's values): the track is a visible 3 px line centred in the
+     44 px band (about 34 px above the page edge), the thumb a 20 px bar — legibility over
+     the lit stone; the desktop rules stay as they are. */
+  #scrub::-webkit-slider-runnable-track {
+    height: 3px;
+  }
+  #scrub::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -8.5px;
+  }
+  #scrub::-moz-range-track {
+    height: 3px;
+  }
+  #scrub::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  #chrome-row {
+    bottom: 64px;
+  }
+  /* R7-mobile: legibility over the lit stone and the pale day sky; the open season face
+     keeps its own look. */
+  #title,
+  #controls {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  }
+  #season-list {
+    text-shadow: none;
+  }
+  /* R7-mobile: 44 px hit areas without moving a pixel of layout; no double-tap zoom on
+     the fixed HUD. (#season-list is a SIBLING of #season in #timeline — not a child — so
+     the relative anchor on #season is safe; no ::before existed in this file before.) */
+  #season,
+  #lang-toggle {
+    position: relative;
+    touch-action: manipulation;
+  }
+  #season::before,
+  #lang-toggle::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    right: -8px;
+    bottom: -12px;
+    left: -8px;
+  }
+  /* R7-mobile: the same 44 px hit-area pattern under the two remaining fixed buttons' own
+     selectors (the notes link and the rooms opener). */
+  #notes-link,
+  #index-open {
+    position: relative;
+    touch-action: manipulation;
+  }
+  #notes-link::before,
+  #index-open::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    right: -8px;
+    bottom: -12px;
+    left: -8px;
+  }
+  /* R7-mobile: the ↓ arrow's mobile face — a 48 px hit target, a 24 px glyph on a dark
+     disc, plainly visible over the lit scene (the host's placement math already measures
+     the raised stack, so the pair clears the band; no 100vh exists in this file). */
+  #touch-rail button {
+    min-inline-size: 48px;
+    min-block-size: 48px;
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 50%;
   }
 }
 .caption-title,
