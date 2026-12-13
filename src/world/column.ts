@@ -210,8 +210,13 @@ export const COLUMN_FENCE = { sideM: 16.5, heightM: 1.5 } as const;
  * The crown's rising shadow: in the YZ section the steepest ray from the source over the
  * actual south crown profile is continued to the fragment's Z, and the field feathers in
  * across ~1.6 m of clearance above that ray — the seat stays dark. The return runs farther
- * up than the retired gain curve, easing out from 13 to 21 m. Lower receivers (ground,
- * plinth, bearing, bronze) stay off this head: their part response is 0.
+ * up than the retired gain curve, easing out from 13 to 21 m. Head 2 (catch-under-the-lip)
+ * brings the same throw down onto the lower work: the receivers carry per-part responses
+ * (COLUMN_RECEIVERS — the near plinth restrained, the upper work stronger), the crown
+ * shadow is guarded to the shaft's regime (fragments above the crown edge — the YZ ray
+ * model only means anything behind the occluder), and the lower receivers gain the cool
+ * contact shade (a soft screen over the ground contact — the adopted decisions' «cool
+ * contact shade», the anti-band at the foot).
  */
 export const COLUMN_THROW = {
   /** The imagined optical centre, column-local (m): just inside the south fence. */
@@ -227,8 +232,40 @@ export const COLUMN_THROW = {
   /** The return's vertical ease-out: 1 at/below startM, 0 at/above endM (smootherstep). */
   envelopeStartM: 13,
   envelopeEndM: 21,
+  /** The cool contact shade's span (m): the lower receivers' soft screen over the ground
+   * contact — the foot stays dark, the face opens across its middle. */
+  contactScreenM: 1.2,
   /** The one common strength for the square (the decisions' unit start). */
   strength: 1,
+} as const;
+
+/**
+ * The receivers' part responses (the catch-under-the-lip head): the alpha each part carries
+ * into the shared field. The near plinth work is RESTRAINED (0.10 — the nearer surfaces
+ * catch less, the anti-foot-band restraint), the upper work (the relief, the projecting
+ * course, the hanging oak) starts at 0.22, the shaft keeps its unit 1. The EXCLUSIONS are
+ * the dark seat and the hidden work: the recessed return course, the cap head (its soffit
+ * ring and top deck — «no lit top deck») and the roll («no lit roll») stay 0 — the dark
+ * seat separates the lit lower band from the lit shaft; the bronze above the shaft stays 0.
+ * The responses ride the merge's part slot; no second shader.
+ */
+export const COLUMN_RECEIVERS = {
+  /** The three plinth steps: the near work, restrained. */
+  plinthStep: 0.1,
+  /** The pedestal body's wide faces: the near work, restrained (the face models across its
+   * middle; the relief's foot is screened by the contact shade's own dark absolute). */
+  pedestalBody: 0.1,
+  /** The relief panels: the upper work — and the bronze keeps its weight (darker and
+   * greener than granite through the receiver's own RGB, never overridden). */
+  relief: 0.22,
+  /** The projecting course (the lip's fascia + its downward-facing soffit, which catches
+   * hardest: the down-facing band's normal-to-source cosine is the strongest in the field —
+   * the direction cue that survives with the shaft covered). */
+  lip: 0.22,
+  /** The hanging oak (bands, leaves, corner shoulders): the upper work. */
+  festoon: 0.22,
+  /** The shaft: the unit receiver (the shaft law untouched). */
+  shaft: 1,
 } as const;
 
 /**
@@ -273,6 +310,15 @@ export function columnCrownRayY(z: number): number {
 export function columnThrowEnvelopeAt(y: number): number {
   const { envelopeStartM, envelopeEndM } = COLUMN_THROW;
   const t = Math.min(1, Math.max(0, (envelopeEndM - y) / (envelopeEndM - envelopeStartM)));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/** The cool contact shade (the lower receivers' regime): smootherstep from 0 at the ground
+ * contact to 1 at contactScreenM up — the foot stays dark, the face opens across its
+ * middle. The GLSL patch applies it only below the crown edge (the shaft's regime keeps
+ * its own dark contact through the crown shadow, bit-identical); the GLSL mirrors this. */
+export function columnContactScreenAt(y: number): number {
+  const t = Math.min(1, Math.max(0, y / COLUMN_THROW.contactScreenM));
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 

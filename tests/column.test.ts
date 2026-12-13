@@ -39,6 +39,7 @@ import {
   COLUMN_PEDESTAL,
   COLUMN_PLINTH,
   COLUMN_RAIL_CLEARANCE_M,
+  COLUMN_RECEIVERS,
   COLUMN_RELIEF,
   COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
@@ -50,6 +51,7 @@ import {
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
+  columnContactScreenAt,
   columnCrownRayY,
   columnThrowEnvelopeAt,
   FACADE_OUTER_FACE_Z,
@@ -310,35 +312,160 @@ describe('2 · one draw, one material, the exact count', () => {
   });
 });
 
-describe('2b · the common southern throw (the shaft-rake head)', () => {
+describe('2b · the common southern throw (shaft-rake + catch-under-the-lip)', () => {
   const build = buildColumn();
 
-  it('carries the constant part response in the vertex alpha: the shaft alone is lit, no curve remains', () => {
+  it('assigns the receivers: the near plinth restrained, the upper work stronger, the seat and the hidden returns excluded', () => {
     const alpha = build.mesh.geometry.getAttribute('color');
     const pos = build.mesh.geometry.getAttribute('position');
-    let lit = 0;
-    let interior = 0;
+    const rcv = COLUMN_RECEIVERS;
+    // The law's response set (float32-tolerant): the exclusions, the restrained near work,
+    // the stronger upper work and the shaft's unit.
+    const inSet = (a: number): boolean =>
+      [0, rcv.plinthStep, rcv.relief, rcv.shaft].some((law) => Math.abs(a - law) < 1e-6);
+    const pw = COLUMN_PEDESTAL.widthM;
+    const capBottom = COLUMN_Y.plinthTop + COLUMN_PEDESTAL.heightM / 2 + COLUMN_RELIEF.heightM / 2;
+    const lipBottom = capBottom + COLUMN_BEARING.returnH;
+    const lipTop = lipBottom + COLUMN_BEARING.lipH;
+    const lipFace = pw / 2 + COLUMN_BEARING.lipProjectionM;
+    const returnPlan = pw / 2 - COLUMN_BEARING.returnInsetM;
+    // The oak's plan signature: the bands' front (3.05) and the leaves (to 3.09) run out
+    // past everything below the roll; the bands' back row rides 2.98 between the lip's
+    // face (2.95) and nothing else in its y range; the shoulders' inner faces ride
+    // pw/2 − shoulderM/2 + the arris offset (2.535).
+    const isFestoon = (plan: number, fy: number): boolean =>
+      plan > 3.03 ||
+      (plan >= 2.97 && fy > 7.6 + 1e-6 && fy < lipTop - 1e-6) ||
+      (Math.abs(plan - (pw / 2 - COLUMN_FESTOON.shoulderM / 2)) < 1e-3 &&
+        (Math.abs(fy - COLUMN_FESTOON.shoulderBottomY) < 1e-6 ||
+          Math.abs(fy - COLUMN_FESTOON.shoulderTopY) < 1e-6));
+    const seen: Record<string, number> = {};
+    const bump = (k: string): void => {
+      seen[k] = (seen[k] ?? 0) + 1;
+    };
     for (let i = 0; i < pos.count; i++) {
       const a = alpha.getW(i);
+      const x = pos.getX(i);
       const y = pos.getY(i);
-      // A constant response, not a curve: alpha is exactly 0 or exactly 1.
-      expect(a === 0 || a === 1).toBe(true);
-      // The shaft's interior (strictly above the seat, strictly below the capital) is lit —
-      // the boundary rings at y 8.15 / 33.75 are position-shared with the unlit roll rim
-      // and capital, so both responses lawfully occur there. The 1e-6 guard absorbs the
-      // Float32 storage of the law values.
-      if (y > COLUMN_Y.pedestalTop + 1e-6 && y < COLUMN_Y.shaftTop - 1e-6) {
-        expect(a).toBe(1); // the field's receiver
-        interior++;
+      const z = pos.getZ(i);
+      const plan = Math.max(Math.abs(x), Math.abs(z)); // the plan half-width proxy
+      expect(inSet(a)).toBe(true); // a law response, not a curve
+      if (y < COLUMN_Y.plinthTop - 1e-6) {
+        expect(a).toBeCloseTo(rcv.plinthStep, 6); // the near work, restrained
+        bump('plinth');
+      } else if (y < capBottom - 1e-6) {
+        if (Math.abs(plan - (pw / 2 + COLUMN_RELIEF.standoffM)) < 2e-3) {
+          expect(a).toBeCloseTo(rcv.relief, 6); // the panel: the upper work, bronze keeps its weight
+          bump('relief');
+        } else {
+          // The plinth's top-face rim rides the y 3.9 ring (plan up to 2.9) with the same
+          // restrained response — the bound admits it beside the pedestal's own faces.
+          expect(plan).toBeLessThanOrEqual(pw / 2 + COLUMN_PLINTH.stepInsetM + 1e-3);
+          expect(a).toBeCloseTo(rcv.pedestalBody, 6); // the wide near face, restrained
+          bump('pedestal');
+        }
+      } else if (y < lipBottom - 1e-6) {
+        if (isFestoon(plan, y)) {
+          expect(a).toBeCloseTo(rcv.festoon, 6); // the oak crosses the return's y band
+          bump('festoon');
+        } else if (Math.abs(y - capBottom) < 1e-3 && plan <= pw / 2 + 1e-3) {
+          // The 7.575 ring is position-shared: the pedestal's top rim (0.1) and the
+          // return's bottom rim (0) lawfully coincide there.
+          expect(a === 0 || Math.abs(a - rcv.pedestalBody) < 1e-6).toBe(true);
+          bump('pedestal');
+        } else if (Math.abs(plan - (pw / 2 + COLUMN_RELIEF.standoffM)) < 2e-3) {
+          // The relief's top rim rides the same ring (Float32, again).
+          expect(a).toBeCloseTo(rcv.relief, 6);
+          bump('relief');
+        } else {
+          expect(plan).toBeLessThanOrEqual(returnPlan + 1e-3);
+          expect(a).toBe(0); // the recessed return course: rejected, hidden round the back
+          bump('return');
+        }
+      } else if (y < lipTop - 1e-6) {
+        if (isFestoon(plan, y)) {
+          expect(a).toBeCloseTo(rcv.festoon, 6);
+          bump('festoon');
+        } else if (Math.abs(y - lipBottom) < 1e-6 && plan <= returnPlan + 1e-3) {
+          // The shared ring: the return's top rim (0) meets the soffit's inner edge (0.22)
+          // — both responses lawfully occur at the coincident position, and each is counted.
+          expect(a === 0 || Math.abs(a - rcv.lip) < 1e-6).toBe(true);
+          if (a === 0) {
+            bump('return'); // the return course's own rim: the rejection is observable here
+          } else {
+            bump('soffit'); // the lip's down-facing soffit — the catch
+          }
+        } else {
+          expect(plan).toBeCloseTo(lipFace, 6);
+          expect(a).toBeCloseTo(rcv.lip, 6); // the projecting course's fascia + soffit rims
+          bump('lip');
+        }
+      } else if (y < COLUMN_Y.pedestalTop - 1e-6) {
+        // The boundary rings (7.575 / 7.75 / 7.97) are position-shared between the excluded
+        // seat work and the lit course/oak — only the lawfully-coincident pairs are asserted.
+        if (isFestoon(plan, y)) {
+          expect(a).toBeCloseTo(rcv.festoon, 6); // the leaves rise past the seat's y band
+          bump('festoon');
+        } else if (Math.abs(y - lipTop) < 1e-6 && plan > 2.56 && plan < 2.94) {
+          expect(a).toBe(0); // the cap head's soffit ring + the sealing top deck: the seat
+          bump('seat-ring');
+        } else if (Math.abs(y - lipTop) < 1e-6 && Math.abs(plan - lipFace) < 1e-3) {
+          // The fascia's top rim rides the 7.97 ring against the cap head's outer edge —
+          // both responses lawfully occur at the coincident position.
+          expect(a === 0 || Math.abs(a - rcv.lip) < 1e-6).toBe(true);
+          if (Math.abs(a - rcv.lip) < 1e-6) bump('lip');
+        } else if (y > lipTop + 1e-6) {
+          // The roll's own y band: the taper region (plan ≤ 2.6) is uniquely the roll —
+          // pinned dark; the outer body (plan to 3.0) shares its plan range with the
+          // yawed leaves, so both the roll's 0 and the oak's 0.22 lawfully occur there.
+          if (plan <= 2.6) {
+            expect(a).toBe(0); // the roll: no lit roll — the dark seat holds
+            bump('roll');
+          }
+        }
+      } else if (y < COLUMN_Y.shaftTop - 1e-6) {
+        // Above the seat: the shaft's interior is the unit receiver; the roll's body and the
+        // capital stay 0 (the boundary rings are position-shared, both lawfully).
+        if (y > COLUMN_Y.pedestalTop + 1e-6) {
+          expect(a).toBe(1); // the field's receiver
+          bump('shaft');
+        } else if (y > lipTop + 1e-6 && plan <= 2.6) {
+          // The roll's taper region, uniquely the roll at the shaft's y band. The 8.15 ring
+          // is position-shared with the shaft's base ring (0 and 1 lawfully coincide), so
+          // only the strictly-interior rows pin the roll dark.
+          if (y < COLUMN_Y.pedestalTop - 1e-6) {
+            expect(a).toBe(0); // the roll: no lit roll — the dark seat holds
+            bump('roll');
+          }
+        }
+      } else if (y <= COLUMN_Y.shaftTop + 1e-6) {
+        // The 33.75 ring is position-shared: the shaft's top rim (1) and the echinus's
+        // bottom rim (0) lawfully coincide there.
+        expect(a === 0 || a === 1).toBe(true);
+      } else {
+        expect(a).toBe(0); // the bronze above the shaft stays excluded
       }
       if (a === 1) {
         expect(y).toBeGreaterThanOrEqual(COLUMN_Y.pedestalTop - 1e-6); // the seat stays at 0
         expect(y).toBeLessThan(COLUMN_Y.shaftTop + 1e-6);
-        lit++;
       }
     }
-    expect(interior).toBeGreaterThan(0); // the shaft's receiver exists
-    expect(lit).toBeGreaterThanOrEqual(interior); // plus the shaft's own boundary rings
+    for (const k of [
+      'plinth',
+      'pedestal',
+      'relief',
+      'return',
+      'lip',
+      'soffit',
+      'festoon',
+      'roll',
+      'shaft',
+    ]) {
+      expect(seen[k] ?? 0).toBeGreaterThan(0); // every class is exercised
+    }
+    // The cap head owns no unique-position vertices (its flat rings are shared with the
+    // lip's rim and the roll's bed — both lawfully 0), so its exclusion rides the law's
+    // assignment and the global response-set check rather than a counted class.
   });
 
   it("the crown ray: the steepest ray grazes the roll's outer top edge and keeps the seat dark", () => {
@@ -372,6 +499,14 @@ describe('2b · the common southern throw (the shaft-rake head)', () => {
     expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeEndM)).toBe(0);
     expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeEndM + 1)).toBe(0);
     expect(columnThrowEnvelopeAt(17)).toBeCloseTo(0.5, 9); // the ease's midpoint
+    // AMENDED (the catch-under-the-lip head): the lower receivers' regime — the cool contact
+    // shade opens over the ground contact while the crown shadow stays the shaft's alone.
+    expect(COLUMN_THROW.contactScreenM).toBe(1.2);
+    expect(columnContactScreenAt(0)).toBe(0); // the cool contact shade: the foot stays dark
+    expect(columnContactScreenAt(COLUMN_THROW.contactScreenM)).toBe(1);
+    expect(columnContactScreenAt(COLUMN_THROW.contactScreenM + 1)).toBe(1);
+    expect(columnContactScreenAt(COLUMN_THROW.contactScreenM / 2)).toBeCloseTo(0.5, 9);
+    expect(columnContactScreenAt(COLUMN_Y.pedestalTop)).toBe(1); // the shaft's regime untouched
   });
 
   it('the shader hook: varyings + the per-fragment field, alpha restored unconditionally, loud on a renamed token', () => {
@@ -408,6 +543,12 @@ describe('2b · the common southern throw (the shaft-rake head)', () => {
     expect(shader.fragmentShader).toContain('colFeather');
     expect(shader.fragmentShader).toContain('colShadow');
     expect(shader.fragmentShader).toContain('colEnv');
+    // AMENDED (the catch-under-the-lip head): the two regimes split at the crown edge —
+    // the cool contact shade below it, the crown shadow above it.
+    expect(shader.fragmentShader).toContain('colContact');
+    expect(shader.fragmentShader).toContain('if (vColumnPos.y <');
+    expect(shader.fragmentShader).toContain('8.06'); // the crown edge (the split point)
+    expect(shader.fragmentShader).toContain('1.2'); // the contact shade's span
     // The law's numbers ride the shader text (world owns them):
     expect(shader.fragmentShader).toContain('12.0'); // the half gain
     expect(shader.fragmentShader).toContain('4.0'); // the cosine-fourth feather

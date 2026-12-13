@@ -21,6 +21,7 @@ import {
   COLUMN_FIGURE_HEIGHT_M,
   COLUMN_PEDESTAL,
   COLUMN_PLINTH,
+  COLUMN_RECEIVERS,
   COLUMN_RELIEF,
   COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
@@ -226,13 +227,18 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
 export function buildColumn(): ColumnBuild {
   const granite = GRANITE_RAPAKIVI_LINEAR;
   const bronze = BRONZE_PATINA_LINEAR;
+  const rcv = COLUMN_RECEIVERS;
   const y = COLUMN_Y;
   const parts: Part[] = [];
 
   const stepH = COLUMN_PLINTH.heightM / COLUMN_PLINTH.steps;
   for (let k = 0; k < COLUMN_PLINTH.steps; k++) {
     const w = COLUMN_PLINTH.footprintM - 2 * COLUMN_PLINTH.stepInsetM * k;
-    parts.push([new THREE.BoxGeometry(w, stepH, w).translate(0, stepH * (k + 0.5), 0), granite]);
+    parts.push([
+      new THREE.BoxGeometry(w, stepH, w).translate(0, stepH * (k + 0.5), 0),
+      granite,
+      rcv.plinthStep, // the near work, restrained
+    ]);
   }
 
   const pw = COLUMN_PEDESTAL.widthM;
@@ -249,13 +255,14 @@ export function buildColumn(): ColumnBuild {
       0,
     ),
     granite,
+    rcv.pedestalBody, // the wide near face, restrained — it models across its middle
   ]);
   for (let side = 0; side < 4; side++) {
     const panel = new THREE.PlaneGeometry(COLUMN_RELIEF.widthM, COLUMN_RELIEF.heightM)
       .translate(0, 0, pw / 2 + COLUMN_RELIEF.standoffM)
       .rotateY((side * Math.PI) / 2)
       .translate(0, pedestalMidY, 0);
-    parts.push([panel, bronze]);
+    parts.push([panel, bronze, rcv.relief]); // the upper work; the bronze keeps its weight
   }
 
   const b = COLUMN_BEARING;
@@ -266,6 +273,7 @@ export function buildColumn(): ColumnBuild {
   parts.push([
     new THREE.BoxGeometry(returnW, b.returnH, returnW).translate(0, capBottomY + b.returnH / 2, 0),
     granite,
+    // no response — the recessed return course is rejected (hidden round the back)
   ]);
   // The lip: a plain tall fascia over a deep dark soffit (the section runs inner-bottom →
   // outer-top, so each band's outward normal points away from the stone; the soffit's inner
@@ -281,6 +289,7 @@ export function buildColumn(): ColumnBuild {
       [lipHalf, lipTopY],
     ]),
     granite,
+    rcv.lip, // the projecting course: the fascia and its down-facing soffit, which catches
   ]);
   // The cap head: the down-facing soffit ring under the roll (outer edge closing on the
   // fascia's head, inner edge on the roll's bed) plus the sealing top face, tucked under the
@@ -291,12 +300,14 @@ export function buildColumn(): ColumnBuild {
       [lipHalf, lipTopY],
     ]),
     granite,
+    // no response — the cap head is the seat: no lit top deck, no lit soffit ring here
   ]);
   parts.push([
     new THREE.PlaneGeometry(b.rollBedRadiusM * 2, b.rollBedRadiusM * 2)
       .rotateX(-Math.PI / 2)
       .translate(0, lipTopY, 0),
     granite,
+    // no response — the sealing top deck stays dark (the seat separates the two lit bands)
   ]);
   parts.push([
     new THREE.LatheGeometry(
@@ -304,6 +315,8 @@ export function buildColumn(): ColumnBuild {
       COLUMN_SHAFT.segments,
     ).translate(0, lipTopY, 0),
     granite,
+    // no response — the roll is the seat: the dark contact the walk reads between the lip's
+    // catch and the shaft's return
   ]);
 
   // The oak festoon: per face in the local south frame (outward +Z, in-plane X), rotated per
@@ -314,9 +327,9 @@ export function buildColumn(): ColumnBuild {
   const lipFace = pw / 2 + b.lipProjectionM;
   for (let side = 0; side < 4; side++) {
     const quarter = (side * Math.PI) / 2;
-    parts.push([festoonBands(fest, lipFace).rotateY(quarter), bronze]);
+    parts.push([festoonBands(fest, lipFace).rotateY(quarter), bronze, rcv.festoon]);
     for (let i = 0; i < fest.leaves; i++) {
-      parts.push([festoonLeaf(fest, lipFace, i).rotateY(quarter), bronze]);
+      parts.push([festoonLeaf(fest, lipFace, i).rotateY(quarter), bronze, rcv.festoon]);
     }
     parts.push([
       new THREE.BoxGeometry(
@@ -327,6 +340,7 @@ export function buildColumn(): ColumnBuild {
         .translate(-pw / 2, (fest.shoulderBottomY + fest.shoulderTopY) / 2, pw / 2)
         .rotateY(quarter),
       bronze,
+      rcv.festoon,
     ]);
   }
 
@@ -334,7 +348,7 @@ export function buildColumn(): ColumnBuild {
   parts.push([
     new THREE.LatheGeometry(profile, COLUMN_SHAFT.segments).translate(0, y.pedestalTop, 0),
     granite,
-    1, // the field's receiver: the shaft alone carries the constant part response
+    rcv.shaft, // the field's receiver: the shaft keeps its unit response (the law untouched)
   ]);
 
   const c = COLUMN_CAPITAL;
@@ -507,7 +521,9 @@ export function patchColumnNightShader(shader: {
       '#include <color_fragment>',
       `\t// the common southern throw (src/world/column.ts COLUMN_THROW / COLUMN_CROWN_RAY):`,
       `\t// the receiver's actual RGB once, the incident cosine, the 12 m half-gain inverse`,
-      `\t// square, the −Z cosine-fourth feather, the crown's rising shadow, the 13→21 ease.`,
+      `\t// square, the −Z cosine-fourth feather, the crown's rising shadow (the shaft's`,
+      `\t// regime, above the crown edge only), the cool contact shade (the lower receivers'),`,
+      `\t// the 13→21 ease.`,
       `\t{`,
       `\t\tvec3 colToSource = vec3(${n(t.source[0])}, ${n(t.source[1])}, ${n(t.source[2])}) - vColumnPos;`,
       `\t\tfloat colDist = length(colToSource);`,
@@ -515,11 +531,21 @@ export function patchColumnNightShader(shader: {
       `\t\tfloat colCos = clamp(dot(normalize(vColumnNormal), colToSource / colDist), 0.0, 1.0);`,
       `\t\tvec2 colHoriz = normalize(vColumnPos.xz - vec2(${n(t.source[0])}, ${n(t.source[2])}));`,
       `\t\tfloat colFeather = pow(clamp(dot(colHoriz, vec2(0.0, -1.0)), 0.0, 1.0), ${n(t.featherPower)});`,
-      `\t\tfloat colRayY = ${n(r.sourceY)} + ${n(r.slopeM)} * (${n(r.sourceZ)} - vColumnPos.z);`,
-      `\t\tfloat colShadow = clamp((vColumnPos.y - colRayY) / ${n(t.clearanceFeatherM)}, 0.0, 1.0);`,
+      `\t\t// The two regimes split at the crown edge: below it the lower receivers catch`,
+      `\t\t// (no crown shadow — nothing occludes them; the contact shade screens the foot),`,
+      `\t\t// above it the shaft keeps its own law (the crown shadow, no contact term).`,
+      `\t\tfloat colShadow = 1.0;`,
+      `\t\tfloat colContact = 1.0;`,
+      `\t\tif (vColumnPos.y < ${n(r.crownY)}) {`,
+      `\t\t\tfloat colT2 = clamp(vColumnPos.y / ${n(t.contactScreenM)}, 0.0, 1.0);`,
+      `\t\t\tcolContact = colT2 * colT2 * colT2 * (colT2 * (colT2 * 6.0 - 15.0) + 10.0);`,
+      `\t\t} else {`,
+      `\t\t\tfloat colRayY = ${n(r.sourceY)} + ${n(r.slopeM)} * (${n(r.sourceZ)} - vColumnPos.z);`,
+      `\t\t\tcolShadow = clamp((vColumnPos.y - colRayY) / ${n(t.clearanceFeatherM)}, 0.0, 1.0);`,
+      `\t\t}`,
       `\t\tfloat colT = clamp((${n(t.envelopeEndM)} - vColumnPos.y) / ${n(t.envelopeEndM - t.envelopeStartM)}, 0.0, 1.0);`,
       `\t\tfloat colEnv = colT * colT * colT * (colT * (colT * 6.0 - 15.0) + 10.0);`,
-      `\t\ttotalEmissiveRadiance = emissive * (colAtten * colCos * colFeather * colShadow * colEnv * vColor.a) * vColor.rgb;`,
+      `\t\ttotalEmissiveRadiance = emissive * (colAtten * colCos * colFeather * colShadow * colContact * colEnv * vColor.a) * vColor.rgb;`,
       `\t}`,
       `\tdiffuseColor.a = opacity;`,
     ].join('\n'),
