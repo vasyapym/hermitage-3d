@@ -621,17 +621,9 @@ body {
   #scrub::-webkit-slider-runnable-track {
     height: 3px;
   }
-  #scrub::-webkit-slider-thumb {
-    width: 12px;
-    height: 12px;
-    margin-top: -4.5px;
-  }
+  /* R7-owner (the revert word): the thumb back to the base hairline — the desktop rule governs. */
   #scrub::-moz-range-track {
     height: 3px;
-  }
-  #scrub::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
   }
   #chrome-row {
     bottom: 64px;
