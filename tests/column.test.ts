@@ -12,7 +12,12 @@ import {
   SQUARE_S1_GAZE,
   SQUARE_SH_GAZE,
 } from '../src/camera/square-rail';
-import { buildColumn, setColumnNight, setColumnOpacity } from '../src/procedural/column';
+import {
+  buildColumn,
+  patchColumnNightShader,
+  setColumnNight,
+  setColumnOpacity,
+} from '../src/procedural/column';
 import { GROUND_SNOW_FRAGMENT_BODY } from '../src/procedural/ground-snow';
 import { sampleSky } from '../src/sky/appearance';
 import {
@@ -25,6 +30,7 @@ import {
   COLUMN_BEARING,
   COLUMN_CAPITAL,
   COLUMN_CROSS_HEIGHT_M,
+  COLUMN_CROWN_RAY,
   COLUMN_ERA,
   COLUMN_FESTOON,
   COLUMN_FIGURE,
@@ -36,15 +42,16 @@ import {
   COLUMN_RELIEF,
   COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
+  COLUMN_SHAFT_PEAK_ROW_M,
   COLUMN_SOURCE,
+  COLUMN_THROW,
   COLUMN_TOTAL_HEIGHT_M,
   COLUMN_TRIANGLE_CEILING,
-  COLUMN_UPLIGHT,
-  COLUMN_UPLIGHT_FOOT_STATIONS_M,
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
-  columnNightGainAt,
+  columnCrownRayY,
+  columnThrowEnvelopeAt,
   FACADE_OUTER_FACE_Z,
   SUN_SHADOW_FIT,
   shaftProfile,
@@ -96,9 +103,11 @@ describe('1 · the sourced chain', () => {
 
   it('resolves the shaft radii monotone non-increasing, end-exact, inside the pedestal', () => {
     const profile = shaftProfile();
-    // AMENDED (the granite uplight, head 3): the profile carries the uplight's peak station
-    // (the ONE added foot row, spliced after the base ring) beside the owned rings.
-    expect(profile).toHaveLength(COLUMN_SHAFT.rings + 1 + COLUMN_UPLIGHT_FOOT_STATIONS_M.length);
+    // RETAINED (the shaft-rake head): the profile carries the preserved 9.20 m row (the ONE
+    // added foot row, spliced after the base ring) beside the owned rings — the retired
+    // gain curve's topology stays.
+    expect(profile).toHaveLength(COLUMN_SHAFT.rings + 2);
+    expect(profile[1]?.[1]).toBe(COLUMN_SHAFT_PEAK_ROW_M - COLUMN_Y.pedestalTop);
     expect(profile[0]?.[0]).toBe(1.83);
     expect(profile.at(-1)?.[0]).toBe(1.575);
     for (let k = 1; k < profile.length; k++) {
@@ -268,7 +277,7 @@ describe('1b · the festoon hang, recorrected (the oak correction: the drop at m
 describe('2 · one draw, one material, the exact count', () => {
   const build = buildColumn();
 
-  it('builds 1,410 triangles under the 1,500 ceiling (the uplight peak row adds 48)', () => {
+  it('builds 1,410 triangles under the 1,500 ceiling (the preserved 9.20 m row adds 48)', () => {
     expect(build.triangles).toBe(1410);
     expect(build.triangles).toBeLessThanOrEqual(COLUMN_TRIANGLE_CEILING);
     expect(build.mesh.geometry.getAttribute('position').count).toBe(1410 * 3);
@@ -281,16 +290,17 @@ describe('2 · one draw, one material, the exact count', () => {
     expect(build.material).toBeInstanceOf(THREE.MeshLambertMaterial);
     expect(build.material.vertexColors).toBe(true);
     expect(build.material.transparent).toBe(true);
-    // AMENDED (the granite uplight, head 3): the colour attribute is itemSize 4 — the night
-    // gain rides the vertex alpha, the throat idiom's own carrier. The one-mesh / one-Lambert /
-    // vertexColors / 0-groups pins above stay.
+    // RETAINED (the shaft-rake head): the colour attribute is itemSize 4 — the vertex alpha
+    // now carries the constant part response, the throat idiom's own carrier. The one-mesh /
+    // one-Lambert / vertexColors / 0-groups pins above stay.
     expect(build.mesh.geometry.getAttribute('color').itemSize).toBe(4);
-    // AMENDED (the granite uplight, head 3): the onBeforeCompile pin is replaced — the
-    // material now carries ONE material-local shader hook (patchColumnNightShader, the
-    // throat's established per-vertex night idiom), not a general facility; the amendment is
-    // the recorded one. The customProgramCacheKey pin STAYS: no override — three's default
-    // cache key already includes onBeforeCompile.toString(), so the patched program caches
-    // correctly beside every unpatched Lambert.
+    // RETAINED (the shaft-rake head's extension of the recorded amendment): the material
+    // carries ONE material-local shader hook (patchColumnNightShader, the throat's
+    // established per-vertex night idiom) — now with the merged position/normal varyings
+    // and the per-fragment southern field — never a general facility. The
+    // customProgramCacheKey pin STAYS: no override — three's default cache key already
+    // includes onBeforeCompile.toString(), so the patched program caches correctly beside
+    // every unpatched Lambert.
     expect(build.material.onBeforeCompile).not.toBe(THREE.Material.prototype.onBeforeCompile);
     expect(build.material.customProgramCacheKey).toBe(
       THREE.Material.prototype.customProgramCacheKey,
@@ -300,68 +310,140 @@ describe('2 · one draw, one material, the exact count', () => {
   });
 });
 
-describe('2b · the granite uplight (the foot-of-column round, head 3)', () => {
+describe('2b · the common southern throw (the shaft-rake head)', () => {
   const build = buildColumn();
 
-  it('carries the gain in the vertex alpha: only the shaft foot is lit, the seat stays dark', () => {
+  it('carries the constant part response in the vertex alpha: the shaft alone is lit, no curve remains', () => {
     const alpha = build.mesh.geometry.getAttribute('color');
     const pos = build.mesh.geometry.getAttribute('position');
-    const u = COLUMN_UPLIGHT;
-    let peak = 0;
+    let lit = 0;
+    let interior = 0;
     for (let i = 0; i < pos.count; i++) {
       const a = alpha.getW(i);
       const y = pos.getY(i);
-      expect(a).toBeCloseTo(columnNightGainAt(y), 6); // the alpha IS the law (Float32 exact)
-      if (a > 0) {
-        expect(y).toBeGreaterThan(u.baseY); // the dark contact at the granite seat
-        expect(y).toBeLessThan(u.endY); // the wash is out above the end station
+      // A constant response, not a curve: alpha is exactly 0 or exactly 1.
+      expect(a === 0 || a === 1).toBe(true);
+      // The shaft's interior (strictly above the seat, strictly below the capital) is lit —
+      // the boundary rings at y 8.15 / 33.75 are position-shared with the unlit roll rim
+      // and capital, so both responses lawfully occur there. The 1e-6 guard absorbs the
+      // Float32 storage of the law values.
+      if (y > COLUMN_Y.pedestalTop + 1e-6 && y < COLUMN_Y.shaftTop - 1e-6) {
+        expect(a).toBe(1); // the field's receiver
+        interior++;
       }
-      peak = Math.max(peak, a);
+      if (a === 1) {
+        expect(y).toBeGreaterThanOrEqual(COLUMN_Y.pedestalTop - 1e-6); // the seat stays at 0
+        expect(y).toBeLessThan(COLUMN_Y.shaftTop + 1e-6);
+        lit++;
+      }
     }
-    expect(peak).toBeCloseTo(u.peak, 6); // the broadest return is reached
+    expect(interior).toBeGreaterThan(0); // the shaft's receiver exists
+    expect(lit).toBeGreaterThanOrEqual(interior); // plus the shaft's own boundary rings
   });
 
-  it('gates on ONE strength for the square, idempotent, exactly 0 at wNight 0', () => {
+  it("the crown ray: the steepest ray grazes the roll's outer top edge and keeps the seat dark", () => {
+    const r = COLUMN_CROWN_RAY;
+    // The edge: the roll's farthest-south, highest point (the profile's crown).
+    expect(r.crownZ).toBe(COLUMN_BEARING.rollCrownRadiusM);
+    expect(r.crownY).toBeCloseTo(8.06, 9); // the lip top 7.97 + the crown's rise 0.09
+    // The steepest ray's slope runs source → edge:
+    expect(r.slopeM).toBeCloseTo((r.crownY - r.sourceY) / (r.sourceZ - r.crownZ), 9);
+    // At the shaft's south plane the ray sits ~10.10 m — the seat (8.15) stays below it:
+    const rayAtShaft = columnCrownRayY(COLUMN_SHAFT.baseRadiusM);
+    expect(rayAtShaft).toBeCloseTo(
+      r.sourceY + r.slopeM * (r.sourceZ - COLUMN_SHAFT.baseRadiusM),
+      9,
+    );
+    expect(rayAtShaft).toBeGreaterThan(COLUMN_Y.pedestalTop); // the dark contact holds
+    expect(rayAtShaft).toBeLessThan(COLUMN_THROW.envelopeStartM); // the shadow owns the low shaft
+    // The steepest property: every crown profile point lies on or below the ray.
+    const lipTop =
+      COLUMN_Y.plinthTop +
+      COLUMN_PEDESTAL.heightM / 2 +
+      COLUMN_RELIEF.heightM / 2 +
+      COLUMN_BEARING.returnH +
+      COLUMN_BEARING.lipH;
+    for (const [radius, h] of COLUMN_ROLL_PROFILE) {
+      expect(columnCrownRayY(radius)).toBeGreaterThanOrEqual(lipTop + h - 1e-9);
+    }
+    // The vertical ease-out: the return runs from 13 to 21 m (smootherstep).
+    expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeStartM)).toBe(1);
+    expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeStartM - 1)).toBe(1);
+    expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeEndM)).toBe(0);
+    expect(columnThrowEnvelopeAt(COLUMN_THROW.envelopeEndM + 1)).toBe(0);
+    expect(columnThrowEnvelopeAt(17)).toBeCloseTo(0.5, 9); // the ease's midpoint
+  });
+
+  it('the shader hook: varyings + the per-fragment field, alpha restored unconditionally, loud on a renamed token', () => {
+    const vertex = [
+      'void main() {',
+      '\t#include <common>',
+      '\t#include <beginnormal_vertex>',
+      '\t#include <begin_vertex>',
+      '}',
+    ].join('\n');
+    const fragment = [
+      'void main() {',
+      '\t#include <common>',
+      '\tvec3 totalEmissiveRadiance = emissive;',
+      '\t#include <color_fragment>',
+      '}',
+    ].join('\n');
+    const shader = { vertexShader: vertex, fragmentShader: fragment };
+    patchColumnNightShader(shader);
+    // The varyings carry the merged local position and normal — declared on BOTH sides:
+    expect(shader.vertexShader).toContain('varying vec3 vColumnPos;');
+    expect(shader.vertexShader).toContain('varying vec3 vColumnNormal;');
+    expect(shader.vertexShader).toContain('vColumnNormal = objectNormal;');
+    expect(shader.vertexShader).toContain('vColumnPos = transformed;');
+    expect(shader.fragmentShader).toContain('varying vec3 vColumnPos;');
+    expect(shader.fragmentShader).toContain('varying vec3 vColumnNormal;');
+    expect(shader.fragmentShader).toContain('vColumnPos');
+    expect(shader.fragmentShader).toContain('vColumnNormal');
+    // The field's terms (receiver RGB once, incident cosine, the feather, the shadow, the ease):
+    expect(shader.fragmentShader).toContain('vColor.rgb');
+    expect(shader.fragmentShader).toContain('vColor.a');
+    expect(shader.fragmentShader).toContain('colAtten');
+    expect(shader.fragmentShader).toContain('colCos');
+    expect(shader.fragmentShader).toContain('colFeather');
+    expect(shader.fragmentShader).toContain('colShadow');
+    expect(shader.fragmentShader).toContain('colEnv');
+    // The law's numbers ride the shader text (world owns them):
+    expect(shader.fragmentShader).toContain('12.0'); // the half gain
+    expect(shader.fragmentShader).toContain('4.0'); // the cosine-fourth feather
+    expect(shader.fragmentShader).toContain('1.6'); // the clearance feather
+    expect(shader.fragmentShader).toContain('(21.0 - vColumnPos.y) / 8.0'); // the 13→21 ease
+    expect(shader.fragmentShader).toContain('vec2(0.0, -1.0)'); // the −Z aim
+    // The alpha restore is unconditional (the fade law):
+    expect(shader.fragmentShader).toContain('diffuseColor.a = opacity;');
+    // The retired multiplicative-only patch is gone:
+    expect(shader.fragmentShader).not.toContain('totalEmissiveRadiance *= vColor.a;');
+    // Loud failure on every renamed token (the repo's silent-noop law):
+    expect(() =>
+      patchColumnNightShader({ vertexShader: 'no tokens', fragmentShader: fragment }),
+    ).toThrow(/no .* token/);
+    expect(() =>
+      patchColumnNightShader({ vertexShader: vertex, fragmentShader: 'no tokens' }),
+    ).toThrow(/no .* token/);
+  });
+
+  it('gates on ONE shared night drive, idempotent, exactly 0 at wNight 0, the incident tint on the material', () => {
     expect(build.material.emissiveIntensity).toBe(0); // the build's day state
     setColumnNight(build, 0);
     expect(build.material.emissiveIntensity).toBe(0); // the day read is bit-exact
     setColumnNight(build, 1);
-    expect(build.material.emissiveIntensity).toBe(COLUMN_UPLIGHT.strength);
+    expect(build.material.emissiveIntensity).toBe(COLUMN_THROW.strength);
     setColumnNight(build, 1);
-    expect(build.material.emissiveIntensity).toBe(COLUMN_UPLIGHT.strength); // no accumulation
-  });
-
-  it('the gain law: the dark contact, the peak a little above, the softening, the end', () => {
-    const u = COLUMN_UPLIGHT;
-    expect(columnNightGainAt(u.baseY)).toBe(0);
-    expect(columnNightGainAt(u.peakY)).toBe(u.peak);
-    expect(columnNightGainAt(u.shoulderY)).toBe(u.shoulder);
-    expect(columnNightGainAt(u.endY)).toBe(0);
-    expect(columnNightGainAt(u.baseY - 1)).toBe(0);
-    expect(columnNightGainAt(u.endY + 1)).toBe(0);
-    // The wash's shape: the gain rises to the peak, then falls monotonically to the end.
-    let prev = 0;
-    let falling = false;
-    for (let y = u.baseY + 0.05; y < u.endY; y += 0.05) {
-      const g = columnNightGainAt(y);
-      expect(g).toBeLessThanOrEqual(u.peak + 1e-9);
-      if (falling) expect(g).toBeLessThanOrEqual(prev + 1e-9);
-      else if (g < prev - 1e-9) falling = true;
-      prev = g;
-    }
-    expect(falling).toBe(true); // the soft falloff exists above the peak
-    expect(prev).toBeLessThan(0.05); // the wash is out at the end station
-    // AMENDED (the uplight recut, head 4): the five-station table at UNIT night drive — the
-    // strength-weighted gains before tint (strength × the law) at the seat, the rise's
-    // midpoint (8.675), the peak, the shoulder and the end station.
-    const stations = [u.baseY, 8.675, u.peakY, u.shoulderY, u.endY];
-    const weighted = [0, 0.15, 0.3, 0.12, 0];
-    for (let i = 0; i < stations.length; i++) {
-      expect(
-        COLUMN_UPLIGHT.strength * columnNightGainAt(stations[i] ?? 0),
-        `y ${stations[i]}`,
-      ).toBeCloseTo(weighted[i] ?? Number.NaN, 9);
-    }
+    expect(build.material.emissiveIntensity).toBe(COLUMN_THROW.strength); // no accumulation
+    expect([
+      build.material.emissive.r,
+      build.material.emissive.g,
+      build.material.emissive.b,
+    ]).toEqual([
+      COLUMN_THROW.incidentTint[0],
+      COLUMN_THROW.incidentTint[1],
+      COLUMN_THROW.incidentTint[2],
+    ]);
   });
 });
 

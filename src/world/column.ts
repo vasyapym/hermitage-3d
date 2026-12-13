@@ -198,49 +198,88 @@ export const COLUMN_RAIL_CLEARANCE_M = 12;
 export const COLUMN_FENCE = { sideM: 16.5, heightM: 1.5 } as const;
 
 /**
- * The granite uplight (the foot-of-column round, head 3): the stylized read of Lensvet's
- * «the column is lit from below by 32 fixtures» (research-square-grounds.md) — no fixtures,
- * no beams, no new light: the night gain rides the vertex-colour ALPHA (the throat's
- * established per-vertex idiom) under ONE material-local shader hook, and ONE strength
- * serves the whole square. The curve is a local wash, not a foot-to-summit ramp: a dark
- * contact at the granite seat (the roll and the shaft's onset — the shaft's onset row
- * carries gain 0), the broadest return a
- * little above it (the peak station — the ONE added profile row, inside the shaft's
- * cylindrical lower third so its radius is exactly the base radius and the daylight read is
- * unchanged), then a progressive softening through stations the shaft already owns (the
- * falloff's slope drops at each), exactly 0 from the end station up. The bronze stays gain 0 —
- * the seat is granite and keeps its dark stone read; the bronze is the reliefs, the
- * capital, the drum and the festoon.
+ * The common southern throw (the shaft-rake head; the adopted decisions verbatim): the
+ * stylized read of Lensvet's «the column is lit from below by 32 fixtures» (research-square-
+ * grounds.md) compressed into ONE low southern throw, fixed to the monument, not the eye —
+ * no fixtures, no beams, no new light object. The existing column hook is the transport for
+ * reflected light: per fragment, the receiving part's actual RGB (the vertex colour) once,
+ * a nearly neutral warm incident tint [1, 0.90, 0.80], a positive normal-to-source cosine,
+ * a soft inverse-square attenuation with half gain at 12 m, and a broad horizontal
+ * cosine-fourth feather about the source's −Z aim. Unit common strength (the peak added red
+ * on the exposed shaft lands ≈ 0.05–0.07, not 0.30); one shared night drive applied once.
+ * The crown's rising shadow: in the YZ section the steepest ray from the source over the
+ * actual south crown profile is continued to the fragment's Z, and the field feathers in
+ * across ~1.6 m of clearance above that ray — the seat stays dark. The return runs farther
+ * up than the retired gain curve, easing out from 13 to 21 m. Lower receivers (ground,
+ * plinth, bearing, bronze) stay off this head: their part response is 0.
  */
-export const COLUMN_UPLIGHT = {
-  /** The one strength for the square: emissiveIntensity = wNight · strength. */
-  strength: 0.3,
-  /** The tint (linear): warm rose — the stone's own pink lifted, not whitened. */
-  tint: [1.0, 0.62, 0.5] as const,
-  baseY: COLUMN_Y.pedestalTop, // 8.15 — the dark contact at the seat
-  peakY: 9.2, // the broadest return: 1.05 m up the shaft
-  shoulderY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 8, // 11.35 — the first owned station
-  endY: COLUMN_Y.pedestalTop + COLUMN_SHAFT.heightM / 4, // 14.55 — the second; the wash is out
-  peak: 1, // the gain at the peak station (the vertex alpha itself)
-  shoulder: 0.4, // the gain carried into the first owned station
+export const COLUMN_THROW = {
+  /** The imagined optical centre, column-local (m): just inside the south fence. */
+  source: [0, 0.2, 7.5] as const,
+  /** The nearly neutral warm incident tint (linear). */
+  incidentTint: [1, 0.9, 0.8] as const,
+  /** Soft inverse-square attenuation: atten = 1 / (1 + (d / halfGainM)²) — half gain at 12 m. */
+  halfGainM: 12,
+  /** The broad horizontal cosine-fourth feather about the source's −Z aim. */
+  featherPower: 4,
+  /** The crown shadow feathers in across this much clearance above the ray (m). */
+  clearanceFeatherM: 1.6,
+  /** The return's vertical ease-out: 1 at/below startM, 0 at/above endM (smootherstep). */
+  envelopeStartM: 13,
+  envelopeEndM: 21,
+  /** The one common strength for the square (the decisions' unit start). */
+  strength: 1,
 } as const;
 
-/** The added profile rows the uplight's curve needs (absolute column-local y): the peak
- * station only — the two shoulders ride rows the shaft already owns (3.2 m ring pitch). */
-export const COLUMN_UPLIGHT_FOOT_STATIONS_M: ReadonlyArray<number> = [COLUMN_UPLIGHT.peakY];
+/**
+ * The crown shadow's ray, in the YZ section (y up, z south): the steepest ray from the
+ * throw's source over the actual south crown profile — it grazes the roll's outer top edge
+ * (the profile's farthest-south, highest point), and every other profile point sits on or
+ * below it (the builder's own comment: the crown overhangs the lip). Continued past the
+ * edge to a fragment's Z, the ray's height is the shadow boundary; fragments below it read
+ * the crown's rising shadow, feathering in over COLUMN_THROW.clearanceFeatherM.
+ */
+export const COLUMN_CROWN_RAY = {
+  sourceY: COLUMN_THROW.source[1],
+  sourceZ: COLUMN_THROW.source[2],
+  crownY:
+    plinthTop +
+    COLUMN_PEDESTAL.heightM / 2 +
+    COLUMN_RELIEF.heightM / 2 +
+    COLUMN_BEARING.returnH +
+    COLUMN_BEARING.lipH +
+    COLUMN_BEARING.rollCrownY,
+  crownZ: COLUMN_BEARING.rollCrownRadiusM,
+  /** y gained per metre of northward run from the source (the steepest ray's slope). */
+  slopeM:
+    (plinthTop +
+      COLUMN_PEDESTAL.heightM / 2 +
+      COLUMN_RELIEF.heightM / 2 +
+      COLUMN_BEARING.returnH +
+      COLUMN_BEARING.lipH +
+      COLUMN_BEARING.rollCrownY -
+      COLUMN_THROW.source[1]) /
+    (COLUMN_THROW.source[2] - COLUMN_BEARING.rollCrownRadiusM),
+} as const;
 
-/** The night gain at a column-local y (m above the square): piecewise linear — 0 at the
- * seat's contact, the peak a little above it, a progressive softening through the shaft's
- * owned stations, exactly 0 from the end station up. Never negative; never above the peak. */
-export function columnNightGainAt(y: number): number {
-  const u = COLUMN_UPLIGHT;
-  if (y <= u.baseY || y >= u.endY) return 0;
-  if (y <= u.peakY) return (u.peak * (y - u.baseY)) / (u.peakY - u.baseY);
-  if (y <= u.shoulderY) {
-    return u.peak + ((u.shoulder - u.peak) * (y - u.peakY)) / (u.shoulderY - u.peakY);
-  }
-  return (u.shoulder * (u.endY - y)) / (u.endY - u.shoulderY);
+/** The ray's height at a column-local z: fragments below it sit in the crown's rising
+ * shadow. The GLSL patch mirrors this arithmetic with the same baked constants. */
+export function columnCrownRayY(z: number): number {
+  return COLUMN_CROWN_RAY.sourceY + COLUMN_CROWN_RAY.slopeM * (COLUMN_CROWN_RAY.sourceZ - z);
 }
+
+/** The throw's vertical envelope: smootherstep from 1 at/below envelopeStartM to 0 at/above
+ * envelopeEndM — the return eases out from 13 to 21 m instead of the retired hard end. */
+export function columnThrowEnvelopeAt(y: number): number {
+  const { envelopeStartM, envelopeEndM } = COLUMN_THROW;
+  const t = Math.min(1, Math.max(0, (envelopeEndM - y) / (envelopeEndM - envelopeStartM)));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/** The preserved topology: the ONE added profile row the field's read rides — the row
+ * inside the shaft's cylindrical lower third (the retired gain curve's peak station,
+ * kept because the profile, the daylight silhouette and the triangle count pin it). */
+export const COLUMN_SHAFT_PEAK_ROW_M = 9.2;
 
 /** r(t), t = 0 at the shaft base → 1 at its top: monotone non-increasing, end-exact. */
 export function shaftRadiusAt(t: number): number {
@@ -250,7 +289,7 @@ export function shaftRadiusAt(t: number): number {
   return baseRadiusM * (1 - e) + topRadiusM * e;
 }
 
-/** The lathe silhouette: the rings + 1 owned points, plus the uplight's peak station spliced
+/** The lathe silhouette: the rings + 1 owned points, plus the preserved 9.20 m peak row spliced
  * after the base ring ([radius, height above the shaft base]). */
 export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
   const out: Array<readonly [number, number]> = [];
@@ -258,11 +297,12 @@ export function shaftProfile(): ReadonlyArray<readonly [number, number]> {
     const t = k / COLUMN_SHAFT.rings;
     out.push([shaftRadiusAt(t), t * COLUMN_SHAFT.heightM]);
   }
-  // The granite uplight's peak station (the ONLY added profile row): spliced after the base
-  // ring, inside the shaft's cylindrical lower third (t < entasisFromT), so its radius is
-  // exactly the base radius, the bands stay collinear and the daylight silhouette — positions
-  // and normals alike — is unchanged. The row exists to carry the alpha law's peak.
-  const peakH = COLUMN_UPLIGHT.peakY - COLUMN_Y.pedestalTop;
+  // The preserved peak row (the ONE added profile row): spliced after the base ring,
+  // inside the shaft's cylindrical lower third (t < entasisFromT), so its radius is
+  // exactly the base radius, the bands stay collinear and the daylight silhouette —
+  // positions and normals alike — is unchanged. The row is topology now: the retired
+  // gain curve's peak station, kept because the profile and the count pin it.
+  const peakH = COLUMN_SHAFT_PEAK_ROW_M - COLUMN_Y.pedestalTop;
   out.splice(1, 0, [shaftRadiusAt(peakH / COLUMN_SHAFT.heightM), peakH]);
   return out;
 }
@@ -279,7 +319,7 @@ export const COLUMN_PART_TRIANGLES = {
   festoonBands: 4 * 2 * COLUMN_FESTOON.stations * 2, // four faces × (underside + front) bands
   festoonLeaves: 4 * COLUMN_FESTOON.leaves * 2, // four faces × broad overlapping leaf planes
   festoonShoulders: 4 * 12, // one plain shared corner shoulder per arris
-  shaft: COLUMN_SHAFT.segments * (COLUMN_SHAFT.rings + COLUMN_UPLIGHT_FOOT_STATIONS_M.length) * 2,
+  shaft: COLUMN_SHAFT.segments * (COLUMN_SHAFT.rings + 1) * 2, // +1: the preserved peak row
   echinus: COLUMN_SHAFT.segments * 2,
   abacus: 12,
   drum: COLUMN_SHAFT.segments * 2,

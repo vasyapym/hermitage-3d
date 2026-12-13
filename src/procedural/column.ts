@@ -1,10 +1,11 @@
 /**
  * DEC-037 — the Alexander Column builder: ONE merged non-indexed mesh with vertex colours and ONE
- * MeshLambertMaterial. The law lives in src/world/column.ts. The granite uplight (the
- * foot-of-column round, head 3) joins the throat's established per-vertex night idiom: the
- * colour attribute is itemSize 4 and its ALPHA is the night gain (0 on every unlit part), read
- * by ONE material-local shader hook (patchColumnNightShader) — no program-key override (three's
- * default cache key already includes onBeforeCompile.toString()).
+ * MeshLambertMaterial. The law lives in src/world/column.ts. The common southern throw (the
+ * shaft-rake head) rides the throat's established per-vertex idiom, extended by the same
+ * material-local hook: the colour attribute is itemSize 4 and its ALPHA is the constant part
+ * response (1 on the shaft, 0 on every other part), read by ONE shader hook that also carries
+ * the merged local position and normal as varyings and evaluates the throw per fragment — no
+ * program-key override (three's default cache key already includes onBeforeCompile.toString()).
  */
 import * as THREE from 'three';
 import {
@@ -14,6 +15,7 @@ import {
   COLUMN_CAPITAL,
   COLUMN_CROSS,
   COLUMN_CROSS_HEIGHT_M,
+  COLUMN_CROWN_RAY,
   COLUMN_FESTOON,
   COLUMN_FIGURE,
   COLUMN_FIGURE_HEIGHT_M,
@@ -22,12 +24,11 @@ import {
   COLUMN_RELIEF,
   COLUMN_ROLL_PROFILE,
   COLUMN_SHAFT,
+  COLUMN_THROW,
   COLUMN_TRIANGLES,
-  COLUMN_UPLIGHT,
   COLUMN_X,
   COLUMN_Y,
   COLUMN_Z,
-  columnNightGainAt,
   GRANITE_RAPAKIVI_LINEAR,
   type Rgb,
   shaftProfile,
@@ -39,9 +40,10 @@ export type ColumnBuild = Readonly<{
   triangles: number;
 }>;
 
-/** The third slot, when present, is the part's night-gain law (vertex y → the alpha); every
- * part without one is unlit (alpha 0 — the granite seat keeps its dark contact). */
-type Part = readonly [THREE.BufferGeometry, Rgb, ((y: number) => number)?];
+/** The third slot, when present, is the part's constant night response (the vertex alpha):
+ * 1 on the lit part (the shaft — the field's receiver), absent/0 on every other part (the
+ * seat keeps its dark contact; the lower receivers stay off this head). */
+type Part = readonly [THREE.BufferGeometry, Rgb, number?];
 
 type Side = readonly [readonly [number, number], readonly [number, number]];
 
@@ -208,7 +210,7 @@ function merge(parts: readonly Part[]): THREE.BufferGeometry {
     for (let i = 0; i < p.count; i++) {
       position.push(p.getX(i), p.getY(i), p.getZ(i));
       normal.push(n.getX(i), n.getY(i), n.getZ(i));
-      color.push(rgb[0], rgb[1], rgb[2], night === undefined ? 0 : night(p.getY(i)));
+      color.push(rgb[0], rgb[1], rgb[2], night ?? 0);
     }
     if (flat !== source) flat.dispose();
     source.dispose();
@@ -332,7 +334,7 @@ export function buildColumn(): ColumnBuild {
   parts.push([
     new THREE.LatheGeometry(profile, COLUMN_SHAFT.segments).translate(0, y.pedestalTop, 0),
     granite,
-    columnNightGainAt, // the uplight's gain rides the shaft alone; every other part stays 0
+    1, // the field's receiver: the shaft alone carries the constant part response
   ]);
 
   const c = COLUMN_CAPITAL;
@@ -422,13 +424,14 @@ export function buildColumn(): ColumnBuild {
     vertexColors: true,
     transparent: true,
     opacity: 0,
-    // The granite uplight: the emissive carries the tint at intensity 0 — the night gate
-    // (setColumnNight) turns it on with the lattice weight; the shader patch multiplies it by
-    // the vertex alpha, so day stays bit-identical (intensity 0) and the fade law survives.
+    // The common southern throw: the emissive carries the incident tint at intensity 0 —
+    // the night gate (setColumnNight) turns it on with the lattice weight; the shader hook
+    // evaluates the per-fragment field against the vertex colour, so day stays
+    // bit-identical (intensity 0) and the fade law survives.
     emissive: new THREE.Color(
-      COLUMN_UPLIGHT.tint[0],
-      COLUMN_UPLIGHT.tint[1],
-      COLUMN_UPLIGHT.tint[2],
+      COLUMN_THROW.incidentTint[0],
+      COLUMN_THROW.incidentTint[1],
+      COLUMN_THROW.incidentTint[2],
     ),
     emissiveIntensity: 0,
   });
@@ -443,30 +446,92 @@ export function buildColumn(): ColumnBuild {
 }
 
 /**
- * The column's night-spill patch (the throat lit patch's own idiom — one material-local
- * hook, the 2026-11-28 doorway ruling's precedent): the vertex alpha (the uplight's gain,
- * itemSize 4) gates the material's emissive, and the fragment alpha is restored to the
- * material's own opacity so the massing fade law stays bit-exact under USE_COLOR_ALPHA
- * (three's color_fragment multiplies the FULL vec4). Inert at emissiveIntensity 0 — the
- * daylight read is bit-identical. Loud-fails if three renames a token (the repo's
- * silent-noop law).
+ * The column's night hook (the throat lit patch's own idiom — one material-local hook, the
+ * 2026-11-28 doorway ruling's precedent; the shaft-rake head's recorded extension): the
+ * hook now carries the merged local position and normal as varyings and evaluates the
+ * common southern throw PER FRAGMENT against the receiver's actual RGB, gated by the
+ * vertex alpha (the constant part response, itemSize 4). The fragment alpha is restored to
+ * the material's own opacity UNCONDITIONALLY so the massing fade law stays bit-exact under
+ * USE_COLOR_ALPHA (three's color_fragment multiplies the FULL vec4). Inert at
+ * emissiveIntensity 0 — the daylight read is bit-identical (the emissive uniform is zero).
+ * The law values are baked from src/world/column.ts (world owns the numbers); loud-fails
+ * if three renames a token (the repo's silent-noop law). customProgramCacheKey stays
+ * three's default.
  */
-export function patchColumnNightShader(shader: { fragmentShader: string }): void {
-  const patched = shader.fragmentShader.replace(
-    '#include <color_fragment>',
-    '#include <color_fragment>\n\ttotalEmissiveRadiance *= vColor.a;\n\tdiffuseColor.a = opacity;',
+export function patchColumnNightShader(shader: {
+  vertexShader: string;
+  fragmentShader: string;
+}): void {
+  /** A law number as a GLSL float literal (ints get a .0). */
+  const n = (v: number): string => (/[.eE]/.test(String(v)) ? String(v) : `${v}.0`);
+  /** Replace-once with a loud failure — the repo's silent-noop law. */
+  const once = (source: string, token: string, replacement: string, what: string): string => {
+    if (!source.includes(token)) {
+      throw new Error(`column: the night-shader patch found no <${what}> token`);
+    }
+    return source.replace(token, replacement);
+  };
+
+  shader.vertexShader = once(
+    shader.vertexShader,
+    '#include <common>',
+    'varying vec3 vColumnPos;\nvarying vec3 vColumnNormal;\n#include <common>',
+    'vertex common',
   );
-  if (patched === shader.fragmentShader) {
-    throw new Error('column: the night-shader patch found no <color_fragment> token');
-  }
-  shader.fragmentShader = patched;
+  shader.vertexShader = once(
+    shader.vertexShader,
+    '#include <beginnormal_vertex>',
+    '#include <beginnormal_vertex>\n\tvColumnNormal = objectNormal;',
+    'vertex beginnormal',
+  );
+  shader.vertexShader = once(
+    shader.vertexShader,
+    '#include <begin_vertex>',
+    '#include <begin_vertex>\n\tvColumnPos = transformed;', // the merged LOCAL position
+    'vertex begin',
+  );
+  // The fragment side declares the same varyings (the vertex declarations do not cross over):
+  shader.fragmentShader = once(
+    shader.fragmentShader,
+    '#include <common>',
+    'varying vec3 vColumnPos;\nvarying vec3 vColumnNormal;\n#include <common>',
+    'fragment common',
+  );
+
+  const t = COLUMN_THROW;
+  const r = COLUMN_CROWN_RAY;
+  shader.fragmentShader = once(
+    shader.fragmentShader,
+    '#include <color_fragment>',
+    [
+      '#include <color_fragment>',
+      `\t// the common southern throw (src/world/column.ts COLUMN_THROW / COLUMN_CROWN_RAY):`,
+      `\t// the receiver's actual RGB once, the incident cosine, the 12 m half-gain inverse`,
+      `\t// square, the −Z cosine-fourth feather, the crown's rising shadow, the 13→21 ease.`,
+      `\t{`,
+      `\t\tvec3 colToSource = vec3(${n(t.source[0])}, ${n(t.source[1])}, ${n(t.source[2])}) - vColumnPos;`,
+      `\t\tfloat colDist = length(colToSource);`,
+      `\t\tfloat colAtten = 1.0 / (1.0 + pow(colDist / ${n(t.halfGainM)}, 2.0));`,
+      `\t\tfloat colCos = clamp(dot(normalize(vColumnNormal), colToSource / colDist), 0.0, 1.0);`,
+      `\t\tvec2 colHoriz = normalize(vColumnPos.xz - vec2(${n(t.source[0])}, ${n(t.source[2])}));`,
+      `\t\tfloat colFeather = pow(clamp(dot(colHoriz, vec2(0.0, -1.0)), 0.0, 1.0), ${n(t.featherPower)});`,
+      `\t\tfloat colRayY = ${n(r.sourceY)} + ${n(r.slopeM)} * (${n(r.sourceZ)} - vColumnPos.z);`,
+      `\t\tfloat colShadow = clamp((vColumnPos.y - colRayY) / ${n(t.clearanceFeatherM)}, 0.0, 1.0);`,
+      `\t\tfloat colT = clamp((${n(t.envelopeEndM)} - vColumnPos.y) / ${n(t.envelopeEndM - t.envelopeStartM)}, 0.0, 1.0);`,
+      `\t\tfloat colEnv = colT * colT * colT * (colT * (colT * 6.0 - 15.0) + 10.0);`,
+      `\t\ttotalEmissiveRadiance = emissive * (colAtten * colCos * colFeather * colShadow * colEnv * vColor.a) * vColor.rgb;`,
+      `\t}`,
+      `\tdiffuseColor.a = opacity;`,
+    ].join('\n'),
+    'fragment color',
+  );
 }
 
-/** The night gate: ONE strength for the whole square — the per-sample write is the lattice
- * weight times the law's constant, exactly 0 at wNight 0 (the day read bit-exact) and
- * idempotent (no accumulation across instant changes). */
+/** The night gate: ONE shared drive for the whole square, applied once — the per-sample
+ * write is the lattice weight times the law's constant, exactly 0 at wNight 0 (the day
+ * read bit-exact) and idempotent (no accumulation across instant changes). */
 export function setColumnNight(build: ColumnBuild, wNight: number): void {
-  build.material.emissiveIntensity = wNight * COLUMN_UPLIGHT.strength;
+  build.material.emissiveIntensity = wNight * COLUMN_THROW.strength;
 }
 
 /** The massing fade's reach (opaque once settled, like the kit and the throat). */
