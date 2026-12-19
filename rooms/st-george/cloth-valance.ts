@@ -56,10 +56,11 @@ const MASS_SCALE = 2.19256;
 const RED_START_V = 0.17;
 const RED_DEPTH = 0.12;
 
-// Optical transitions by samples per reference pitch P (D7d1); mean lobes by vertical band
-// (D7d2; integrated area matches the full-cell gold mean, see the report).
+// Optical transitions by samples per reference pitch P (D7d1; crest and knot detail complete
+// by 18 samples); mean lobes by vertical band (D7d2; integrated gold thickness 0.047825 m per
+// pitch equals the full-cell fan/cord/knot area 0.02122 m2).
 const FULL_LEAF_R = [10.5, 14.0] as const;
-const DETAIL_R = [14.0, 22.0] as const;
+const DETAIL_R = [14.0, 18.0] as const;
 const DEVICES_R = [5.0, 10.0] as const;
 const MEAN_FAN = [0.05, 0.17, 0.25] as const; // a, b, c of B(a,b,c,v)
 const MEAN_FAN_GAIN = 0.28;
@@ -236,9 +237,11 @@ vec3 sgClothValance( vec3 albedo, vec2 uv, vec2 dx, vec2 dy ) {
     float covFanSimple = max( covMass, covFoot );
     covFan = mix( covFanSimple, covFanFull, fullLeaf );
   }
-  vec3 deviceCol = mix( red, red * ${glslFloat(CORD_SEAM_GAIN)}, covSeam );
-  deviceCol = mix( deviceCol, vec3( ${THREAD_BODY.map(glslFloat).join(', ')} ), max( covFan, max( covCord, covKnot ) ) );
-  deviceCol = mix( deviceCol, vec3( ${THREAD_CREST.map(glslFloat).join(', ')} ), covCrest );
+  float covBody = max( covFan, max( covCord, covKnot ) );
+  vec3 deviceCol = red * ( 1.0 - covSeam - covBody )
+    + red * ${glslFloat(CORD_SEAM_GAIN)} * covSeam
+    + vec3( ${THREAD_BODY.map(glslFloat).join(', ')} ) * ( covBody - covCrest )
+    + vec3( ${THREAD_CREST.map(glslFloat).join(', ')} ) * covCrest;
   return mix( meanCol, deviceCol, deviceW );
 }
 `;

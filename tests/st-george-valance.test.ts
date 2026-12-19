@@ -157,6 +157,8 @@ describe('embroidered valance — cloth program dispatch', () => {
       'vec2 sgValSideW(',
       'float sgValLeafSide(',
       'vec3 sgClothValance(',
+      'float covBody = max( covFan, max( covCord, covKnot ) );',
+      'vec3 deviceCol = red * ( 1.0 - covSeam - covBody )',
       'return mix( meanCol, deviceCol, deviceW );',
       'return sgClothFallFront( albedo, 0.70833 - uv.x, uv.y, px.x );',
       'return sgClothCarpetGalloon( albedo, uv, px.y );',
@@ -165,7 +167,8 @@ describe('embroidered valance — cloth program dispatch', () => {
     const call = `if ( role == ${CLOTH_ROLES.valanceFrontFace.toFixed(5)} )\n    return sgClothValance( albedo, uv, dx, dy );`;
     expect(fs).toContain(call);
     expect(fs.split(call)).toHaveLength(2);
-    // No dispatch for the concealed valance roles 9–15 or the seat roles 16–18.
+    // No dispatch for the concealed valance roles 9–15; seat roles 16–18 belong to the
+    // seat drawing, not to the valance.
     for (const hidden of [
       CLOTH_ROLES.valanceFrontUnderside,
       CLOTH_ROLES.valanceReturnSouthEnd,
@@ -174,11 +177,15 @@ describe('embroidered valance — cloth program dispatch', () => {
       CLOTH_ROLES.valanceReturnNorthEnd,
       CLOTH_ROLES.valanceReturnNorthUnderside,
       CLOTH_ROLES.valanceReturnNorthInner,
-      CLOTH_ROLES.seatCushionFront,
-      CLOTH_ROLES.seatCushionTop,
-      CLOTH_ROLES.seatBackFront,
     ]) {
       expect(fs).not.toContain(`role == ${hidden.toFixed(5)}`);
+    }
+    for (const seatCall of [
+      `if ( role == ${CLOTH_ROLES.seatCushionFront.toFixed(5)} )\n    return sgClothSeatFront( albedo, uv, dx, dy );`,
+      `if ( role == ${CLOTH_ROLES.seatCushionTop.toFixed(5)} )\n    return sgClothSeatTop( albedo, uv );`,
+      `if ( role == ${CLOTH_ROLES.seatBackFront.toFixed(5)} )\n    return sgClothSeatBack( albedo, uv, dx, dy );`,
+    ]) {
+      expect(fs).toContain(seatCall);
     }
   });
 });

@@ -10,6 +10,7 @@ import type * as THREE from 'three';
 import { CLOTH_MATERIAL_NAME, CLOTH_ROLES } from './cloth-address';
 import { CLOTH_FALLS_GLSL, FALL_LAYOUT } from './cloth-falls';
 import { clothPatch, glslFloat } from './cloth-glsl';
+import { CLOTH_SEAT_GLSL } from './cloth-seat';
 import { CLOTH_VALANCE_GLSL } from './cloth-valance';
 
 /** Composed onto the charted program cache key for the cloth program only. */
@@ -99,7 +100,7 @@ vec3 sgClothApplyCord( vec3 albedo, vec3 cord, vec3 bodyCol, vec3 crestCol, floa
 `;
 
 /** Complete cloth ornament fragment helpers + role entry. */
-const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}${CLOTH_FALLS_GLSL}${CLOTH_VALANCE_GLSL}
+const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}${CLOTH_FALLS_GLSL}${CLOTH_VALANCE_GLSL}${CLOTH_SEAT_GLSL}
 vec3 sgClothCarpetGalloon( vec3 albedo, vec2 uv, float px ) {
   float d = uv.y - ${glslFloat(CARPET_GALLOON.centre)};
   vec3 cord = sgClothCordMasks( d, ${glslFloat(CARPET_CORD_HALF_WIDTH)}, px );
@@ -117,6 +118,12 @@ vec3 sgClothOrnament( vec3 albedo, float role, vec2 uv, vec2 dx, vec2 dy ) {
     return sgClothFallTurn( albedo, uv.x );
   if ( role == ${glslFloat(CLOTH_ROLES.valanceFrontFace)} )
     return sgClothValance( albedo, uv, dx, dy );
+  if ( role == ${glslFloat(CLOTH_ROLES.seatCushionFront)} )
+    return sgClothSeatFront( albedo, uv, dx, dy );
+  if ( role == ${glslFloat(CLOTH_ROLES.seatCushionTop)} )
+    return sgClothSeatTop( albedo, uv );
+  if ( role == ${glslFloat(CLOTH_ROLES.seatBackFront)} )
+    return sgClothSeatBack( albedo, uv, dx, dy );
   return albedo;
 }
 `;
