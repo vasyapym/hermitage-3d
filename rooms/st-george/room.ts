@@ -14,6 +14,7 @@ import { attachChart } from './chart-geometry';
 import { bindClothAddress } from './cloth-address';
 import { installClothOrnament } from './cloth-material';
 import { contract } from './contract';
+import { installOpenings } from './openings';
 import { SG_TAPE } from './sg-tape.generated';
 
 const id = contract.id;
@@ -160,6 +161,7 @@ export const room: RoomModule = {
       applyTechnique(ctx.lmMode, id, root, textures, white, ctx.renderer, ctx.ledger);
       v.undo.push(() => disposeTechnique(id));
       installClothOrnament(root);
+      installOpenings(root);
       v.signal.throwIfAborted();
       const env = await ctx.assets.mountEnvironment(id, payload);
       v.undo.push(() => ctx.assets.disposeEnvironment(id));

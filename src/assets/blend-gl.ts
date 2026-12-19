@@ -90,6 +90,11 @@ type SharedUniforms = Readonly<{
   lmB: ReadonlyMap<ChartId, LmBUniform>;
   /** ONE lmScale per room — both charts of a state encode at the same white point (D-9). */
   lmScale: { value: number };
+  /** ONE raw state mixture per room: (day, dusk, nightChandeliers), Σ = 1. Written from
+   *  the frame's BlendWeights by applyWeights; St George's room-local material
+   *  specialisations read it as the `sgState` uniform (never inferred from a slot name or
+   *  from an intensity already multiplied by the white point). */
+  state: { value: THREE.Vector3 };
 }>;
 
 type ChartBinding = Readonly<{
@@ -346,12 +351,14 @@ function singleChart(roomId: RoomId, charts: ReadonlyMap<ChartId, ChartBinding>)
   return only;
 }
 
+const STATE_UNIFORM = 'uniform vec3 sgState;\n';
+
 function chartSource(dual: boolean) {
   const cubic = CUBIC;
   return {
     vs: 'in highp vec4 sgBox; flat out highp vec4 sgRc;\n',
     set: 'sgRc = sgBox + 0.5;',
-    fs: `${dual ? UNIFORM_DECLS : ''}flat in highp vec4 sgRc;\n${cubic}`,
+    fs: `${dual ? UNIFORM_DECLS : ''}${STATE_UNIFORM}flat in highp vec4 sgRc;\n${cubic}`,
     body: `vec2 sgP = clamp(vLightMapUv * 2048.0, sgRc.xy, sgRc.zw);
 vec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;
 ${dual ? 'if (lmScale > 0.0) lightMapIrradiance += lmpRead(lmB, sgP, sgRc) * lmScale;' : ''}`,
@@ -384,6 +391,7 @@ irradiance += sgIso == 2 ? vec3(1.0) : lightMapIrradiance;`
       if (!s.vertexShader.includes(uv) || !s.fragmentShader.includes(INCLUDE_LINE))
         throw new Error('blend-gl: chart includes');
       if (dual) Object.assign(s.uniforms, { lmB, lmScale: room.shared.lmScale });
+      s.uniforms.sgState = room.shared.state;
       if (diagnostic) s.uniforms.sgIso = iso;
       s.vertexShader = src.vs + s.vertexShader.replace(uv, `${uv}\n${src.set}`);
       s.fragmentShader = `${src.fs}${diagnostic ? 'uniform int sgIso;\n' : ''}${s.fragmentShader.replace(
@@ -415,7 +423,11 @@ export function applyChartedTechnique(
   const ofMaterial = resolveCharts(roomId, materials, bindings, chartOf);
   const lmB = new Map<ChartId, LmBUniform>();
   for (const [id, binding] of bindings) lmB.set(id, binding.lmB);
-  const shared: SharedUniforms = { lmB, lmScale: { value: 0 } };
+  const shared: SharedUniforms = {
+    lmB,
+    lmScale: { value: 0 },
+    state: { value: new THREE.Vector3(1, 0, 0) },
+  };
   const current: { a: StateId | null; b: StateId | null } = { a: null, b: null };
   let rt: RoomTechnique['rt'] = null;
   const chart: RoomTechnique['chart'] = roomId === 'st-george' ? { iso: { value: 0 } } : null;
@@ -664,6 +676,7 @@ export function applyWeights(roomId: RoomId, weights: BlendWeights): void {
   if (room === undefined) return;
   if (import.meta.env?.VITE_SG138 === '1' && room.chart) room.current.weights = weights;
   const payload = blendPayload(weights);
+  room.shared.state.value.set(weights.day, weights.dusk, weights.nightChandeliers);
   const effA = room.effective[payload.a];
   if (room.mode === 'b-discrete') {
     if (room.current.a !== payload.a) {

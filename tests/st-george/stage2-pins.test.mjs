@@ -6,6 +6,7 @@
 // lands with commit c (the S4 flip).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SG_OPENINGS, SG_ROOM } from '../../rooms/st-george/openings';
 import { INTERIOR_EMISSIVE_SCALE } from '../../src/content/lightmap-look';
 import {
   buildLaw,
@@ -164,9 +165,33 @@ describe('chandeliers (S2)', () => {
   it('the dial row deep-equals', () => {
     expect(INTERIOR_EMISSIVE_SCALE['st-george']['chandelier-flame']).toEqual({
       day: 0,
-      dusk: 0.5,
-      nightChandeliers: 1,
+      dusk: 0.8,
+      nightChandeliers: 1.6,
     });
+  });
+  it('the window source row deep-equals and the shared room-space convention matches the law', () => {
+    expect(INTERIOR_EMISSIVE_SCALE['st-george']['window-light']).toEqual({
+      day: 4,
+      dusk: 0.5,
+      nightChandeliers: 0.18,
+    });
+    expect(SG_ROOM.x0).toBe(law.frame.X0);
+    expect(SG_ROOM.axisZ).toBe(law.frame.AXIS_Z);
+    expect(SG_ROOM.floorY).toBe(law.frame.FLOOR_Y);
+    expect(SG_ROOM.ceilingY).toBe(law.frame.CEILING_Y);
+    const vs = faces('windows').flatMap((f) => f.vertices);
+    expect(Math.min(...vs.map((v) => v[1]))).toBeCloseTo(SG_OPENINGS.lowerFootY, 5);
+    expect(Math.max(...vs.map((v) => v[1]))).toBeCloseTo(SG_OPENINGS.upperHeadY, 5);
+    expect(Math.min(...vs.map((v) => v[2]))).toBeCloseTo(SG_ROOM.wallZ0 + SG_OPENINGS.paneInset, 5);
+    expect(Math.max(...vs.map((v) => v[2]))).toBeCloseTo(SG_ROOM.wallZ1 - SG_OPENINGS.paneInset, 5);
+    expect(Math.min(...vs.map((v) => v[0]))).toBeCloseTo(
+      SG_ROOM.x0 + 0.5 * SG_OPENINGS.bayPitch - SG_OPENINGS.paneHalfWidth,
+      5,
+    );
+    expect(Math.max(...vs.map((v) => v[0]))).toBeCloseTo(
+      SG_ROOM.x0 + (SG_OPENINGS.bays - 0.5) * SG_OPENINGS.bayPitch + SG_OPENINGS.paneHalfWidth,
+      5,
+    );
   });
   it('the bake rows (text pins)', () => {
     const bake = read('tools/bpy/bake.py');

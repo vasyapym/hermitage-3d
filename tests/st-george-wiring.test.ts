@@ -338,6 +338,10 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tests\/st-george-valance\.test\.ts$/,
     // head seat-upholstery (round 1): exposed back opening/galloon and cushion front/top test
     /^tests\/st-george-seat\.test\.ts$/,
+    // light round heads (shared charted family stays the one existing lightmap-blend path):
+    // head existing-light-and-openings — the shared sgState uniform and pane opening test
+    /^src\/assets\/blend-gl\.ts$/,
+    /^tests\/st-george-openings\.test\.ts$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

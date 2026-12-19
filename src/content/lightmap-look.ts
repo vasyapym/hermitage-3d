@@ -68,6 +68,7 @@ export type InteriorEmissiveMaterial =
   | 'sconce_glow'
   | 'chandelier_glow'
   | 'stairlight'
+  | 'window-light'
   | 'chandelier-flame';
 
 export type InteriorEmissiveStateScale = Readonly<Record<LightState, number>>;
@@ -117,10 +118,15 @@ export const INTERIOR_EMISSIVE_SCALE: Readonly<Partial<Record<RoomId, InteriorEm
 
     'st-george': {
       // S2 (pp4c/pp4d): the chandelier candles + flames share one emissive material, 'chandelier-flame' (the slot id
-      // verbatim = the exported material name). Day 0 reads as daylit wax (the day bake also carries strength 0),
-      // dusk 0.5 lets the hour show the first glow, night 1 is the authored flame (the baked light is the bake's
-      // ABSOLUTE 12.0 — this dial only scales the visible chip, blend-gl's emissiveIntensity). Materials absent from
-      // this row (window-light) keep their authored emission unscaled.
-      'chandelier-flame': { day: 0, dusk: 0.5, nightChandeliers: 1 },
+      // verbatim = the exported material name). Day 0 reads as daylit wax (the day bake also carries strength 0);
+      // light round head 1 keeps day off and lifts the evening chip ×1.6 (dusk 0.8 / night 1.6) so the warm-white
+      // flame points read as small bright sources against the receding windows, not tan chips (the baked light is
+      // the bake's ABSOLUTE 12.0 — this dial only scales the visible chip, blend-gl's emissiveIntensity).
+      'chandelier-flame': { day: 0, dusk: 0.8, nightChandeliers: 1.6 },
+      // Light round head 1 (the two long walls): window panes = authored warm emissive (0.88, 0.83, 0.70)
+      // × this state exposure × the room-local cool tint in rooms/st-george/openings.ts. Day is a luminous
+      // cool near-white opening (×4), dusk a receding cooler pearl (×0.5), night a quiet blue-grey
+      // recess composed against the stock probe's residual pane reflection (×0.18 — not black sheers).
+      'window-light': { day: 4, dusk: 0.5, nightChandeliers: 0.18 },
     },
   };
