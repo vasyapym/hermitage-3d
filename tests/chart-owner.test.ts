@@ -368,7 +368,12 @@ describe('visit owner', () => {
         expect(s.fragmentShader.includes('uniform sampler2D lmB')).toBe(mode === 'a');
         return s;
       });
-      expect(shaders[0]!.fragmentShader).toBe(shaders[1]!.fragmentShader);
+      // The two materials share one chart reader; only the daylight continuation define
+      // (wall vs shaft) differs between their composed programs.
+      const shared = (fs: string) => fs.replace(/^#define SG_DL_[A-Z]+ 1\n/, '');
+      expect(shaders[0]!.fragmentShader).toMatch(/^#define SG_DL_WALL 1\n/);
+      expect(shaders[1]!.fragmentShader).toMatch(/^#define SG_DL_SHAFT 1\n/);
+      expect(shared(shaders[0]!.fragmentShader)).toBe(shared(shaders[1]!.fragmentShader));
       if (mode === 'a') {
         expect(shaders[0]!.uniforms.lmB).toBe(shaders[1]!.uniforms.lmB);
         applyWeights('st-george', { day: 0.75, dusk: 0.25, nightChandeliers: 0 });

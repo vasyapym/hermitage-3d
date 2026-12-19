@@ -67,7 +67,7 @@ export const SG_PANE_TINT = {
 } as const;
 
 /** Lower-tier foot attenuation (broad across the whole lower opening; upper tier free). */
-export const SG_PANE_FOOT = 0.88;
+export const SG_PANE_FOOT = 0.77;
 
 const f = (value: number): string => value.toFixed(5);
 const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
@@ -79,7 +79,8 @@ const OPENINGS_GLSL = `vec3 sgOpeningsTint( vec3 w ) {
 float sgOpeningsFoot( float roomY ) {
   float t = clamp( ( roomY - ${f(SG_OPENINGS.lowerFootY)} ) / ${f(2 * SG_OPENINGS.paneHalfHeight)}, 0.0, 1.0 );
   float lower = 1.0 - step( ${f(TIER_SPLIT_Y)}, roomY );
-  return mix( 1.0, mix( ${f(SG_PANE_FOOT)}, 1.0, t ), lower );
+  float transmission = mix( ${f(SG_PANE_FOOT)}, 1.0, t * ( 2.0 - t ) );
+  return mix( 1.0, transmission, lower );
 }
 `;
 

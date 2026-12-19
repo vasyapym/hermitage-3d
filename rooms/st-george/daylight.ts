@@ -1,0 +1,376 @@
+// rooms/st-george/daylight.ts
+/**
+ * St George's receiver-side daylight response — light round head 2 (the two long walls),
+ * tuned by the first taste batch.
+ *
+ * A compact, smooth room-space field for the charted receiver materials, composed around the
+ * two real finite window banks (z = wallZ0 / wallZ1, bays along x, tier band centred in y):
+ *   - two broad wrapped bank sources whose angular response is a soft positive average, with
+ *     a soft spread along the hall axis (`sgBankDiffuse`): the long bank broadens the light
+ *     most where its representative ray grazes a surface facing along the hall, bringing it
+ *     round a shaft without a periodic modulation or window-shaped diffuse light; the
+ *     finite-length representative station turns light back into the hall at either end wall,
+ *     and the vertical offset softens close to the wall so the near bank reads across it;
+ *   - a warm interior return from below (the room's own white/warm bounce), strongest on the
+ *     underside of the ceiling and filling the turns between the two banks;
+ *   - a warm axial fixture lobe for the evening handover (the chandeliers on axisZ, with a
+ *     gentle bay-periodic pool under each station);
+ *   - a per-state plate balance plus a local-irradiance availability mask: the white stone
+ *     receivers come onto a flatter response earlier while dark pockets stay cautious, with a
+ *     separate continuation for each material group (wall, shaft, ceiling, wood, relief,
+ *     gilt, cloth) so that a wood surface, an ivory ground, a cylinder and the painted relief
+ *     are not treated as the same receiver;
+ *   - a restrained broad directional return of the same source through the existing
+ *     metallic specular response, emitted only on the gilt programs (radiance * metalness);
+ *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
+ *     that is the existing projecting glazing bars (merged into that slot) inside the actual
+ *     opening rectangles close to the pane plane, attenuated by the illumination already in
+ *     hand; the wall around the openings, the pane emission and the stock environment are
+ *     untouched.
+ *
+ * State weights are the shared raw `sgState` (day, dusk, nightChandeliers) written from the
+ * frame's BlendWeights; the cool source colours derive from the shared pane tint in
+ * openings.ts. `installDaylight` chains onto the already-installed charted shader hook of
+ * every charted receiver material; the cloth program calls `patchDaylightShader` from its
+ * existing cloth owner so no extra hook owner is stacked over it. The emitter materials
+ * (`window-light`, `chandelier-flame`) are left untouched.
+ */
+import type * as THREE from 'three';
+import { CLOTH_MATERIAL_NAME } from './cloth-address';
+import { SG_OPENINGS, SG_PANE_TINT, SG_ROOM, WINDOW_MATERIAL_NAME } from './openings';
+
+/** Composed onto the charted program cache key for the receiver materials only. */
+export const DAYLIGHT_CACHE_SUFFIX = 'sg-daylight';
+
+type DaylightPart = 'wall' | 'shaft' | 'ceiling' | 'wood' | 'relief' | 'gilt' | 'cloth' | '';
+function daylightPart(name: string): DaylightPart {
+  switch (name) {
+    case 'wall-marble':
+      return 'wall';
+    case 'column-marble':
+      return 'shaft';
+    case 'ceiling':
+      return 'ceiling';
+    case 'parquet':
+    case 'ornament-parquet':
+      return 'wood';
+    case 'relief':
+      return 'relief';
+    case 'capital-gilt':
+    case 'balcony-gilt':
+    case 'ornament-gilt':
+    case 'throne-gilt':
+    case 'eagle-plate':
+    case 'chandelier-gilt':
+      return 'gilt';
+    case CLOTH_MATERIAL_NAME:
+      return 'cloth';
+    default:
+      return '';
+  }
+}
+
+/** Linear RGB luminance weights (same as the shader's local mask). */
+export const SG_LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
+const lum = (rgb: readonly number[]): number =>
+  SG_LUMINANCE[0] * (rgb[0] ?? 0) +
+  SG_LUMINANCE[1] * (rgb[1] ?? 0) +
+  SG_LUMINANCE[2] * (rgb[2] ?? 0);
+
+/**
+ * Unit-luminance cool illuminant derived from a source pane tint: the tint's channel
+ * balance, damped towards neutral by `neutral` (the pane tint stays on the glass, the light
+ * it casts is cleaner, D5a) and scaled to luminance 1.
+ */
+function coolSource(tint: readonly number[], neutral: number): [number, number, number] {
+  const y = lum(tint);
+  return tint.map((v) => 1 - neutral + (neutral * v) / y) as [number, number, number];
+}
+
+/** Scale a linear RGB direction by a scalar strength. */
+const scaled = (rgb: readonly [number, number, number], s: number): [number, number, number] => [
+  rgb[0] * s,
+  rgb[1] * s,
+  rgb[2] * s,
+];
+
+const COOL_DAY = coolSource(SG_PANE_TINT.day, 0.22);
+const COOL_DUSK = coolSource(SG_PANE_TINT.dusk, 0.55);
+const COOL_NIGHT = coolSource(SG_PANE_TINT.nightChandeliers, 0.55);
+
+/** Warm interior constants anchored to the hall's wood/gold/flame palette (linear RGB). */
+const WARM_FIXTURE = [1.3, 1.0, 0.64] as const;
+const WARM_RETURN = [1.67, 1.0, 0.46] as const;
+
+/** Centre of light in height from the shared tier centres; the upper tier is freer, so it
+ *  carries the larger share (0.65 upper / 0.35 lower). */
+const BANK_Y = SG_OPENINGS.lowerCentreY * 0.35 + SG_OPENINGS.upperCentreY * 0.65;
+const HALF_X = (SG_ROOM.x1 - SG_ROOM.x0) / 2;
+const MID_X = (SG_ROOM.x0 + SG_ROOM.x1) / 2;
+/** Vertical-offset softening floor (m) near a bank plane: keeps the near bank thick, not pointlike. */
+const VERTICAL_FLOOR = 0.2;
+
+/**
+ * Shared St George daylight field parameters and per-state source vectors. Colours are
+ * linear RGB already multiplied by their state strength (irradiance units comparable to the
+ * plate's weighted irradiance). `balance` is the per-state multiplier on the baked plate
+ * irradiance; `knee` is the local-irradiance mask half-point in the same units.
+ */
+export const SG_DAYLIGHT = {
+  wrap: 0.24,
+  balance: { day: 0.56, dusk: 0.57, nightChandeliers: 0.62 },
+  knee: { day: 0.68, dusk: 0.12, nightChandeliers: 0.12 },
+  bank: {
+    y: BANK_Y,
+    midX: MID_X,
+    halfX: HALF_X,
+    wallZ0: SG_ROOM.wallZ0,
+    wallZ1: SG_ROOM.wallZ1,
+    xWarp: 0.26,
+    verticalScale: 2.0,
+    verticalFloor: VERTICAL_FLOOR,
+    radius: 60.0,
+    weightZ0: 1.08,
+    weightZ1: 0.84,
+    nearRadius: 3.2,
+  },
+  fixture: {
+    y: 18.0,
+    z: SG_ROOM.axisZ,
+    xWarp: 0.85,
+    radius: 12.0,
+    firstX: SG_ROOM.x0 + 0.5 * SG_OPENINGS.bayPitch,
+    period: 2 * SG_OPENINGS.bayPitch,
+    floor: 0.55,
+  },
+  returnFloor: 0.09,
+  specularCool: 0.115,
+  specularWarm: 0.42,
+  source: {
+    coolDay: scaled(COOL_DAY, 1.34),
+    coolDusk: scaled(COOL_DUSK, 0.155),
+    coolNight: scaled(COOL_NIGHT, 0.016),
+    fixtureDusk: scaled(WARM_FIXTURE, 0.48),
+    fixtureNight: scaled(WARM_FIXTURE, 0.74),
+    returnDay: scaled(WARM_RETURN, 1.72),
+    returnDusk: scaled(WARM_RETURN, 0.185),
+    returnNight: scaled(WARM_RETURN, 0.215),
+  },
+} as const;
+
+const f = (value: number): string => value.toFixed(5);
+const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
+
+const { balance, knee, bank, fixture, source } = SG_DAYLIGHT;
+const bankDy = (d: string): string =>
+  `dy * ( ${d} * ${d} + ${f(bank.verticalFloor * bank.verticalFloor)} ) / ( ${d} * ${d} + ${f(bank.verticalScale * bank.verticalScale)} )`;
+
+const DAYLIGHT_GLSL = `void sgDaylightGeometry( vec3 p, out vec3 v0, out vec3 v1, out vec3 vFix, out float near, out float fixMod ) {
+  float tx = clamp( ( p.x - ${f(bank.midX)} ) / ${f(bank.halfX)}, -1.0, 1.0 );
+  float xBank = ${f(bank.midX)} + ${f(bank.halfX)} * tx / ( 1.0 + ${f(bank.xWarp)} * tx * tx );
+  float d0 = abs( ${f(bank.wallZ0)} - p.z );
+  float d1 = abs( ${f(bank.wallZ1)} - p.z );
+  float dy = ${f(bank.y)} - p.y;
+  float dx = xBank - p.x;
+  float endTurn = smoothstep( 0.60, 1.0, abs( tx ) );
+  float reach0 = mix( 0.28 + 0.72 * d0 / ( d0 + 3.0 ), 1.34, endTurn );
+  float reach1 = mix( 0.28 + 0.72 * d1 / ( d1 + 3.0 ), 1.34, endTurn );
+  v0 = vec3( dx * reach0, ${bankDy('d0')}, ${f(bank.wallZ0)} - p.z );
+  v1 = vec3( dx * reach1, ${bankDy('d1')}, ${f(bank.wallZ1)} - p.z );
+  float nearWall = min( d0, d1 );
+  near = 1.0 / ( 1.0 + nearWall * nearWall / ${f(bank.nearRadius * bank.nearRadius)} );
+  float xFix = ${f(bank.midX)} + ${f(bank.halfX)} * tx / ( 1.0 + ${f(fixture.xWarp)} * tx * tx );
+  vFix = vec3( xFix - p.x, ${f(fixture.y)} - p.y, ${f(fixture.z)} - p.z );
+  float fixPhase = 0.5 + 0.5 * cos( 6.28318545 * ( p.x - ${f(fixture.firstX)} ) / ${f(fixture.period)} );
+  fixMod = ${f(fixture.floor)} + ${f(1 - fixture.floor)} * fixPhase * fixPhase;
+}
+float sgDaylightLobe( vec3 n, vec3 v, float radius ) {
+  float r2 = max( dot( v, v ), 1e-4 );
+  float d = dot( n, v ) * inversesqrt( r2 );
+  return clamp( ( d + ${f(SG_DAYLIGHT.wrap)} ) / ${f(1 + SG_DAYLIGHT.wrap)}, 0.0, 1.0 ) / ( 1.0 + r2 / ( radius * radius ) );
+}
+float sgBankDiffuse( vec3 n, vec3 v ) {
+  float r2 = dot( v, v );
+  float invR = inversesqrt( r2 + 0.85 );
+  float d = dot( n, v ) * invR;
+  float along = n.x - d * v.x * invR;
+  float spread = 0.10 + 0.34 * along * along;
+  float lobe = 0.5 * ( d + sqrt( d * d + spread ) );
+  return ( 0.055 + 0.91 * lobe ) / ( 1.0 + r2 / ${f(bank.radius * bank.radius)} );
+}
+#ifdef SG_DL_WALL
+float sgGlassFootprint( vec3 p ) {
+  float wallD = min( abs( p.z - ${f(SG_ROOM.wallZ0)} ), abs( p.z - ${f(SG_ROOM.wallZ1)} ) );
+  float dx = abs( mod( p.x - ${f(SG_ROOM.x0)}, ${f(SG_OPENINGS.bayPitch)} ) - ${f(0.5 * SG_OPENINGS.bayPitch)} );
+  float dy = min( abs( p.y - ${f(SG_OPENINGS.lowerCentreY)} ), abs( p.y - ${f(SG_OPENINGS.upperCentreY)} ) );
+  float inside = min( ${f(SG_OPENINGS.paneHalfWidth)} - dx, ${f(SG_OPENINGS.paneHalfHeight)} - dy );
+  float inFront = smoothstep( ${f(SG_OPENINGS.paneInset - 0.004)}, ${f(SG_OPENINGS.paneInset + 0.002)}, wallD );
+  return smoothstep( 0.0, 0.018, inside ) * inFront * ( 1.0 - smoothstep( 0.075, 0.14, wallD ) );
+}
+#endif
+vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
+  vec3 nn = normalize( n );
+  vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
+  sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );
+  float b0 = ${f(bank.weightZ0)} * sgBankDiffuse( nn, v0 );
+  float b1 = ${f(bank.weightZ1)} * sgBankDiffuse( nn, v1 );
+  float bankField = b0 + b1;
+  float dayBank = bankField;
+#ifdef SG_DL_SHAFT
+  float side = clamp( ( ${f(SG_ROOM.axisZ)} - p.z ) / 4.0, -1.0, 1.0 );
+  float preference = 0.58 * side * near;
+  dayBank = 1.23 * ( bankField + preference * ( b0 - b1 ) );
+#elif !defined( SG_DL_WALL ) && !defined( SG_DL_WOOD ) && !defined( SG_DL_CLOTH )
+  float side = clamp( ( ${f(SG_ROOM.axisZ)} - p.z ) / 4.0, -1.0, 1.0 );
+  dayBank += 0.24 * side * near * ( b0 - b1 ) * ( 1.0 - abs( nn.y ) );
+#endif
+  float fixField = sgDaylightLobe( nn, vFix, ${f(fixture.radius)} ) * fixMod;
+  float returnField = ${f(SG_DAYLIGHT.returnFloor)} + ${f(1 - SG_DAYLIGHT.returnFloor)} * clamp( -nn.y, 0.0, 1.0 );
+  vec3 dayField = ${vec3(source.coolDay)} * dayBank + ${vec3(source.returnDay)} * returnField;
+  vec3 duskField = ${vec3(source.coolDusk)} * near * bankField
+                 + ${vec3(source.fixtureDusk)} * fixField
+                 + ${vec3(source.returnDusk)} * returnField;
+  vec3 nightField = ${vec3(source.coolNight)} * near * bankField
+                  + ${vec3(source.fixtureNight)} * fixField
+                  + ${vec3(source.returnNight)} * returnField;
+  vec3 eveningField = w.y * duskField + w.z * nightField;
+  float baseBalance = dot( w, ${vec3([balance.day, balance.dusk, balance.nightChandeliers])} );
+  float knees = dot( w, ${vec3([knee.day, knee.dusk, knee.nightChandeliers])} );
+  float rawY = dot( plate, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
+  float availability = rawY * baseBalance / max( knees, 0.0001 );
+  float mask = smoothstep( 0.0, 2.0, availability );
+  vec3 base = plate * baseBalance;
+  vec3 field = w.x * dayField + eveningField;
+#if !defined( SG_DL_WOOD ) && !defined( SG_DL_GILT ) && !defined( SG_DL_CLOTH )
+  float stoneMask = smoothstep( 0.18, 1.44, availability );
+  mask = mix( mask, stoneMask, 0.80 );
+  base = mix( base, vec3( rawY * baseBalance ), 0.48 * w.y + 0.25 * w.z );
+#endif
+#ifdef SG_DL_SHAFT
+  base *= 1.0 - 0.065 * w.x;
+  float shaftY = dot( base, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
+  float excess = max( shaftY - 1.50, 0.0 );
+  float shoulder = excess * excess / ( excess + 0.85 );
+  base *= 1.0 - w.x * 0.72 * shoulder / max( shaftY, 0.001 );
+#elif defined( SG_DL_CEILING )
+  float overhead = clamp( -nn.y, 0.0, 1.0 );
+  vec3 ivory = vec3( 1.0 ) + w.x * ( 0.40 + 0.60 * overhead ) * vec3( 0.19, 0.08, 0.0 );
+  base *= ivory;
+  field *= ivory;
+#elif defined( SG_DL_WOOD )
+  base = plate * dot( w, vec3( 0.89, 0.85, 0.82 ) );
+  field = 0.085 * w.x * dayField + 0.32 * w.y * duskField + 0.52 * w.z * nightField;
+#elif defined( SG_DL_RELIEF )
+  base += 0.30 * w.x * plate;
+  field = 0.235 * w.x * dayField + 0.64 * eveningField;
+#elif defined( SG_DL_GILT )
+  float ground = smoothstep( 0.58, 0.96, -nn.y ) * smoothstep( 18.75, 19.70, p.y );
+  base += 0.26 * w.x * ( 1.0 - ground ) * plate;
+  field = w.x * dayField * mix( 0.32, 0.98, ground ) + 0.88 * eveningField;
+#elif defined( SG_DL_CLOTH )
+  float clothBalance = dot( w, vec3( 0.56, 0.60, 0.64 ) );
+  base = plate * clothBalance;
+  mask = smoothstep( 0.0, 2.0 * knees, rawY * clothBalance );
+  field = w.x * dayField * vec3( 0.94, 0.89, 0.81 ) + 0.92 * eveningField;
+#endif
+  vec3 result = base + field * mask;
+#ifdef SG_DL_WALL
+  float glass = sgGlassFootprint( p );
+  float wallY = dot( result, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
+  float hot = smoothstep( 0.65, 2.40, wallY / max( knees, 0.0001 ) );
+  float lattice = dot( w, vec3( 0.265, 0.32, 0.36 ) );
+  result *= 1.0 - glass * hot * ( 1.0 - lattice );
+#endif
+  return result;
+}
+float sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {
+  float r2 = max( dot( v, v ), 1e-4 );
+  float s = clamp( ( dot( r, v ) * inversesqrt( r2 ) - 0.05 ) / 0.95, 0.0, 1.0 );
+  float s2 = s * s;
+  return s2 * s / ( 1.0 + r2 / ( radius * radius ) );
+}
+vec3 sgDaylightSpecular( vec3 w, vec3 p, vec3 n, vec3 viewDir ) {
+  vec3 r = reflect( -viewDir, n );
+  vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
+  sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );
+  float bankSpec = ${f(bank.weightZ0)} * sgDaylightSpecLobe( r, v0, ${f(bank.radius)} )
+                 + ${f(bank.weightZ1)} * sgDaylightSpecLobe( r, v1, ${f(bank.radius)} );
+  float fixSpec = sgDaylightSpecLobe( r, vFix, ${f(fixture.radius)} ) * fixMod;
+  return ${f(SG_DAYLIGHT.specularCool)} * ( w.x * ${vec3(source.coolDay)} + w.y * ${vec3(source.coolDusk)} * near + w.z * ${vec3(source.coolNight)} * near ) * bankSpec
+       + ${f(SG_DAYLIGHT.specularWarm)} * ( w.y * ${vec3(source.fixtureDusk)} + w.z * ${vec3(source.fixtureNight)} ) * fixSpec;
+}
+`;
+
+const VERTEX_DECL = 'out highp vec3 vSgWorld;\nout highp vec3 vSgWorldN;\n';
+const VERTEX_CALL =
+  '\n\tvSgWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;\n\tvSgWorldN = normalize( mat3( modelMatrix ) * normal );';
+const UV_VERTEX = '#include <uv_vertex>';
+const FRAGMENT_DECL = `in highp vec3 vSgWorld;\nin highp vec3 vSgWorldN;\n${DAYLIGHT_GLSL}`;
+const CHART_READ =
+  /vec3 lightMapIrradiance = lmpRead\(lightMap, sgP, sgRc\) \* lightMapIntensity;(?:\nif \(lmScale > 0\.0\) lightMapIrradiance \+= lmpRead\(lmB, sgP, sgRc\) \* lmScale;)?/;
+const IRRADIANCE_CALL =
+  '\n\tlightMapIrradiance = sgDaylightIrradiance( lightMapIrradiance, sgState, vSgWorld, normalize( vSgWorldN ) );';
+const SPECULAR_CALL =
+  '\n\tradiance += sgDaylightSpecular( sgState, vSgWorld, normalize( vSgWorldN ), normalize( cameraPosition - vSgWorld ) ) * material.metalness;';
+
+/**
+ * Patches the charted receiver program: one world-space position/normal varying pair and the
+ * shared daylight field applied to the chart irradiance after the A+B plate reads. Runs from
+ * the room-local receiver wrapper and from the existing cloth owner (no extra cloth wrapper).
+ * The part define names the receiving material's continuation (wall, shaft, ceiling, wood,
+ * relief, gilt or cloth); the metallic specular return is emitted only for the gilt programs.
+ */
+export function patchDaylightShader(
+  shader: THREE.WebGLProgramParametersWithUniforms,
+  part: DaylightPart = '',
+): void {
+  if (
+    !shader.vertexShader.includes(UV_VERTEX) ||
+    !shader.fragmentShader.includes('uniform vec3 sgState;') ||
+    !CHART_READ.test(shader.fragmentShader)
+  )
+    throw new Error('st-george: daylight anchors');
+  const call = part === 'gilt' ? `${IRRADIANCE_CALL}${SPECULAR_CALL}` : IRRADIANCE_CALL;
+  shader.vertexShader =
+    VERTEX_DECL + shader.vertexShader.replace(UV_VERTEX, `${UV_VERTEX}${VERTEX_CALL}`);
+  shader.fragmentShader =
+    (part ? `#define SG_DL_${part.toUpperCase()} 1\n` : '') +
+    FRAGMENT_DECL +
+    shader.fragmentShader.replace(CHART_READ, (read) => `${read}\n${call}`);
+}
+
+/**
+ * Chains the daylight field onto the already-installed charted shader hook of every charted
+ * receiver material (called in room.ts right after applyTechnique / the cloth and openings
+ * installers). Emitters and the cloth material (which patches from its own existing owner)
+ * keep their own hooks; every receiver program gets its own composed cache key named by the
+ * material's continuation.
+ */
+export function installDaylight(root: THREE.Object3D): void {
+  const seen = new Set<THREE.Material>();
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (
+        material.name === WINDOW_MATERIAL_NAME ||
+        material.name === 'chandelier-flame' ||
+        material.name === CLOTH_MATERIAL_NAME ||
+        seen.has(material)
+      )
+        continue;
+      seen.add(material);
+      const part = daylightPart(material.name);
+      const baseHook = material.onBeforeCompile;
+      const baseKey = material.customProgramCacheKey;
+      material.onBeforeCompile = (shader, renderer) => {
+        baseHook.call(material, shader, renderer);
+        patchDaylightShader(shader, part);
+      };
+      material.customProgramCacheKey = () =>
+        `${baseKey.call(material)}|${DAYLIGHT_CACHE_SUFFIX}${part ? ':' + part : ''}`;
+      material.needsUpdate = true;
+    }
+  });
+}

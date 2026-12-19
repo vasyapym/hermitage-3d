@@ -89,6 +89,14 @@ describe('St George openings — charted pane specialisation and shared state', 
     expect(paneShader.fragmentShader).toContain('uniform vec3 sgState;');
     expect(paneShader.fragmentShader).toContain('vec3 sgOpeningsTint( vec3 w )');
     expect(paneShader.fragmentShader).toContain('float sgOpeningsFoot( float roomY )');
+    expect(paneShader.fragmentShader).toContain(
+      'float transmission = mix( 0.77000, 1.0, t * ( 2.0 - t ) );',
+    );
+    expect(paneShader.fragmentShader).toContain('return mix( 1.0, transmission, lower );');
+    expect(paneShader.fragmentShader).toContain('float lower = 1.0 - step( 15.47500, roomY );');
+    expect(paneShader.fragmentShader).not.toContain(
+      'return mix( 1.0, mix( 0.77000, 1.0, t ), lower );',
+    );
     expect(paneShader.fragmentShader).toContain(CALL);
     expect(paneShader.fragmentShader.split(CALL)).toHaveLength(2);
     expect(paneShader.fragmentShader.split('float sgOpeningsFoot(')).toHaveLength(2);
@@ -170,8 +178,14 @@ describe('St George openings — charted pane specialisation and shared state', 
     expect(SG_OPENINGS.lowerHeadY).toBeCloseTo(13.8, 12);
     expect(SG_OPENINGS.upperFootY).toBeCloseTo(17.15, 12);
     expect(SG_OPENINGS.upperHeadY).toBeCloseTo(19.35, 12);
+    expect(SG_PANE_FOOT).toBe(0.77);
     expect(SG_PANE_FOOT).toBeGreaterThan(0);
     expect(SG_PANE_FOOT).toBeLessThan(1);
+    // The tier split sits between the lower head and upper foot: the lower opening takes
+    // the foot attenuation and the whole upper tier keeps full transmission.
+    const splitY = (SG_OPENINGS.lowerCentreY + SG_OPENINGS.upperCentreY) / 2;
+    expect(SG_OPENINGS.lowerHeadY).toBeLessThan(splitY);
+    expect(SG_OPENINGS.upperFootY).toBeGreaterThan(splitY);
     // Every state lifts the authored warm emissive's blue more than its red (cool panes).
     for (const state of STATES) {
       const tint = SG_PANE_TINT[state];

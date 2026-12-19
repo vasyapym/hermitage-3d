@@ -342,6 +342,11 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     // head existing-light-and-openings — the shared sgState uniform and pane opening test
     /^src\/assets\/blend-gl\.ts$/,
     /^tests\/st-george-openings\.test\.ts$/,
+    // light round head light-across-marble — receiver field / shared daylight balance test
+    /^tests\/st-george-daylight\.test\.ts$/,
+    // light round head light-across-marble — the shared chart-reader equality accounts for
+    // the wall/shaft daylight continuation define (one chart reader, distinct materials)
+    /^tests\/chart-owner\.test\.ts$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

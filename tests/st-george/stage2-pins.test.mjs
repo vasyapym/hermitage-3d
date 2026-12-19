@@ -6,6 +6,7 @@
 // lands with commit c (the S4 flip).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { DAYLIGHT_CACHE_SUFFIX, SG_DAYLIGHT } from '../../rooms/st-george/daylight';
 import { SG_OPENINGS, SG_ROOM } from '../../rooms/st-george/openings';
 import { INTERIOR_EMISSIVE_SCALE } from '../../src/content/lightmap-look';
 import {
@@ -192,6 +193,30 @@ describe('chandeliers (S2)', () => {
       SG_ROOM.x0 + (SG_OPENINGS.bays - 0.5) * SG_OPENINGS.bayPitch + SG_OPENINGS.paneHalfWidth,
       5,
     );
+  });
+  it('the receiver daylight field shares the room convention and source derivation', () => {
+    expect(DAYLIGHT_CACHE_SUFFIX).toBe('sg-daylight');
+    expect(SG_DAYLIGHT.bank.wallZ0).toBe(SG_ROOM.wallZ0);
+    expect(SG_DAYLIGHT.bank.wallZ1).toBe(SG_ROOM.wallZ1);
+    expect(SG_DAYLIGHT.bank.midX).toBe((SG_ROOM.x0 + SG_ROOM.x1) / 2);
+    expect(SG_DAYLIGHT.bank.y).toBeGreaterThan(SG_OPENINGS.lowerCentreY);
+    expect(SG_DAYLIGHT.bank.y).toBeLessThan(SG_OPENINGS.upperCentreY);
+    expect(SG_DAYLIGHT.fixture.z).toBe(SG_ROOM.axisZ);
+    const vs = faces('windows').flatMap((f) => f.vertices);
+    expect(SG_DAYLIGHT.fixture.firstX - SG_OPENINGS.paneHalfWidth).toBeCloseTo(
+      Math.min(...vs.map((v) => v[0])),
+      5,
+    );
+    expect(SG_DAYLIGHT.fixture.period).toBeCloseTo(2 * SG_OPENINGS.bayPitch, 12);
+    for (const state of ['day', 'dusk', 'nightChandeliers']) {
+      expect(SG_DAYLIGHT.balance[state]).toBeGreaterThan(0);
+      expect(SG_DAYLIGHT.knee[state]).toBeGreaterThan(0);
+    }
+    const s = SG_DAYLIGHT.source;
+    expect(s.coolDay[2]).toBeGreaterThan(s.coolDay[0]);
+    expect(s.coolDay[0]).toBeGreaterThan(s.coolDusk[0]);
+    expect(s.fixtureDusk[0]).toBeGreaterThan(s.fixtureDusk[2]);
+    expect(s.returnNight[0]).toBeGreaterThan(s.returnNight[2]);
   });
   it('the bake rows (text pins)', () => {
     const bake = read('tools/bpy/bake.py');

@@ -180,10 +180,15 @@ describe('cloth ornament hook — charted shader installation and cache isolatio
   it('composes whatever base hook and key the material already carries', () => {
     const material = new THREE.MeshStandardMaterial({ name: 'throne-cloth' });
     material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\n\t// base-slot-marker',
-      );
+      // The carried base is a charted hook: sgState + the single-chart plate read.
+      shader.fragmentShader =
+        'uniform vec3 sgState;\n' +
+        shader.fragmentShader
+          .replace('#include <color_fragment>', '#include <color_fragment>\n\t// base-slot-marker')
+          .replace(
+            '#include <lights_fragment_maps>',
+            '\tvec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;',
+          );
     };
     material.customProgramCacheKey = () => 'base-slot-key';
     const root = new THREE.Group();

@@ -12,6 +12,7 @@ import { CLOTH_FALLS_GLSL, FALL_LAYOUT } from './cloth-falls';
 import { clothPatch, glslFloat } from './cloth-glsl';
 import { CLOTH_SEAT_GLSL } from './cloth-seat';
 import { CLOTH_VALANCE_GLSL } from './cloth-valance';
+import { patchDaylightShader } from './daylight';
 
 /** Composed onto the charted program cache key for the cloth program only. */
 export const CLOTH_ORNAMENT_CACHE_SUFFIX = 'sg-cloth';
@@ -152,6 +153,9 @@ function patchClothShader(shader: THREE.WebGLProgramParametersWithUniforms): voi
   shader.fragmentShader =
     CLOTH_FRAGMENT_DECL +
     shader.fragmentShader.replace(COLOR_FRAGMENT, `${COLOR_FRAGMENT}\n${CLOTH_FRAGMENT_CALL}`);
+  // The cloth is a receiver too: the shared St George daylight field rides this existing
+  // cloth owner (no extra onBeforeCompile owner stacked over it).
+  patchDaylightShader(shader, 'cloth');
 }
 
 /**
