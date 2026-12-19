@@ -7,8 +7,10 @@
  * material keeps the base charted program and key.
  */
 import type * as THREE from 'three';
-import { CLOTH_MATERIAL_NAME, CLOTH_PATCHES, CLOTH_ROLES, type ClothPatch } from './cloth-address';
+import { CLOTH_MATERIAL_NAME, CLOTH_ROLES } from './cloth-address';
 import { CLOTH_FALLS_GLSL, FALL_LAYOUT } from './cloth-falls';
+import { clothPatch, glslFloat } from './cloth-glsl';
+import { CLOTH_VALANCE_GLSL } from './cloth-valance';
 
 /** Composed onto the charted program cache key for the cloth program only. */
 export const CLOTH_ORNAMENT_CACHE_SUFFIX = 'sg-cloth';
@@ -27,13 +29,6 @@ const CLOTH_CORD_RATIOS = {
   crestShift: 0.2, // crown offset toward the upper/inward side / w
   seamHalf: 0.12, // wine seating seam half-width / w, hugging the upper edge
 } as const;
-
-/** Simple source-side lookup of the measured patch geometry for a role. */
-function clothPatch(role: number): ClothPatch {
-  const patch = CLOTH_PATCHES.find((candidate) => candidate.role === role);
-  if (patch === undefined) throw new Error(`st-george: no cloth patch for role ${role}`);
-  return patch;
-}
 
 const CARPET_ROLE_MIN = CLOTH_ROLES.carpetRiser0;
 const CARPET_ROLE_MAX = CLOTH_ROLES.carpetRiser2;
@@ -63,9 +58,6 @@ export const CARPET_GALLOON = (() => {
     crestCentre: centre - CLOTH_CORD_RATIOS.crestShift * w,
   } as const;
 })();
-
-/** GLSL floating-point literal (always carries a decimal point). */
-const glslFloat = (value: number): string => value.toFixed(5);
 
 /**
  * Shared filtered coverage: exact 1D box-filter coverage of the band |d| <= halfWidth
@@ -107,7 +99,7 @@ vec3 sgClothApplyCord( vec3 albedo, vec3 cord, vec3 bodyCol, vec3 crestCol, floa
 `;
 
 /** Complete cloth ornament fragment helpers + role entry. */
-const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}${CLOTH_FALLS_GLSL}
+const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}${CLOTH_FALLS_GLSL}${CLOTH_VALANCE_GLSL}
 vec3 sgClothCarpetGalloon( vec3 albedo, vec2 uv, float px ) {
   float d = uv.y - ${glslFloat(CARPET_GALLOON.centre)};
   vec3 cord = sgClothCordMasks( d, ${glslFloat(CARPET_CORD_HALF_WIDTH)}, px );
@@ -123,6 +115,8 @@ vec3 sgClothOrnament( vec3 albedo, float role, vec2 uv, vec2 dx, vec2 dy ) {
     return sgClothFallFront( albedo, uv.x, uv.y, px.x );
   if ( role == ${glslFloat(CLOTH_ROLES.fallSouthInner)} || role == ${glslFloat(CLOTH_ROLES.fallNorthInner)} )
     return sgClothFallTurn( albedo, uv.x );
+  if ( role == ${glslFloat(CLOTH_ROLES.valanceFrontFace)} )
+    return sgClothValance( albedo, uv, dx, dy );
   return albedo;
 }
 `;

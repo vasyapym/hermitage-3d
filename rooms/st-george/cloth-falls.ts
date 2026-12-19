@@ -6,17 +6,8 @@
  * W, H and the inner thickness come from the generated patch table; the profile, tuck,
  * cord and warp numbers beside the drawing are artistic choices in metres.
  */
-import { CLOTH_PATCHES, CLOTH_ROLES, type ClothPatch } from './cloth-address';
-
-/** Simple source-side lookup of the measured patch geometry for a role. */
-function clothPatch(role: number): ClothPatch {
-  const patch = CLOTH_PATCHES.find((candidate) => candidate.role === role);
-  if (patch === undefined) throw new Error(`st-george: no cloth patch for role ${role}`);
-  return patch;
-}
-
-/** GLSL floating-point literal (always carries a decimal point). */
-const glslFloat = (value: number): string => value.toFixed(5);
+import { CLOTH_ROLES } from './cloth-address';
+import { clothPatch, glslFloat } from './cloth-glsl';
 
 // Artistic profile in metres from the opening-side edge s = 0 (measured width W from the
 // patch table). The hidden top is the 0.34 m valance face plus the 0.04 m gilt fringe.
