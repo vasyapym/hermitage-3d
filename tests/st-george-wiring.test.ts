@@ -328,6 +328,8 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     // head same-light-return (round 1): the certified 62,474 drawn total re-stamps
     // the final-UV gate's own census pins (the P6 twin)
     /^tests\/st-george-final-uv\.test\.ts$/,
+    // head cloth-address (round 1): the throne-cloth address binding's law/glb test
+    /^tests\/st-george-cloth-address\.test\.ts$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

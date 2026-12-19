@@ -11,6 +11,7 @@ import type {
   StateId,
 } from '../../src/world/registry';
 import { attachChart } from './chart-geometry';
+import { bindClothAddress } from './cloth-address';
 import { contract } from './contract';
 import { SG_TAPE } from './sg-tape.generated';
 
@@ -152,6 +153,7 @@ export const room: RoomModule = {
       v.undo.push(() => ctx.assets.disposeParsed(root));
       v.signal.throwIfAborted();
       await attachChart(root, SG_TAPE, ctx.ledger);
+      bindClothAddress(root, ctx.ledger);
       const textures = v.upload(ctx);
       v.signal.throwIfAborted();
       applyTechnique(ctx.lmMode, id, root, textures, white, ctx.renderer, ctx.ledger);
