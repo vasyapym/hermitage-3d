@@ -6,14 +6,14 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ st-george merge · 2026-12-14 (the sg-sitting lane: the optical envelope's export — 1,411 faces restored; the ornament deferred by the D2 guard; the golden battery pending — this room has no goldens)
+Tree: main @ st-george-improve merge · 2026-12-19 (five cloth heads landed; close ACCEPT; the sitting pending)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: none open — the sg-sitting lane merged (the round's own close ruled the delivery; the owner's sitting pending)
+Lanes: none open — the sg-improve lane merged (close ACCEPT at 21b2cf4; delivery pushed; the owner's sitting pending)
 
 - The sg-room review's F1 — LANDED on the lane (f5bfd8f: the UV write + the stage gate; B — the lightmaps regenerated; 27,370 → 0 collapsed; the gain is the sitting's first knob) → docs/archive/2026-12-07-sgroom.md
 - The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
 Owed:
-- st-george sitting — closes on the owner's eye at the deployed build (the IMG_0229 spot; the crawl question routes D1: crawl→mips, static texel steps→the shader-side bicubic, dim grain→bake samples/denoise, soft/blocky→storage levels by a budget ruling) + the S2 west-pocket export (15 faces, the next round's first job) + the ornament's separate-crown round (needs per-shaft capital geometry + a triangle ruling) → docs/archive/2026-12-13-stgeorge.md
+- st-george improve sitting — owner's eye at deployed build (walk/upward/yaw; dark; terminal ends; IMG_0229 crawl Q→D1; S2 15 faces; crowns) → docs/archive/2026-12-19-stgeorge-improve.md
 - sq-improve sitting — closes on the owner's foot-of-column verdicts (the five questions) + the flips' re-baseline disposition → docs/archive/2026-12-12-sqimprove.md#the-sitting
 - sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting
 - SG batteries — sg-room's verdict landed (99/5/22: the 4 prior flips + 1 box-class touch-rail); the re-baselines ride the sittings; sg-improve's retry disposition is the owner's word → docs/archive/2026-12-06-sgroom.md#the-battery-verdict
@@ -26,7 +26,7 @@ Owed:
 - Turn-cascade/Mac references — closes on held-stop/wall-order rulings and assigned re-baseline DEC → docs/archive/2026-12-06-sgroom.md#carry-turncascade
 - rg-improve — closes on the owner's sitting: the merged build's frame judgment + the runner/sash verdicts and the goldens' re-baseline → docs/archive/2026-12-06-sgroom.md#carry-rg · 2026-12-07-rg-furnish.md
 
-Recent: 2026-12-14 st-george → docs/archive/2026-12-13-stgeorge.md · 2026-12-13 sq-improve2 → docs/archive/2026-12-13-sqimprove2.md · 2026-12-13 sq-improve → docs/archive/2026-12-12-sqimprove.md · 2026-12-13 sg-atlas (017e7b7)
+Recent: 2026-12-19 st-george-improve → docs/archive/2026-12-19-stgeorge-improve.md · 2026-12-14 st-george → docs/archive/2026-12-13-stgeorge.md · 2026-12-13 sq-improve2 → docs/archive/2026-12-13-sqimprove2.md
 
 ## Standing protocol
 
