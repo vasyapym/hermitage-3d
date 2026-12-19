@@ -25,6 +25,9 @@ import {
 export type { ClothCoord, ClothPatch, ClothRole, ClothVec3 } from './cloth-address.generated';
 export { CLOTH_ADDRESS_ATTRIBUTE, CLOTH_PATCHES, CLOTH_ROLES } from './cloth-address.generated';
 
+/** Material name of the throne-cloth primitive (slot 11). */
+export const CLOTH_MATERIAL_NAME = 'throne-cloth';
+
 /** Role 0: ordinary cloth (no decorative role; u = v = 0). */
 export const CLOTH_PLAIN_ROLE = 0;
 
@@ -147,7 +150,7 @@ export function bindClothAddress(root: THREE.Object3D, ledger: RoomLedger): void
     const mesh = node as THREE.Mesh;
     if (!mesh.isMesh) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    if (!materials.some((material) => material.name === 'throne-cloth')) return;
+    if (!materials.some((material) => material.name === CLOTH_MATERIAL_NAME)) return;
     bindGeometry(mesh.geometry, mesh.matrixWorld, ledger);
   });
 }
