@@ -332,6 +332,8 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
     /^tests\/st-george-cloth-address\.test\.ts$/,
     // head carpet-galloon (round 1): the cloth ornament hook/cache/lifecycle + galloon test
     /^tests\/st-george-carpet-galloon\.test\.ts$/,
+    // head velvet-falls (round 1): fall profile orientation, cord axes and foot/clearance test
+    /^tests\/st-george-velvet-falls\.test\.ts$/,
     // the asset chain's own lane files (the record's FILES block + amendment 7's rows)
     /^tools\/st-george\//,
     /^tools\/bake-logs\/st-george/,

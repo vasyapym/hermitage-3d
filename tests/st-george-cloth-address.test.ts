@@ -395,6 +395,41 @@ describe('cloth-address binding — actual delivered triangles', () => {
     expect(plainVertices).toHaveLength(16);
   });
 
+  it('orients the two broad fall fronts with s = 0 on the eagle side and v = 0 at the top', () => {
+    const bound = buildBound();
+    const axisZ = 14.5;
+    for (const key of ['fall-south-front', 'fall-north-front'] as const) {
+      const patch = CLOTH_PATCHES.find((candidate) => candidate.key === key)!;
+      const ids = [
+        ...new Set(fix.triangles.filter((t) => t.face === patch.face).flatMap((t) => t.ids)),
+      ];
+      expect(ids).toHaveLength(4);
+      const corners = ids.map((id) => {
+        const u = bound.data[id * 3 + 1]!;
+        const v = bound.data[id * 3 + 2]!;
+        const s = key === 'fall-south-front' ? patch.width - u : u;
+        return {
+          s,
+          v,
+          y: fix.world[id * 3 + 1]!,
+          z: fix.world[id * 3 + 2]!,
+        };
+      });
+      const s0 = corners.filter((corner) => Math.abs(corner.s) < 1e-4);
+      const sW = corners.filter((corner) => Math.abs(corner.s - patch.width) < 1e-4);
+      expect(s0).toHaveLength(2);
+      expect(sW).toHaveLength(2);
+      const innerDistance = Math.min(...sW.map((corner) => Math.abs(corner.z - axisZ)));
+      for (const corner of s0) {
+        expect(Math.abs(corner.z - axisZ)).toBeLessThan(innerDistance);
+      }
+      for (const corner of corners) {
+        // v grows downward from the real top edge; the quantized corner sits within 2 epsilon.
+        expect(Math.abs(corner.y - (patch.max[1]! - corner.v))).toBeLessThan(2 * EPS);
+      }
+    }
+  });
+
   it('proves no delivered cloth vertex is shared across law faces', () => {
     const facesByVertex = new Map<number, Set<string>>();
     for (const triangle of fix.triangles) {

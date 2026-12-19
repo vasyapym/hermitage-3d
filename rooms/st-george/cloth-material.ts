@@ -8,6 +8,7 @@
  */
 import type * as THREE from 'three';
 import { CLOTH_MATERIAL_NAME, CLOTH_PATCHES, CLOTH_ROLES, type ClothPatch } from './cloth-address';
+import { CLOTH_FALLS_GLSL, FALL_LAYOUT } from './cloth-falls';
 
 /** Composed onto the charted program cache key for the cloth program only. */
 export const CLOTH_ORNAMENT_CACHE_SUFFIX = 'sg-cloth';
@@ -67,10 +68,10 @@ export const CARPET_GALLOON = (() => {
 const glslFloat = (value: number): string => value.toFixed(5);
 
 /**
- * Shared filtered coverage (D3b): exact 1D box-filter coverage of the band
- * |d| <= halfWidth over a pixel footprint px in the same units (metres). Resolved
- * features get a one-pixel antialiased edge; features thinner than the footprint fade
- * linearly as width/px (energy-preserving, no minimum screen width, no fattening).
+ * Shared filtered coverage: exact 1D box-filter coverage of the band |d| <= halfWidth
+ * over a pixel footprint px in the same units (metres). Resolved features get a
+ * one-pixel antialiased edge; features thinner than the footprint fade linearly as
+ * width/px (energy-preserving, no minimum screen width, no fattening).
  */
 const CLOTH_COVERAGE_GLSL = `
 float sgClothCover( float d, float halfWidth, float px ) {
@@ -83,7 +84,7 @@ float sgClothCover( float d, float halfWidth, float px ) {
 `;
 
 /**
- * Shared analytic raised cord (D2a): one body, a finer crown displaced toward the
+ * Shared analytic raised cord: one body, a finer crown displaced toward the
  * upper/inward side, and a narrow wine seating seam hugging the upper edge.
  * `sgClothCordMasks( d, w, px )` returns vec3( seam, body, crest ) coverages for a
  * signed coordinate d (metres from the cord centre; negative = upper/inward) of body
@@ -106,7 +107,7 @@ vec3 sgClothApplyCord( vec3 albedo, vec3 cord, vec3 bodyCol, vec3 crestCol, floa
 `;
 
 /** Complete cloth ornament fragment helpers + role entry. */
-const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}
+const CLOTH_ORNAMENT_GLSL = `${CLOTH_COVERAGE_GLSL}${CLOTH_CORD_GLSL}${CLOTH_FALLS_GLSL}
 vec3 sgClothCarpetGalloon( vec3 albedo, vec2 uv, float px ) {
   float d = uv.y - ${glslFloat(CARPET_GALLOON.centre)};
   vec3 cord = sgClothCordMasks( d, ${glslFloat(CARPET_CORD_HALF_WIDTH)}, px );
@@ -116,6 +117,12 @@ vec3 sgClothOrnament( vec3 albedo, float role, vec2 uv, vec2 dx, vec2 dy ) {
   vec2 px = abs( dx ) + abs( dy );
   if ( role > ${glslFloat(CARPET_ROLE_MIN - 0.5)} && role < ${glslFloat(CARPET_ROLE_MAX + 0.5)} )
     return sgClothCarpetGalloon( albedo, uv, px.y );
+  if ( role == ${glslFloat(CLOTH_ROLES.fallSouthFront)} )
+    return sgClothFallFront( albedo, ${glslFloat(FALL_LAYOUT.width)} - uv.x, uv.y, px.x );
+  if ( role == ${glslFloat(CLOTH_ROLES.fallNorthFront)} )
+    return sgClothFallFront( albedo, uv.x, uv.y, px.x );
+  if ( role == ${glslFloat(CLOTH_ROLES.fallSouthInner)} || role == ${glslFloat(CLOTH_ROLES.fallNorthInner)} )
+    return sgClothFallTurn( albedo, uv.x );
   return albedo;
 }
 `;
