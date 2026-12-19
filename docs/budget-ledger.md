@@ -50,6 +50,7 @@ that decides whether a next round's declared allowance fits. The project-course 
 ## Open reservations
 
 | sq-improve2 (head `shaft-rake`) | shared JS gzip ≤ **+1,500 B gz** — the per-fragment southern field + the position/normal varyings arrive, the height-only gain curve and its stations retire (the net is declared at the commit) | declared pre-commit · 2026-12-13 · one ordered batch on main · +1,967 spent through the mobile-fix commit (605 + 312 + 440 + 15 + 595) — the owner's late mobile addendum spent +595 beyond the declared ≤ +1,500, the reservation amended at the close (the hard cap holds with 37,066 spare); the sqground=0 twin arm recorded as a capture-only host addition (the owner's word: harmless, kept) |
+| sg-light | shared JS ≤ +12,000 B gz (3 heads; other rooms identical) | declared 2026-12-19 · base f1824b7 · spare 28,748 |
 
 
 **Update log:** cut — history lives in the round archives.
