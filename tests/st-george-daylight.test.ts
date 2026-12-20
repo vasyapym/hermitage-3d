@@ -325,7 +325,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     }
 
     // Only the six gilt programs emit the metallic specular return; chandelier-gilt is the
-    // suspended compile-time specialisation within that same metallic family.
+    // shared standing/suspended compile-time specialisation within that same metallic family.
     expect(giltNames).toHaveLength(6);
     for (const name of giltNames) {
       const shader = compile(material(name));
@@ -344,7 +344,10 @@ describe('St George daylight — receiver specialisation and cloth owner composi
         );
         expect(fs).toContain(
           '#ifdef SG_DL_CHANDELIER\n' +
-            '  float daySpec = dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) );\n' +
+            '  bool hanging = p.y > 14.92500;\n' +
+            '  float daySpec = hanging\n' +
+            '    ? dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) )\n' +
+            '    : dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
             '#else\n' +
             '  float daySpec = dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
             '#endif',
@@ -355,8 +358,9 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       }
     }
 
-    // Fourth taste batch, B4/B5: one daytime pair whose broad member is a smooth shoulder on
-    // the suspended metal only; evening glass and fixture lobes remain cubic (`.x` only).
+    // Fourth/fifth taste batches, B4/B5/C1: one daytime pair whose broad member is a smooth
+    // shoulder on the suspended metal only, selected at the fixed empty-space height within
+    // the shared chandelier-gilt program; evening glass and fixture lobes remain cubic.
     const giltFs = compile(material('capital-gilt')).fragmentShader;
     expect(giltFs).toContain('vec3 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {');
     expect(giltFs).toContain('float s3 = s * s * s;');
@@ -372,7 +376,10 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     );
     expect(giltFs).toContain(
       '#ifdef SG_DL_CHANDELIER\n' +
-        '  float daySpec = dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) );\n' +
+        '  bool hanging = p.y > 14.92500;\n' +
+        '  float daySpec = hanging\n' +
+        '    ? dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) )\n' +
+        '    : dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
         '#else\n' +
         '  float daySpec = dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
         '#endif',

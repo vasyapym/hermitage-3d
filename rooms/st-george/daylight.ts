@@ -1,7 +1,7 @@
 // rooms/st-george/daylight.ts
 /**
  * St George's receiver-side daylight response — light round head 2 (the two long walls),
- * tuned by the fourth taste batch.
+ * tuned by the fifth taste batch.
  *
  * A compact, smooth room-space field for the charted receiver materials, composed around the
  * two real finite window banks (z = wallZ0 / wallZ1, bays along x, tier band centred in y):
@@ -36,11 +36,16 @@
  *   - a restrained broad directional return of the same source through the existing
  *     metallic specular response, emitted only on the metallic gilt programs (radiance *
  *     metalness), with separate day/evening state radiances: the directional daylight pair is
- *     a cubic broad straw plus a narrower s^12 catch on architectural and throne gilt, while
- *     suspended chandelier gilt (the same material continuation, specialised at compile time)
- *     replaces only the broad cubic member with a wider smooth shoulder s²(3−2s) on the same
- *     bank alignment — one pair, not three additive day lobes. The evening glass and fixture
- *     lobes remain cubic on all gilt;
+ *     a cubic broad straw plus a narrower s^12 catch on architectural and throne gilt. The
+ *     exported `chandelier-gilt` slot contains both the standing standards and the suspended
+ *     chandeliers; its material/program specialisation is chosen at compile time, and within
+ *     that program a fixed height selection in empty space between the two separated groups
+ *     decides which response applies — an economical separation of two groups of metal that
+ *     happen to share one exported slot, not a measure of shadow or occlusion. Standing work
+ *     retains the ordinary cubic straw, suspended work replaces only the broad member with a
+ *     wider smooth shoulder s²(3−2s) on the same bank alignment, and both share the same
+ *     narrow catch — one pair, not three additive day lobes. The two evening glass and
+ *     fixture lobes are unchanged and remain cubic on all gilt;
  *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
  *     that is the existing projecting glazing bars (merged into that slot) inside the actual
  *     opening rectangles close to the pane plane, attenuated by the illumination already in
@@ -134,6 +139,9 @@ const WARM_RETURN = [1.67, 1.0, 0.46] as const;
 /** Centre of light in height from the shared tier centres; the upper tier is freer, so it
  *  carries the larger share (0.65 upper / 0.35 lower). */
 const BANK_Y = SG_OPENINGS.lowerCentreY * 0.35 + SG_OPENINGS.upperCentreY * 0.65;
+/** The standing and suspended fixtures share chandelier-gilt. The highest standing
+ *  metal is 12.9 m and the lowest suspended metal 16.95 m; select in the empty gap. */
+const HANGING_GILT_SPLIT_Y = 14.925;
 const HALF_X = (SG_ROOM.x1 - SG_ROOM.x0) / 2;
 const MID_X = (SG_ROOM.x0 + SG_ROOM.x1) / 2;
 /** Vertical-offset softening floor (m) near a bank plane: keeps the near bank thick, not pointlike. */
@@ -149,10 +157,13 @@ const VERTICAL_FLOOR = 0.2;
  * banks; `reachRadius` is the soft 5 m reach of the upper/end passage. `specularCool` is the
  * existing evening glass coefficient; `specularDay`/`specularCatch` are the daylight-only
  * two-width metal return on architectural and throne gilt (cubic broad straw plus a narrower
- * s^12 catch); `specularChandelierDay` replaces `specularDay` on suspended chandelier gilt
- * only, pairing the same s^12 catch with a wider smooth shoulder s²(3−2s) in that same
- * daylight lobe, not a third additive lobe. The evening glass and fixture lobes remain cubic
- * on all gilt.
+ * s^12 catch). The exported `chandelier-gilt` slot contains both standing and suspended
+ * fixtures: its compile-time program specialisation (`SG_DL_CHANDELIER`) is separate from the
+ * within-program height choice in empty space between the standing metal (ordinary cubic
+ * broad member, `specularDay`) and the suspended metal (`specularChandelierDay`, the same
+ * s^12 catch paired with a wider smooth shoulder s²(3−2s) in that same daylight lobe, not a
+ * third additive lobe). The two evening glass and fixture lobes are unchanged and remain
+ * cubic on all gilt.
  */
 export const SG_DAYLIGHT = {
   wrap: 0.24,
@@ -393,7 +404,10 @@ vec3 sgDaylightSpecular( vec3 w, vec3 p, vec3 n, vec3 viewDir ) {
   vec3 s1 = ${f(bank.weightZ1)} * sgDaylightSpecLobe( r, v1, ${f(bank.radius)} );
   vec3 dayLobes = ${f(bank.dayKey)} * s0 + ${f(bank.dayFill)} * s1;
 #ifdef SG_DL_CHANDELIER
-  float daySpec = dot( dayLobes.zy, vec2( ${f(SG_DAYLIGHT.specularChandelierDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
+  bool hanging = p.y > ${f(HANGING_GILT_SPLIT_Y)};
+  float daySpec = hanging
+    ? dot( dayLobes.zy, vec2( ${f(SG_DAYLIGHT.specularChandelierDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) )
+    : dot( dayLobes.xy, vec2( ${f(SG_DAYLIGHT.specularDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
 #else
   float daySpec = dot( dayLobes.xy, vec2( ${f(SG_DAYLIGHT.specularDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
 #endif
@@ -423,8 +437,10 @@ const SPECULAR_CALL =
  * the room-local receiver wrapper and from the existing cloth owner (no extra cloth wrapper).
  * The part define names the receiving material's continuation (wall, shaft, ceiling, wood,
  * relief, gilt, chandelier or cloth); chandelier is a compile-time specialisation of gilt
- * (it receives both SG_DL_GILT and SG_DL_CHANDELIER), still metallic-only, and the metallic
- * specular return is emitted only for the metallic gilt programs.
+ * for the shared `chandelier-gilt` slot, which contains both standing and suspended fixtures
+ * (it receives both SG_DL_GILT and SG_DL_CHANDELIER, still metallic-only; the standing vs
+ * suspended choice is made inside that program by a fixed height selection in empty space),
+ * and the metallic specular return is emitted only for the metallic gilt programs.
  */
 export function patchDaylightShader(
   shader: THREE.WebGLProgramParametersWithUniforms,
