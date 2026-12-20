@@ -57,12 +57,17 @@
  *     angle keeps it modest looking down and livelier along the floor; the shared cool
  *     source vectors weighted by the raw `sgState` weights carry the windows' colour and
  *     state strength (so the day return recedes at dusk and night), and the lower tier
- *     carries the same shared pane foot attenuation as the glass. Aperture boundaries
- *     soften with the reflected path length and the bay repetition dissolves towards the
- *     bank's mean pane fill in the distance; the bank fades across the real finite ends and
- *     the analytic wall intersection is clipped to the bank's own x range, so no return
- *     continues through an end wall or onto the non-parquet dais geometry. The balance
- *     numbers in `SG_DAYLIGHT.parquet` are a raw draft for the next creative sitting;
+ *     carries the same shared pane foot attenuation as the glass. Along the bank the
+ *     individual aperture is the difference of two smoothsteps over one fixed softening
+ *     interval derived from the clear bay spacing (half the gap between adjacent panes),
+ *     so the softened tails of neighbouring openings meet at the bay midpoint with zero
+ *     value and slope while both edges still shape the centre; a partial near fraction of
+ *     that individual-aperture detail then dissolves smoothly to the bank's mean pane fill
+ *     with reflected path length. The tier edges soften with the reflected path length
+ *     only and stop just short of the pane half-height; the bank fades across the real
+ *     finite ends and the analytic wall intersection is clipped to the bank's own x range,
+ *     so no return continues through an end wall or onto the non-parquet dais geometry.
+ *     The varnish numbers in `SG_DAYLIGHT.parquet` carry the creative tuning;
  *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
  *     that is the existing projecting glazing bars (merged into that slot) inside the actual
  *     opening rectangles close to the pane plane, attenuated by the illumination already in
@@ -171,6 +176,8 @@ const PARQUET_PANE_Z0 = SG_ROOM.wallZ0 + SG_OPENINGS.paneInset;
 const PARQUET_PANE_Z1 = SG_ROOM.wallZ1 - SG_OPENINGS.paneInset;
 /** Mean luminous-glass fill fraction of one bay (46 % authored pane width). */
 const PARQUET_FILL_X = (2 * SG_OPENINGS.paneHalfWidth) / SG_OPENINGS.bayPitch;
+/** Half the clear interval between panes: softened neighbouring apertures just meet. */
+const PARQUET_SOFT_X = 0.5 * SG_OPENINGS.bayPitch - SG_OPENINGS.paneHalfWidth;
 
 /**
  * Shared St George daylight field parameters and per-state source vectors. Colours are
@@ -188,11 +195,13 @@ const PARQUET_FILL_X = (2 * SG_OPENINGS.paneHalfWidth) / SG_OPENINGS.bayPitch;
  * broad member, `specularDay`) and the suspended metal (`specularChandelierDay`, the same
  * s^12 catch paired with a wider smooth shoulder s²(3−2s) in that same daylight lobe, not a
  * third additive lobe). The two evening glass and fixture lobes are unchanged and remain
- * cubic on all gilt. `parquet` is the raw-draft varnish return on the two wood slots only:
- * `f0` its normal-incidence reflectance, `gain` the overall radiance scale, `softFloor` /
- * `softSlope` / `softMax` the wall-space aperture edge softening (m, m per m of reflected
- * path, cap), and `detailStart` / `detailEnd` the reflected-path distances (m) over which
- * the repeating bay contrast dissolves into the mean pane fill.
+ * cubic on all gilt. `parquet` is the varnish return on the two wood slots only: `f0` its
+ * normal-incidence reflectance, `gain` the overall radiance scale, `softFloor` /
+ * `softSlope` / `softMax` the wall-space vertical tier-edge softening (m, m per m of
+ * reflected path, cap), `detailNear` the near fraction of individual-aperture detail, and
+ * `detailStart` / `detailEnd` the reflected-path distances (m) over which that detail
+ * dissolves into the bank's mean pane fill. The along-bank aperture interval is fixed by
+ * the clear bay spacing, not a tuning member.
  */
 export const SG_DAYLIGHT = {
   wrap: 0.24,
@@ -230,15 +239,16 @@ export const SG_DAYLIGHT = {
   specularChandelierDay: 0.24,
   specularCatch: 0.11,
   specularWarm: 0.42,
-  /** Raw-draft varnish return balance for the next creative sitting (not taste-final). */
+  /** Varnish: soft individual openings passing into a quieter continuous bank at distance. */
   parquet: {
     f0: 0.045,
-    gain: 0.42,
-    softFloor: 0.15,
-    softSlope: 0.048,
-    softMax: 0.85,
-    detailStart: 8.0,
-    detailEnd: 40.0,
+    gain: 0.36,
+    softFloor: 0.32,
+    softSlope: 0.052,
+    softMax: 1.06,
+    detailNear: 0.84,
+    detailStart: 6.0,
+    detailEnd: 35.0,
   },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
@@ -473,9 +483,11 @@ const PARQUET_GLSL = `vec3 sgParquetReturn( vec3 eye, vec3 p, vec3 n, vec3 w ) {
     * ( 1.0 - smoothstep( ${f(PARQUET_PANE_X1)}, ${f(SG_ROOM.x1)}, q.x ) );
   if ( bankX <= 0.0 ) return vec3( 0.0 );
   float soft = min( ${f(parquet.softFloor)} + ${f(parquet.softSlope)} * t, ${f(parquet.softMax)} );
+  float softX = ${f(PARQUET_SOFT_X)};
   float dx = abs( fract( ( q.x - ${f(SG_ROOM.x0)} ) / ${f(SG_OPENINGS.bayPitch)} ) - 0.5 ) * ${f(SG_OPENINGS.bayPitch)};
-  float paneX = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfWidth)} - soft, ${f(SG_OPENINGS.paneHalfWidth)} + soft, dx );
-  float detail = 1.0 - smoothstep( ${f(parquet.detailStart)}, ${f(parquet.detailEnd)}, t );
+  float paneX = smoothstep( -softX, softX, dx + ${f(SG_OPENINGS.paneHalfWidth)} )
+              - smoothstep( -softX, softX, dx - ${f(SG_OPENINGS.paneHalfWidth)} );
+  float detail = ${f(parquet.detailNear)} * ( 1.0 - smoothstep( ${f(parquet.detailStart)}, ${f(parquet.detailEnd)}, t ) );
   float xCover = mix( ${f(PARQUET_FILL_X)}, paneX, detail );
   float lower = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfHeight)} - soft, ${f(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${f(SG_OPENINGS.lowerCentreY)} ) );
   float upper = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfHeight)} - soft, ${f(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${f(SG_OPENINGS.upperCentreY)} ) );

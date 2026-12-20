@@ -476,8 +476,11 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(parquetFs).toContain(
       `float dx = abs( fract( ( q.x - ${ff(SG_ROOM.x0)} ) / ${ff(SG_OPENINGS.bayPitch)} ) - 0.5 ) * ${ff(SG_OPENINGS.bayPitch)};`,
     );
+    const softX = 0.5 * SG_OPENINGS.bayPitch - SG_OPENINGS.paneHalfWidth;
+    expect(parquetFs).toContain(`float softX = ${ff(softX)};`);
     expect(parquetFs).toContain(
-      `float paneX = 1.0 - smoothstep( ${ff(SG_OPENINGS.paneHalfWidth)} - soft, ${ff(SG_OPENINGS.paneHalfWidth)} + soft, dx );`,
+      `float paneX = smoothstep( -softX, softX, dx + ${ff(SG_OPENINGS.paneHalfWidth)} )\n` +
+        `              - smoothstep( -softX, softX, dx - ${ff(SG_OPENINGS.paneHalfWidth)} );`,
     );
     expect(parquetFs).toContain(
       `float lower = 1.0 - smoothstep( ${ff(SG_OPENINGS.paneHalfHeight)} - soft, ${ff(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${ff(SG_OPENINGS.lowerCentreY)} ) );`,
@@ -497,7 +500,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       `float soft = min( ${ff(p.softFloor)} + ${ff(p.softSlope)} * t, ${ff(p.softMax)} );`,
     );
     expect(parquetFs).toContain(
-      `float detail = 1.0 - smoothstep( ${ff(p.detailStart)}, ${ff(p.detailEnd)}, t );`,
+      `float detail = ${ff(p.detailNear)} * ( 1.0 - smoothstep( ${ff(p.detailStart)}, ${ff(p.detailEnd)}, t ) );`,
     );
     expect(parquetFs).toContain(
       `float xCover = mix( ${ff((2 * SG_OPENINGS.paneHalfWidth) / SG_OPENINGS.bayPitch)}, paneX, detail );`,
@@ -656,15 +659,16 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(SG_DAYLIGHT.specularChandelierDay).toBe(0.24);
     expect(SG_DAYLIGHT.specularCatch).toBe(0.11);
     expect(SG_DAYLIGHT.specularWarm).toBe(0.42);
-    // Head 3 parquet-return raw draft (creative-owned; update with the next tuning sitting).
+    // Head 3 parquet-return varnish tuning batch 1 (creative-owned pins).
     const q = SG_DAYLIGHT.parquet;
     expect(q.f0).toBe(0.045);
-    expect(q.gain).toBe(0.42);
-    expect(q.softFloor).toBe(0.15);
-    expect(q.softSlope).toBe(0.048);
-    expect(q.softMax).toBe(0.85);
-    expect(q.detailStart).toBe(8.0);
-    expect(q.detailEnd).toBe(40.0);
+    expect(q.gain).toBe(0.36);
+    expect(q.softFloor).toBe(0.32);
+    expect(q.softSlope).toBe(0.052);
+    expect(q.softMax).toBe(1.06);
+    expect(q.detailNear).toBe(0.84);
+    expect(q.detailStart).toBe(6.0);
+    expect(q.detailEnd).toBe(35.0);
     expect(q.f0).toBeGreaterThan(0);
     expect(q.f0).toBeLessThan(1);
     expect(q.gain).toBeGreaterThan(0);
@@ -672,6 +676,8 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(q.softSlope).toBeGreaterThan(0);
     expect(q.softMax).toBeGreaterThan(q.softFloor);
     expect(q.softMax).toBeLessThan(2 * SG_OPENINGS.paneHalfHeight);
+    expect(q.detailNear).toBeGreaterThan(0);
+    expect(q.detailNear).toBeLessThan(1);
     expect(q.detailStart).toBeGreaterThan(0);
     expect(q.detailEnd).toBeGreaterThan(q.detailStart);
   });
