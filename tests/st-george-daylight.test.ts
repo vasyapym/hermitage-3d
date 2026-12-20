@@ -86,7 +86,7 @@ const expectReceiverProgram = (shader: Shader): void => {
   expect(fs).toContain('float sgBankDiffuse(');
   expect(fs).toContain('vec2 sgDaylightPassage(');
   expect(fs).toContain('vec3 sgDaylightIrradiance(');
-  expect(fs).toContain('vec2 sgDaylightSpecLobe(');
+  expect(fs).toContain('vec3 sgDaylightSpecLobe(');
   expect(fs).toContain('vec3 sgDaylightSpecular(');
 };
 
@@ -151,16 +151,23 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(material('relief').customProgramCacheKey()).toBe(
       'zimny-sg-chart-v2-a|sg-daylight:relief',
     );
-    const giltNames = [
+    const ordinaryGiltNames = [
       'capital-gilt',
       'balcony-gilt',
       'ornament-gilt',
       'throne-gilt',
       'eagle-plate',
-      'chandelier-gilt',
     ];
-    for (const name of giltNames)
+    const giltNames = [...ordinaryGiltNames, 'chandelier-gilt'];
+    for (const name of ordinaryGiltNames)
       expect(material(name).customProgramCacheKey()).toBe('zimny-sg-chart-v2-a|sg-daylight:gilt');
+    // Chandelier is a compile-time specialisation within gilt, not a new metallic family.
+    expect(material('chandelier-gilt').customProgramCacheKey()).toBe(
+      'zimny-sg-chart-v2-a|sg-daylight:chandelier',
+    );
+    expect(material('chandelier-gilt').customProgramCacheKey()).toBe(
+      `${baseKey}|${DAYLIGHT_CACHE_SUFFIX}:chandelier`,
+    );
     // The residual ordinary stone keeps the unsuffixed continuation.
     for (const name of ['balcony-stone', 'throne-stone'])
       expect(material(name).customProgramCacheKey()).toBe('zimny-sg-chart-v2-a|sg-daylight');
@@ -263,7 +270,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       '#ifndef SG_DL_WOOD\n',
     );
     expect(marbleFs).toContain('  passage.y *= 0.35;');
-    expect(marbleFs).toContain('  passage.y *= 1.55;');
+    expect(marbleFs).toContain('  passage.y *= 2.55;');
     expect(marbleFs).toContain('  passage.x *= mix( 0.60, 1.0, ground );');
     expect(marbleFs).toContain('  passage.y *= 0.60;');
     expect(marbleFs).toContain('float openLight = w.x * mask;');
@@ -283,8 +290,8 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(marbleFs).toContain(
       `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
     );
-    expect(marbleFs).toContain('base = mix( base, vec3( reliefY ), 0.40 * w.x );');
-    expect(marbleFs).toContain('field = 0.70 * w.x * dayField + 0.64 * eveningField;');
+    expect(marbleFs).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
+    expect(marbleFs).toContain('field = 0.405 * w.x * dayField + 0.64 * eveningField;');
 
     const read = marbleFs.indexOf(
       'vec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;',
@@ -312,34 +319,64 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       if (define) expect(fs.startsWith(`#define SG_DL_${define} 1\n`)).toBe(true);
       else expect(fs.startsWith('in highp vec3 vSgWorld;')).toBe(true);
       expect(fs).not.toContain('#define SG_DL_WALL 1\n');
+      expect(fs).not.toContain('#define SG_DL_CHANDELIER 1');
       expect(fs.split(IRRADIANCE_CALL)).toHaveLength(2);
       expect(fs.split(SPECULAR_CALL)).toHaveLength(1);
     }
 
-    // Only the six gilt programs emit the metallic specular return.
+    // Only the six gilt programs emit the metallic specular return; chandelier-gilt is the
+    // suspended compile-time specialisation within that same metallic family.
+    expect(giltNames).toHaveLength(6);
     for (const name of giltNames) {
       const shader = compile(material(name));
       expectReceiverProgram(shader);
       const fs = shader.fragmentShader;
-      expect(fs.startsWith('#define SG_DL_GILT 1\n')).toBe(true);
       expect(fs.split(IRRADIANCE_CALL)).toHaveLength(2);
       expect(fs.split(SPECULAR_CALL)).toHaveLength(2);
       expect(fs).toContain('material.metalness');
+      if (name === 'chandelier-gilt') {
+        // Both active defines precede the shared field; the conditional text in DAYLIGHT_GLSL
+        // is not an active define.
+        expect(fs.startsWith('#define SG_DL_GILT 1\n#define SG_DL_CHANDELIER 1\n')).toBe(true);
+        expect(fs.split('#define SG_DL_CHANDELIER 1')).toHaveLength(2);
+        expect(fs.indexOf('#define SG_DL_CHANDELIER 1')).toBeLessThan(
+          fs.indexOf('in highp vec3 vSgWorld;'),
+        );
+        expect(fs).toContain(
+          '#ifdef SG_DL_CHANDELIER\n' +
+            '  float daySpec = dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) );\n' +
+            '#else\n' +
+            '  float daySpec = dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
+            '#endif',
+        );
+      } else {
+        expect(fs.startsWith('#define SG_DL_GILT 1\nin highp vec3 vSgWorld;')).toBe(true);
+        expect(fs).not.toContain('#define SG_DL_CHANDELIER 1');
+      }
     }
 
-    // Second taste batch, F: two-width daylight lobe, separate state radiances, unchanged
-    // pencil-thin fixture cubic (`.x` only).
+    // Fourth taste batch, B4/B5: one daytime pair whose broad member is a smooth shoulder on
+    // the suspended metal only; evening glass and fixture lobes remain cubic (`.x` only).
     const giltFs = compile(material('capital-gilt')).fragmentShader;
-    expect(giltFs).toContain('vec2 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {');
+    expect(giltFs).toContain('vec3 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {');
     expect(giltFs).toContain('float s3 = s * s * s;');
     expect(giltFs).toContain('float s6 = s3 * s3;');
-    expect(giltFs).toContain('return vec2( s3, s6 * s6 ) / ( 1.0 + r2 / ( radius * radius ) );');
+    expect(giltFs).toContain('float suspended = s * s * ( 3.0 - 2.0 * s );');
     expect(giltFs).toContain(
-      '  vec2 s0 = 1.08000 * sgDaylightSpecLobe( r, v0, 60.00000 );\n' +
-        '  vec2 s1 = 0.84000 * sgDaylightSpecLobe( r, v1, 60.00000 );',
+      'return vec3( s3, s6 * s6, suspended ) / ( 1.0 + r2 / ( radius * radius ) );',
     );
-    expect(giltFs).toContain('vec2 dayLobes = 1.26000 * s0 + 0.82000 * s1;');
-    expect(giltFs).toContain('float daySpec = dot( dayLobes, vec2( 0.07000, 0.11000 ) );');
+    expect(giltFs).toContain(
+      '  vec3 s0 = 1.08000 * sgDaylightSpecLobe( r, v0, 60.00000 );\n' +
+        '  vec3 s1 = 0.84000 * sgDaylightSpecLobe( r, v1, 60.00000 );\n' +
+        '  vec3 dayLobes = 1.26000 * s0 + 0.82000 * s1;',
+    );
+    expect(giltFs).toContain(
+      '#ifdef SG_DL_CHANDELIER\n' +
+        '  float daySpec = dot( dayLobes.zy, vec2( 0.24000, 0.11000 ) );\n' +
+        '#else\n' +
+        '  float daySpec = dot( dayLobes.xy, vec2( 0.07000, 0.11000 ) );\n' +
+        '#endif',
+    );
     expect(giltFs).toContain('float eveningSpec = 0.11500 * ( s0.x + s1.x );');
     expect(giltFs.split('float eveningSpec = 0.11500 * ( s0.x + s1.x );')).toHaveLength(2);
     expect(giltFs).toContain(
@@ -352,7 +389,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
         `       + 0.42000 * ( w.y * ${v3(src.fixtureDusk)} + w.z * ${v3(src.fixtureNight)} ) * fixSpec;`,
     );
     const lobeFn = giltFs.slice(
-      giltFs.indexOf('vec2 sgDaylightSpecLobe('),
+      giltFs.indexOf('vec3 sgDaylightSpecLobe('),
       giltFs.indexOf('vec3 sgDaylightSpecular('),
     );
     expect(lobeFn).not.toContain('pow(');
@@ -363,13 +400,19 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(clothShader.fragmentShader.startsWith('#define SG_DL_CLOTH 1\n')).toBe(true);
     expect(clothShader.fragmentShader).toContain('sgClothOrnament(');
     expect(clothShader.fragmentShader).not.toContain('sgOpenings');
+    expect(clothShader.fragmentShader).not.toContain('#define SG_DL_CHANDELIER 1');
     expect(clothShader.fragmentShader.split(SPECULAR_CALL)).toHaveLength(1);
 
     // Emitters keep their own programs without the receiver daylight code.
     const paneShader = compile(pane);
     expect(paneShader.fragmentShader).toContain('sgOpeningsTint(');
     expect(paneShader.fragmentShader).not.toContain('sgDaylight');
-    expect(compile(flame).fragmentShader).not.toContain('sgDaylight');
+    expect(paneShader.fragmentShader).not.toContain('#define SG_DL_CHANDELIER 1');
+    expect(paneShader.fragmentShader.split(SPECULAR_CALL)).toHaveLength(1);
+    const flameFs = compile(flame).fragmentShader;
+    expect(flameFs).not.toContain('sgDaylight');
+    expect(flameFs).not.toContain('#define SG_DL_CHANDELIER 1');
+    expect(flameFs.split(SPECULAR_CALL)).toHaveLength(1);
   });
 
   it('carries the shared raw state mixture in both dual and single chart reads', () => {
@@ -490,6 +533,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(SG_DAYLIGHT.specularWarm).toBeGreaterThan(0);
     expect(SG_DAYLIGHT.specularCool).toBe(0.115);
     expect(SG_DAYLIGHT.specularDay).toBe(0.07);
+    expect(SG_DAYLIGHT.specularChandelierDay).toBe(0.24);
     expect(SG_DAYLIGHT.specularCatch).toBe(0.11);
     expect(SG_DAYLIGHT.specularWarm).toBe(0.42);
   });
@@ -522,6 +566,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     ] as const) {
       const fs = shader(name);
       expect(fs.startsWith(`#define ${define} 1\n`)).toBe(true);
+      expect(fs).not.toContain('#define SG_DL_CHANDELIER 1');
       // The white stone availability curve is guarded off wood, gilt and cloth; those
       // materials keep their own continuation instead of sharing one admission rule.
       expect(fs).toContain(
@@ -543,8 +588,8 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
     );
     expect(shader('relief')).toContain('base += 0.30 * w.x * plate;');
-    expect(shader('relief')).toContain('base = mix( base, vec3( reliefY ), 0.40 * w.x );');
-    expect(shader('relief')).toContain('field = 0.70 * w.x * dayField + 0.64 * eveningField;');
+    expect(shader('relief')).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
+    expect(shader('relief')).toContain('field = 0.405 * w.x * dayField + 0.64 * eveningField;');
     expect(shader('relief')).toContain('#ifndef SG_DL_WOOD\nvec2 sgDaylightPassage(');
     expect(shader('relief')).toContain(
       '#ifndef SG_DL_WOOD\n  vec2 passage = sgDaylightPassage( p, nn );',

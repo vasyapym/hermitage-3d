@@ -1,7 +1,7 @@
 // rooms/st-george/daylight.ts
 /**
  * St George's receiver-side daylight response — light round head 2 (the two long walls),
- * tuned by the third taste batch.
+ * tuned by the fourth taste batch.
  *
  * A compact, smooth room-space field for the charted receiver materials, composed around the
  * two real finite window banks (z = wallZ0 / wallZ1, bays along x, tier band centred in y):
@@ -18,8 +18,9 @@
  *     the overhead ground a clean daylight increment towards the long walls and an end-face
  *     traverse that is stronger near the short walls — a smooth shoulder on the signed
  *     bank-reach difference carrying more light across the inner end work without increasing
- *     the corners, with a partial upright response around cloth folds — applied on top of the
- *     local irradiance (w.x- and mask-faded, wood excluded, with shaft/cloth/gilt continuations);
+ *     the corners, with a partial upright response around cloth folds and a stronger
+ *     cloth-only end-passage response — applied on top of the local irradiance (w.x- and
+ *     mask-faded, wood excluded, with shaft/cloth/gilt continuations, and no artwork changes);
  *   - a warm interior return from below (the room's own white/warm bounce), strongest on the
  *     underside of the ceiling and filling the turns between the two banks;
  *   - a warm axial fixture lobe for the evening handover (the chandeliers on axisZ, with a
@@ -27,14 +28,19 @@
  *   - a per-state plate balance plus a local-irradiance availability mask: the white stone
  *     receivers come onto a flatter response earlier while dark pockets stay cautious, with a
  *     separate continuation for each material group (wall, shaft, ceiling, wood, relief,
- *     gilt, cloth) so that a wood surface, an ivory ground, a cylinder and the painted relief
- *     are not treated as the same receiver; the relief shares more of the daylight field with
- *     the surround while retaining its plate and unmodified drawing, its daylight
- *     neutralisation working on its current base luminance;
+ *     gilt — with chandelier as a metallic compile-time specialisation of gilt — and cloth)
+ *     so that a wood surface, an ivory ground, a cylinder and the painted relief are not
+ *     treated as the same receiver; the relief partially shares the daylight field with the
+ *     surround while retaining its plate and unmodified drawing (its daylight neutralisation
+ *     working on its current base luminance; the artwork itself is untouched);
  *   - a restrained broad directional return of the same source through the existing
- *     metallic specular response, emitted only on the gilt programs (radiance * metalness),
- *     with separate day/evening state radiances and a two-width daylight-only lobe
- *     (cubic broad straw plus a narrower s^12 catch);
+ *     metallic specular response, emitted only on the metallic gilt programs (radiance *
+ *     metalness), with separate day/evening state radiances: the directional daylight pair is
+ *     a cubic broad straw plus a narrower s^12 catch on architectural and throne gilt, while
+ *     suspended chandelier gilt (the same material continuation, specialised at compile time)
+ *     replaces only the broad cubic member with a wider smooth shoulder s²(3−2s) on the same
+ *     bank alignment — one pair, not three additive day lobes. The evening glass and fixture
+ *     lobes remain cubic on all gilt;
  *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
  *     that is the existing projecting glazing bars (merged into that slot) inside the actual
  *     opening rectangles close to the pane plane, attenuated by the illumination already in
@@ -55,7 +61,16 @@ import { SG_OPENINGS, SG_PANE_TINT, SG_ROOM, WINDOW_MATERIAL_NAME } from './open
 /** Composed onto the charted program cache key for the receiver materials only. */
 export const DAYLIGHT_CACHE_SUFFIX = 'sg-daylight';
 
-type DaylightPart = 'wall' | 'shaft' | 'ceiling' | 'wood' | 'relief' | 'gilt' | 'cloth' | '';
+type DaylightPart =
+  | 'wall'
+  | 'shaft'
+  | 'ceiling'
+  | 'wood'
+  | 'relief'
+  | 'gilt'
+  | 'chandelier'
+  | 'cloth'
+  | '';
 function daylightPart(name: string): DaylightPart {
   switch (name) {
     case 'wall-marble':
@@ -74,8 +89,9 @@ function daylightPart(name: string): DaylightPart {
     case 'ornament-gilt':
     case 'throne-gilt':
     case 'eagle-plate':
-    case 'chandelier-gilt':
       return 'gilt';
+    case 'chandelier-gilt':
+      return 'chandelier';
     case CLOTH_MATERIAL_NAME:
       return 'cloth';
     default:
@@ -132,7 +148,11 @@ const VERTICAL_FLOOR = 0.2;
  * and 0.6888), giving the freer bank a clearer distribution without changing the evening
  * banks; `reachRadius` is the soft 5 m reach of the upper/end passage. `specularCool` is the
  * existing evening glass coefficient; `specularDay`/`specularCatch` are the daylight-only
- * two-width metal return (cubic broad straw plus a narrower s^12 catch).
+ * two-width metal return on architectural and throne gilt (cubic broad straw plus a narrower
+ * s^12 catch); `specularChandelierDay` replaces `specularDay` on suspended chandelier gilt
+ * only, pairing the same s^12 catch with a wider smooth shoulder s²(3−2s) in that same
+ * daylight lobe, not a third additive lobe. The evening glass and fixture lobes remain cubic
+ * on all gilt.
  */
 export const SG_DAYLIGHT = {
   wrap: 0.24,
@@ -167,6 +187,7 @@ export const SG_DAYLIGHT = {
   returnFloor: 0.09,
   specularCool: 0.115,
   specularDay: 0.07,
+  specularChandelierDay: 0.24,
   specularCatch: 0.11,
   specularWarm: 0.42,
   source: {
@@ -318,8 +339,8 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #elif defined( SG_DL_RELIEF )
   base += 0.30 * w.x * plate;
   float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
-  base = mix( base, vec3( reliefY ), 0.40 * w.x );
-  field = 0.70 * w.x * dayField + 0.64 * eveningField;
+  base = mix( base, vec3( reliefY ), 0.52 * w.x );
+  field = 0.405 * w.x * dayField + 0.64 * eveningField;
 #elif defined( SG_DL_GILT )
   float ground = smoothstep( 0.58, 0.96, -nn.y ) * smoothstep( 18.75, 19.70, p.y );
   base += 0.26 * w.x * ( 1.0 - ground ) * plate;
@@ -336,7 +357,7 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #ifdef SG_DL_SHAFT
   passage.y *= 0.35;
 #elif defined( SG_DL_CLOTH )
-  passage.y *= 1.55;
+  passage.y *= 2.55;
 #elif defined( SG_DL_GILT )
   passage.x *= mix( 0.60, 1.0, ground );
   passage.y *= 0.60;
@@ -356,21 +377,26 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #endif
   return result;
 }
-vec2 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {
+vec3 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {
   float r2 = max( dot( v, v ), 1e-4 );
   float s = clamp( ( dot( r, v ) * inversesqrt( r2 ) - 0.05 ) / 0.95, 0.0, 1.0 );
   float s3 = s * s * s;
   float s6 = s3 * s3;
-  return vec2( s3, s6 * s6 ) / ( 1.0 + r2 / ( radius * radius ) );
+  float suspended = s * s * ( 3.0 - 2.0 * s );
+  return vec3( s3, s6 * s6, suspended ) / ( 1.0 + r2 / ( radius * radius ) );
 }
 vec3 sgDaylightSpecular( vec3 w, vec3 p, vec3 n, vec3 viewDir ) {
   vec3 r = reflect( -viewDir, n );
   vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
   sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );
-  vec2 s0 = ${f(bank.weightZ0)} * sgDaylightSpecLobe( r, v0, ${f(bank.radius)} );
-  vec2 s1 = ${f(bank.weightZ1)} * sgDaylightSpecLobe( r, v1, ${f(bank.radius)} );
-  vec2 dayLobes = ${f(bank.dayKey)} * s0 + ${f(bank.dayFill)} * s1;
-  float daySpec = dot( dayLobes, vec2( ${f(SG_DAYLIGHT.specularDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
+  vec3 s0 = ${f(bank.weightZ0)} * sgDaylightSpecLobe( r, v0, ${f(bank.radius)} );
+  vec3 s1 = ${f(bank.weightZ1)} * sgDaylightSpecLobe( r, v1, ${f(bank.radius)} );
+  vec3 dayLobes = ${f(bank.dayKey)} * s0 + ${f(bank.dayFill)} * s1;
+#ifdef SG_DL_CHANDELIER
+  float daySpec = dot( dayLobes.zy, vec2( ${f(SG_DAYLIGHT.specularChandelierDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
+#else
+  float daySpec = dot( dayLobes.xy, vec2( ${f(SG_DAYLIGHT.specularDay)}, ${f(SG_DAYLIGHT.specularCatch)} ) );
+#endif
   float eveningSpec = ${f(SG_DAYLIGHT.specularCool)} * ( s0.x + s1.x );
   float fixSpec = sgDaylightSpecLobe( r, vFix, ${f(fixture.radius)} ).x * fixMod;
   return w.x * ${vec3(source.coolDay)} * daySpec
@@ -396,7 +422,9 @@ const SPECULAR_CALL =
  * shared daylight field applied to the chart irradiance after the A+B plate reads. Runs from
  * the room-local receiver wrapper and from the existing cloth owner (no extra cloth wrapper).
  * The part define names the receiving material's continuation (wall, shaft, ceiling, wood,
- * relief, gilt or cloth); the metallic specular return is emitted only for the gilt programs.
+ * relief, gilt, chandelier or cloth); chandelier is a compile-time specialisation of gilt
+ * (it receives both SG_DL_GILT and SG_DL_CHANDELIER), still metallic-only, and the metallic
+ * specular return is emitted only for the metallic gilt programs.
  */
 export function patchDaylightShader(
   shader: THREE.WebGLProgramParametersWithUniforms,
@@ -408,11 +436,15 @@ export function patchDaylightShader(
     !CHART_READ.test(shader.fragmentShader)
   )
     throw new Error('st-george: daylight anchors');
-  const call = part === 'gilt' ? `${IRRADIANCE_CALL}${SPECULAR_CALL}` : IRRADIANCE_CALL;
+  const metallic = part === 'gilt' || part === 'chandelier';
+  const call = metallic ? `${IRRADIANCE_CALL}${SPECULAR_CALL}` : IRRADIANCE_CALL;
+  const partDefine = part ? `#define SG_DL_${part.toUpperCase()} 1\n` : '';
+  const giltDefine = part === 'chandelier' ? '#define SG_DL_GILT 1\n' : '';
   shader.vertexShader =
     VERTEX_DECL + shader.vertexShader.replace(UV_VERTEX, `${UV_VERTEX}${VERTEX_CALL}`);
   shader.fragmentShader =
-    (part ? `#define SG_DL_${part.toUpperCase()} 1\n` : '') +
+    giltDefine +
+    partDefine +
     FRAGMENT_DECL +
     shader.fragmentShader.replace(CHART_READ, (read) => `${read}\n${call}`);
 }
