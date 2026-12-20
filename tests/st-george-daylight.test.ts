@@ -659,16 +659,16 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(SG_DAYLIGHT.specularChandelierDay).toBe(0.24);
     expect(SG_DAYLIGHT.specularCatch).toBe(0.11);
     expect(SG_DAYLIGHT.specularWarm).toBe(0.42);
-    // Head 3 parquet-return varnish tuning batch 2 (creative-owned pins).
+    // Head 3 parquet-return varnish tuning batch 1 (creative-owned pins).
     const q = SG_DAYLIGHT.parquet;
     expect(q.f0).toBe(0.045);
-    expect(q.gain).toBe(0.32);
+    expect(q.gain).toBe(0.36);
     expect(q.softFloor).toBe(0.32);
     expect(q.softSlope).toBe(0.052);
     expect(q.softMax).toBe(1.06);
-    expect(q.detailNear).toBe(0.8);
-    expect(q.detailStart).toBe(7.0);
-    expect(q.detailEnd).toBe(32.0);
+    expect(q.detailNear).toBe(0.84);
+    expect(q.detailStart).toBe(6.0);
+    expect(q.detailEnd).toBe(35.0);
     expect(q.f0).toBeGreaterThan(0);
     expect(q.f0).toBeLessThan(1);
     expect(q.gain).toBeGreaterThan(0);
