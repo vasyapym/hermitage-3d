@@ -24,8 +24,9 @@
  *     mask-faded, wood excluded, with shaft/cloth/gilt continuations, and no artwork changes);
  *   - a warm interior return from below (the room's own white/warm bounce), strongest on the
  *     underside of the ceiling and filling the turns between the two banks;
- *   - a warm axial fixture lobe for the evening handover (the chandeliers on axisZ, with a
- *     gentle bay-periodic pool under each station);
+ *   - a broad axial warm fill for the evening handover, with a gentle bay-periodic variation
+ *     along the hall (cadence of the window bays, not a registration to the five suspended
+ *     chandelier stations; the existing fixture bake remains the physical fixture light);
  *   - a per-state plate balance plus a local-irradiance availability mask: the white stone
  *     receivers come onto a flatter response earlier while dark pockets stay cautious, with a
  *     separate continuation for each material group (wall, shaft, ceiling, wood, relief,
@@ -224,6 +225,9 @@ export const SG_DAYLIGHT = {
     nearRadius: 3.2,
     reachRadius: 5.0,
   },
+  /** Broad axial warm fill for the evening handover; `firstX`/`period` follow alternating
+   *  window bays and `xWarp` a continuous representative axial station, not the five built
+   *  chandelier positions. */
   fixture: {
     y: 18.0,
     z: SG_ROOM.axisZ,
