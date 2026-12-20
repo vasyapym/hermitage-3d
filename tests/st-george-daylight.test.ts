@@ -18,6 +18,7 @@ import {
   installOpenings,
   OPENINGS_CACHE_SUFFIX,
   SG_OPENINGS,
+  SG_PANE_TINT,
   SG_ROOM,
   WINDOW_MATERIAL_NAME,
 } from '../rooms/st-george/openings';
@@ -68,6 +69,8 @@ const IRRADIANCE_CALL =
   '\n\tlightMapIrradiance = sgDaylightIrradiance( lightMapIrradiance, sgState, vSgWorld, normalize( vSgWorldN ) );';
 const SPECULAR_CALL =
   '\n\tradiance += sgDaylightSpecular( sgState, vSgWorld, normalize( vSgWorldN ), normalize( cameraPosition - vSgWorld ) ) * material.metalness;';
+const ff = (value: number): string => value.toFixed(5);
+const v3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(ff).join(', ')} )`;
 
 const expectReceiverProgram = (shader: Shader): void => {
   const { vertexShader: vs, fragmentShader: fs } = shader;
@@ -81,8 +84,9 @@ const expectReceiverProgram = (shader: Shader): void => {
   expect(fs).toContain('void sgDaylightGeometry(');
   expect(fs).toContain('float sgDaylightLobe(');
   expect(fs).toContain('float sgBankDiffuse(');
+  expect(fs).toContain('vec2 sgDaylightPassage(');
   expect(fs).toContain('vec3 sgDaylightIrradiance(');
-  expect(fs).toContain('float sgDaylightSpecLobe(');
+  expect(fs).toContain('vec2 sgDaylightSpecLobe(');
   expect(fs).toContain('vec3 sgDaylightSpecular(');
 };
 
@@ -193,6 +197,89 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(marbleFs).toContain('float glass = sgGlassFootprint( p );');
     expect(marbleFs.split(IRRADIANCE_CALL)).toHaveLength(2);
     expect(marbleFs.split(SPECULAR_CALL)).toHaveLength(1);
+
+    // Second taste batch, B: dayKey/dayFill are additional daytime factors on k0/k1.
+    // The raw bankField stays the input to the evening diffuse terms; only dayField uses dayBank.
+    expect(marbleFs).toContain('float bankField = b0 + b1;');
+    expect(marbleFs).toContain('float dayBank = bankField;');
+    expect(marbleFs).toContain(
+      '#ifndef SG_DL_WOOD\n  float upright = 1.0 - abs( nn.y );\n  float turn = 1.0 - nn.y * nn.y;\n#ifdef SG_DL_WALL\n  turn = nn.x * nn.x;\n#endif',
+    );
+    expect(marbleFs).toContain('float k0 = b0 * mix( 1.0, 1.26000, turn );');
+    expect(marbleFs).toContain('float k1 = b1 * mix( 1.0, 0.82000, turn );');
+    expect(marbleFs).toContain('dayBank = k0 + k1;');
+    expect(marbleFs).toContain('float side = clamp( ( 14.50000 - p.z ) / 4.0, -1.0, 1.0 );');
+    expect(marbleFs).toContain(
+      '#ifdef SG_DL_SHAFT\n  float preference = 0.58 * side * near;\n  dayBank = 1.23 * ( dayBank + preference * ( k0 - k1 ) );',
+    );
+    expect(marbleFs).toContain('dayBank += 0.24 * side * near * ( k0 - k1 ) * upright;');
+    const fieldDefs = marbleFs.slice(
+      marbleFs.indexOf('float bankField = b0 + b1;'),
+      marbleFs.indexOf('float baseBalance'),
+    );
+    expect(fieldDefs).toContain('* dayBank +');
+    const eveningDefs = fieldDefs.slice(fieldDefs.indexOf('vec3 duskField'));
+    expect(eveningDefs.match(/\* near \* bankField/g)).toHaveLength(2);
+    expect(eveningDefs).not.toContain('dayBank');
+
+    // Second taste batch, C/D: analytic upper/end passage, world-space and wood-excluded,
+    // applied to the local irradiance after base + field * mask and before the lattice.
+    expect(marbleFs).toMatch(
+      /#ifndef SG_DL_WOOD\nvec2 sgDaylightPassage\( vec3 p, vec3 n \) \{[\s\S]*?\n\}\n#endif/,
+    );
+    const passageDef = marbleFs.slice(
+      marbleFs.indexOf('vec2 sgDaylightPassage('),
+      marbleFs.indexOf('#ifdef SG_DL_WALL\nfloat sgGlassFootprint('),
+    );
+    expect(passageDef).toContain(`float d0 = p.z - ${ff(SG_ROOM.wallZ0)};`);
+    expect(passageDef).toContain(`float d1 = ${ff(SG_ROOM.wallZ1)} - p.z;`);
+    expect(passageDef).toContain(`float a0 = ${ff(25)} / ( ${ff(25)} + d0 * d0 );`);
+    expect(passageDef).toContain(`float a1 = ${ff(25)} / ( ${ff(25)} + d1 * d1 );`);
+    expect(passageDef).toContain('float broad = a0 + a1 - 0.52;');
+    expect(passageDef).toContain('float across = a0 - a1;');
+    expect(passageDef).toContain(
+      `float tx = abs( ( p.x - ${ff(SG_DAYLIGHT.bank.midX)} ) / ${ff(SG_DAYLIGHT.bank.halfX)} );`,
+    );
+    expect(passageDef).toContain('float ends = smoothstep( 0.48, 0.94, tx );');
+    expect(passageDef).toContain(
+      `float high = smoothstep( ${ff(SG_OPENINGS.upperCentreY - 0.65)}, ${ff(SG_ROOM.ceilingY - 0.3)}, p.y );`,
+    );
+    expect(passageDef).toContain('float soffit = high * smoothstep( 0.24, 0.92, -n.y );');
+    expect(passageDef).toContain('float top = 0.34 * broad + 0.095 * across - 0.075 * ends;');
+    expect(passageDef).toContain('float face = n.x * n.x;');
+    expect(passageDef).toContain(
+      'float endLight = ends * face * ( 0.40 * across + 0.035 * broad );',
+    );
+    expect(passageDef).toContain('return vec2( soffit * top, ( 1.0 - soffit ) * endLight );');
+    const passageCall = marbleFs.indexOf('  vec2 passage = sgDaylightPassage( p, nn );');
+    expect(passageCall).toBeGreaterThan(0);
+    expect(marbleFs.slice(passageCall - '#ifndef SG_DL_WOOD\n'.length, passageCall)).toBe(
+      '#ifndef SG_DL_WOOD\n',
+    );
+    expect(marbleFs).toContain('  passage.y *= 0.35;');
+    expect(marbleFs).toContain('  passage.y *= 1.25;');
+    expect(marbleFs).toContain('  passage.x *= mix( 0.60, 1.0, ground );');
+    expect(marbleFs).toContain('  passage.y *= 0.60;');
+    expect(marbleFs).toContain('float openLight = w.x * mask;');
+    const dayTint = SG_PANE_TINT.day;
+    const dayLum =
+      SG_LUMINANCE[0] * dayTint[0] + SG_LUMINANCE[1] * dayTint[1] + SG_LUMINANCE[2] * dayTint[2];
+    const unitCoolDay = dayTint.map((v) => 1 - 0.22 + (0.22 * v) / dayLum);
+    expect(marbleFs).toContain(`vec3 daylightWhite = ${v3(unitCoolDay)};`);
+    expect(marbleFs).toContain('vec3 topLight = mix( result, topY * daylightWhite, 0.72 );');
+    expect(marbleFs).toContain(
+      'result += openLight * ( passage.x * topLight + passage.y * result );',
+    );
+    expect(passageCall).toBeLessThan(marbleFs.indexOf('float glass = sgGlassFootprint( p );'));
+
+    // Second taste batch, E: relief neutralisation uses the current relief base luminance.
+    expect(marbleFs).toContain('base += 0.30 * w.x * plate;');
+    expect(marbleFs).toContain(
+      `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
+    );
+    expect(marbleFs).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
+    expect(marbleFs).toContain('field = 0.235 * w.x * dayField + 0.64 * eveningField;');
+
     const read = marbleFs.indexOf(
       'vec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;',
     );
@@ -233,6 +320,36 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       expect(fs.split(SPECULAR_CALL)).toHaveLength(2);
       expect(fs).toContain('material.metalness');
     }
+
+    // Second taste batch, F: two-width daylight lobe, separate state radiances, unchanged
+    // pencil-thin fixture cubic (`.x` only).
+    const giltFs = compile(material('capital-gilt')).fragmentShader;
+    expect(giltFs).toContain('vec2 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {');
+    expect(giltFs).toContain('float s3 = s * s * s;');
+    expect(giltFs).toContain('float s6 = s3 * s3;');
+    expect(giltFs).toContain('return vec2( s3, s6 * s6 ) / ( 1.0 + r2 / ( radius * radius ) );');
+    expect(giltFs).toContain(
+      '  vec2 s0 = 1.08000 * sgDaylightSpecLobe( r, v0, 60.00000 );\n' +
+        '  vec2 s1 = 0.84000 * sgDaylightSpecLobe( r, v1, 60.00000 );',
+    );
+    expect(giltFs).toContain('vec2 dayLobes = 1.26000 * s0 + 0.82000 * s1;');
+    expect(giltFs).toContain('float daySpec = dot( dayLobes, vec2( 0.07000, 0.11000 ) );');
+    expect(giltFs).toContain('float eveningSpec = 0.11500 * ( s0.x + s1.x );');
+    expect(giltFs.split('float eveningSpec = 0.11500 * ( s0.x + s1.x );')).toHaveLength(2);
+    expect(giltFs).toContain(
+      `float fixSpec = sgDaylightSpecLobe( r, vFix, ${ff(SG_DAYLIGHT.fixture.radius)} ).x * fixMod;`,
+    );
+    const src = SG_DAYLIGHT.source;
+    expect(giltFs).toContain(
+      `return w.x * ${v3(src.coolDay)} * daySpec\n` +
+        `       + ( w.y * ${v3(src.coolDusk)} + w.z * ${v3(src.coolNight)} ) * near * eveningSpec\n` +
+        `       + 0.42000 * ( w.y * ${v3(src.fixtureDusk)} + w.z * ${v3(src.fixtureNight)} ) * fixSpec;`,
+    );
+    const lobeFn = giltFs.slice(
+      giltFs.indexOf('vec2 sgDaylightSpecLobe('),
+      giltFs.indexOf('vec3 sgDaylightSpecular('),
+    );
+    expect(lobeFn).not.toContain('pow(');
 
     // The cloth program receives the same field through its existing owner (no third hook).
     const clothShader = compile(cloth);
@@ -329,6 +446,13 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(SG_DAYLIGHT.fixture.period).toBe(2 * SG_OPENINGS.bayPitch);
     expect(SG_DAYLIGHT.bank.weightZ0).toBeGreaterThan(SG_DAYLIGHT.bank.weightZ1);
     expect(SG_DAYLIGHT.bank.weightZ1).toBeGreaterThan(0);
+    expect(SG_DAYLIGHT.bank.weightZ0).toBe(1.08);
+    expect(SG_DAYLIGHT.bank.weightZ1).toBe(0.84);
+    expect(SG_DAYLIGHT.bank.dayKey).toBe(1.26);
+    expect(SG_DAYLIGHT.bank.dayFill).toBe(0.82);
+    expect(SG_DAYLIGHT.bank.reachRadius).toBe(5.0);
+    expect(SG_DAYLIGHT.bank.weightZ0 * SG_DAYLIGHT.bank.dayKey).toBeCloseTo(1.3608, 10);
+    expect(SG_DAYLIGHT.bank.weightZ1 * SG_DAYLIGHT.bank.dayFill).toBeCloseTo(0.6888, 10);
     expect(SG_DAYLIGHT.returnFloor).toBeGreaterThan(0);
     expect(SG_DAYLIGHT.returnFloor).toBeLessThan(1);
     expect(SG_DAYLIGHT.wrap).toBeGreaterThan(0);
@@ -358,6 +482,10 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(s.fixtureNight[0]).toBeGreaterThan(s.fixtureDusk[0]);
     expect(SG_DAYLIGHT.specularCool).toBeGreaterThan(0);
     expect(SG_DAYLIGHT.specularWarm).toBeGreaterThan(0);
+    expect(SG_DAYLIGHT.specularCool).toBe(0.115);
+    expect(SG_DAYLIGHT.specularDay).toBe(0.07);
+    expect(SG_DAYLIGHT.specularCatch).toBe(0.11);
+    expect(SG_DAYLIGHT.specularWarm).toBe(0.42);
   });
 
   it('specialises the white-receiver availability curve by receiving material', () => {
@@ -405,6 +533,20 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       'float ground = smoothstep( 0.58, 0.96, -nn.y ) * smoothstep( 18.75, 19.70, p.y );',
     );
     expect(shader('relief')).toContain('base += 0.30 * w.x * plate;');
+    expect(shader('relief')).toContain(
+      `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
+    );
+    expect(shader('relief')).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
+    expect(shader('relief')).toContain('field = 0.235 * w.x * dayField + 0.64 * eveningField;');
+    expect(shader('relief')).toContain('#ifndef SG_DL_WOOD\nvec2 sgDaylightPassage(');
+    expect(shader('relief')).toContain(
+      '#ifndef SG_DL_WOOD\n  vec2 passage = sgDaylightPassage( p, nn );',
+    );
+    expect(shader('parquet')).toContain('#define SG_DL_WOOD 1\n');
+    expect(shader('parquet')).toContain('#ifndef SG_DL_WOOD\nvec2 sgDaylightPassage(');
+    expect(shader('parquet')).toContain(
+      '#ifndef SG_DL_WOOD\n  vec2 passage = sgDaylightPassage( p, nn );',
+    );
     expect(shader('throne-cloth')).toContain(
       'mask = smoothstep( 0.0, 2.0 * knees, rawY * clothBalance );',
     );
