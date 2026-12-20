@@ -1,7 +1,7 @@
 // rooms/st-george/daylight.ts
 /**
  * St George's receiver-side daylight response — light round head 2 (the two long walls),
- * tuned by the second taste batch.
+ * tuned by the third taste batch.
  *
  * A compact, smooth room-space field for the charted receiver materials, composed around the
  * two real finite window banks (z = wallZ0 / wallZ1, bays along x, tier band centred in y):
@@ -16,8 +16,10 @@
  *     shaft's near-bank preference and the wall's squared x-turn;
  *   - a broad upper and end passage (`sgDaylightPassage`): the two banks' soft 5 m reach gives
  *     the overhead ground a clean daylight increment towards the long walls and an end-face
- *     traverse that is stronger near the short walls, applied on top of the local irradiance
- *     (w.x- and mask-faded, wood excluded, with shaft/cloth/gilt continuations);
+ *     traverse that is stronger near the short walls — a smooth shoulder on the signed
+ *     bank-reach difference carrying more light across the inner end work without increasing
+ *     the corners, with a partial upright response around cloth folds — applied on top of the
+ *     local irradiance (w.x- and mask-faded, wood excluded, with shaft/cloth/gilt continuations);
  *   - a warm interior return from below (the room's own white/warm bounce), strongest on the
  *     underside of the ceiling and filling the turns between the two banks;
  *   - a warm axial fixture lobe for the evening handover (the chandeliers on axisZ, with a
@@ -26,12 +28,13 @@
  *     receivers come onto a flatter response earlier while dark pockets stay cautious, with a
  *     separate continuation for each material group (wall, shaft, ceiling, wood, relief,
  *     gilt, cloth) so that a wood surface, an ivory ground, a cylinder and the painted relief
- *     are not treated as the same receiver; the relief's daylight neutralisation works on
- *     its current base luminance;
+ *     are not treated as the same receiver; the relief shares more of the daylight field with
+ *     the surround while retaining its plate and unmodified drawing, its daylight
+ *     neutralisation working on its current base luminance;
  *   - a restrained broad directional return of the same source through the existing
  *     metallic specular response, emitted only on the gilt programs (radiance * metalness),
  *     with separate day/evening state radiances and a two-width daylight-only lobe
- *     (cubic broad straw plus a smaller s^12 catch);
+ *     (cubic broad straw plus a narrower s^12 catch);
  *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
  *     that is the existing projecting glazing bars (merged into that slot) inside the actual
  *     opening rectangles close to the pane plane, attenuated by the illumination already in
@@ -129,7 +132,7 @@ const VERTICAL_FLOOR = 0.2;
  * and 0.6888), giving the freer bank a clearer distribution without changing the evening
  * banks; `reachRadius` is the soft 5 m reach of the upper/end passage. `specularCool` is the
  * existing evening glass coefficient; `specularDay`/`specularCatch` are the daylight-only
- * two-width metal return (cubic broad straw plus a smaller s^12 catch).
+ * two-width metal return (cubic broad straw plus a narrower s^12 catch).
  */
 export const SG_DAYLIGHT = {
   wrap: 0.24,
@@ -232,7 +235,12 @@ vec2 sgDaylightPassage( vec3 p, vec3 n ) {
   float soffit = high * smoothstep( 0.24, 0.92, -n.y );
   float top = 0.34 * broad + 0.095 * across - 0.075 * ends;
   float face = n.x * n.x;
-  float endLight = ends * face * ( 0.40 * across + 0.035 * broad );
+#ifdef SG_DL_CLOTH
+  face = mix( face, 1.0 - n.y * n.y, 0.42 );
+#endif
+  float sweep = across * inversesqrt( 0.0625 + across * across );
+  float traverse = 0.16 * across + 0.22 * sweep + 0.035 * broad;
+  float endLight = ends * face * traverse;
   return vec2( soffit * top, ( 1.0 - soffit ) * endLight );
 }
 #endif
@@ -310,8 +318,8 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #elif defined( SG_DL_RELIEF )
   base += 0.30 * w.x * plate;
   float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
-  base = mix( base, vec3( reliefY ), 0.52 * w.x );
-  field = 0.235 * w.x * dayField + 0.64 * eveningField;
+  base = mix( base, vec3( reliefY ), 0.40 * w.x );
+  field = 0.70 * w.x * dayField + 0.64 * eveningField;
 #elif defined( SG_DL_GILT )
   float ground = smoothstep( 0.58, 0.96, -nn.y ) * smoothstep( 18.75, 19.70, p.y );
   base += 0.26 * w.x * ( 1.0 - ground ) * plate;
@@ -328,7 +336,7 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #ifdef SG_DL_SHAFT
   passage.y *= 0.35;
 #elif defined( SG_DL_CLOTH )
-  passage.y *= 1.25;
+  passage.y *= 1.55;
 #elif defined( SG_DL_GILT )
   passage.x *= mix( 0.60, 1.0, ground );
   passage.y *= 0.60;

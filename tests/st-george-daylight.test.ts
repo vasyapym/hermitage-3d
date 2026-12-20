@@ -246,9 +246,15 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     );
     expect(passageDef).toContain('float soffit = high * smoothstep( 0.24, 0.92, -n.y );');
     expect(passageDef).toContain('float top = 0.34 * broad + 0.095 * across - 0.075 * ends;');
-    expect(passageDef).toContain('float face = n.x * n.x;');
+    // Third taste batch, B: cloth-only upright squared-sine blend and the signed sweep.
     expect(passageDef).toContain(
-      'float endLight = ends * face * ( 0.40 * across + 0.035 * broad );',
+      'float face = n.x * n.x;\n' +
+        '#ifdef SG_DL_CLOTH\n' +
+        '  face = mix( face, 1.0 - n.y * n.y, 0.42 );\n' +
+        '#endif\n' +
+        '  float sweep = across * inversesqrt( 0.0625 + across * across );\n' +
+        '  float traverse = 0.16 * across + 0.22 * sweep + 0.035 * broad;\n' +
+        '  float endLight = ends * face * traverse;',
     );
     expect(passageDef).toContain('return vec2( soffit * top, ( 1.0 - soffit ) * endLight );');
     const passageCall = marbleFs.indexOf('  vec2 passage = sgDaylightPassage( p, nn );');
@@ -257,7 +263,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       '#ifndef SG_DL_WOOD\n',
     );
     expect(marbleFs).toContain('  passage.y *= 0.35;');
-    expect(marbleFs).toContain('  passage.y *= 1.25;');
+    expect(marbleFs).toContain('  passage.y *= 1.55;');
     expect(marbleFs).toContain('  passage.x *= mix( 0.60, 1.0, ground );');
     expect(marbleFs).toContain('  passage.y *= 0.60;');
     expect(marbleFs).toContain('float openLight = w.x * mask;');
@@ -277,8 +283,8 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(marbleFs).toContain(
       `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
     );
-    expect(marbleFs).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
-    expect(marbleFs).toContain('field = 0.235 * w.x * dayField + 0.64 * eveningField;');
+    expect(marbleFs).toContain('base = mix( base, vec3( reliefY ), 0.40 * w.x );');
+    expect(marbleFs).toContain('field = 0.70 * w.x * dayField + 0.64 * eveningField;');
 
     const read = marbleFs.indexOf(
       'vec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;',
@@ -536,8 +542,9 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(shader('relief')).toContain(
       `float reliefY = dot( base, vec3( ${SG_LUMINANCE.map(ff).join(', ')} ) );`,
     );
-    expect(shader('relief')).toContain('base = mix( base, vec3( reliefY ), 0.52 * w.x );');
-    expect(shader('relief')).toContain('field = 0.235 * w.x * dayField + 0.64 * eveningField;');
+    expect(shader('relief')).toContain('base += 0.30 * w.x * plate;');
+    expect(shader('relief')).toContain('base = mix( base, vec3( reliefY ), 0.40 * w.x );');
+    expect(shader('relief')).toContain('field = 0.70 * w.x * dayField + 0.64 * eveningField;');
     expect(shader('relief')).toContain('#ifndef SG_DL_WOOD\nvec2 sgDaylightPassage(');
     expect(shader('relief')).toContain(
       '#ifndef SG_DL_WOOD\n  vec2 passage = sgDaylightPassage( p, nn );',
