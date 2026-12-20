@@ -239,16 +239,16 @@ export const SG_DAYLIGHT = {
   specularChandelierDay: 0.24,
   specularCatch: 0.11,
   specularWarm: 0.42,
-  /** Varnish: soft individual openings passing into a quieter continuous bank at distance. */
+  /** Varnish: subdued individual catches over warm intervals, dissolving to a quieter bank. */
   parquet: {
     f0: 0.045,
-    gain: 0.36,
+    gain: 0.32,
     softFloor: 0.32,
     softSlope: 0.052,
     softMax: 1.06,
-    detailNear: 0.84,
-    detailStart: 6.0,
-    detailEnd: 35.0,
+    detailNear: 0.8,
+    detailStart: 7.0,
+    detailEnd: 32.0,
   },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
