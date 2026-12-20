@@ -18,6 +18,7 @@ import {
   installOpenings,
   OPENINGS_CACHE_SUFFIX,
   SG_OPENINGS,
+  SG_PANE_FOOT,
   SG_PANE_TINT,
   SG_ROOM,
   WINDOW_MATERIAL_NAME,
@@ -69,6 +70,9 @@ const IRRADIANCE_CALL =
   '\n\tlightMapIrradiance = sgDaylightIrradiance( lightMapIrradiance, sgState, vSgWorld, normalize( vSgWorldN ) );';
 const SPECULAR_CALL =
   '\n\tradiance += sgDaylightSpecular( sgState, vSgWorld, normalize( vSgWorldN ), normalize( cameraPosition - vSgWorld ) ) * material.metalness;';
+const OUTGOING_LINE = 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;';
+const PARQUET_CALL =
+  '\n\toutgoingLight += sgParquetReturn( cameraPosition, vSgWorld, normalize( vSgWorldN ), sgState );';
 const ff = (value: number): string => value.toFixed(5);
 const v3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(ff).join(', ')} )`;
 
@@ -322,6 +326,16 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       expect(fs).not.toContain('#define SG_DL_CHANDELIER 1');
       expect(fs.split(IRRADIANCE_CALL)).toHaveLength(2);
       expect(fs.split(SPECULAR_CALL)).toHaveLength(1);
+      if (define === 'WOOD') {
+        // Head 3 parquet-return: the wood program alone carries the reflected-window
+        // radiance function and its outgoing-radiance call, added before tone mapping.
+        expect(fs).toContain('vec3 sgParquetReturn( vec3 eye, vec3 p, vec3 n, vec3 w ) {');
+        expect(fs.split(PARQUET_CALL)).toHaveLength(2);
+        expect(fs).toContain(`${OUTGOING_LINE}${PARQUET_CALL}`);
+      } else {
+        expect(fs).not.toContain('sgParquetReturn');
+        expect(fs).not.toContain('outgoingLight += sgParquetReturn(');
+      }
     }
 
     // Only the six gilt programs emit the metallic specular return; chandelier-gilt is the
@@ -334,6 +348,7 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       expect(fs.split(IRRADIANCE_CALL)).toHaveLength(2);
       expect(fs.split(SPECULAR_CALL)).toHaveLength(2);
       expect(fs).toContain('material.metalness');
+      expect(fs).not.toContain('sgParquetReturn');
       if (name === 'chandelier-gilt') {
         // Both active defines precede the shared field; the conditional text in DAYLIGHT_GLSL
         // is not an active define.
@@ -408,18 +423,116 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(clothShader.fragmentShader).toContain('sgClothOrnament(');
     expect(clothShader.fragmentShader).not.toContain('sgOpenings');
     expect(clothShader.fragmentShader).not.toContain('#define SG_DL_CHANDELIER 1');
+    expect(clothShader.fragmentShader).not.toContain('sgParquetReturn');
     expect(clothShader.fragmentShader.split(SPECULAR_CALL)).toHaveLength(1);
 
     // Emitters keep their own programs without the receiver daylight code.
     const paneShader = compile(pane);
     expect(paneShader.fragmentShader).toContain('sgOpeningsTint(');
     expect(paneShader.fragmentShader).not.toContain('sgDaylight');
+    expect(paneShader.fragmentShader).not.toContain('sgParquetReturn');
     expect(paneShader.fragmentShader).not.toContain('#define SG_DL_CHANDELIER 1');
     expect(paneShader.fragmentShader.split(SPECULAR_CALL)).toHaveLength(1);
     const flameFs = compile(flame).fragmentShader;
     expect(flameFs).not.toContain('sgDaylight');
+    expect(flameFs).not.toContain('sgParquetReturn');
     expect(flameFs).not.toContain('#define SG_DL_CHANDELIER 1');
     expect(flameFs.split(SPECULAR_CALL)).toHaveLength(1);
+  });
+
+  it('reflects the finite two-tier bank on the wood program only, sharing the room and pane geometry', () => {
+    const { root, materials } = roomRoot(['parquet', 'ornament-parquet', 'wall-marble']);
+    const [parquet, ornament, marble] = materials as [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ];
+    applyTechnique('a', 'st-george', root, chart(), WHITE, noRenderer, ledger);
+    installDaylight(root);
+    const parquetFs = compile(parquet).fragmentShader;
+    const p = SG_DAYLIGHT.parquet;
+    const paneX0 = SG_ROOM.x0 + 0.5 * SG_OPENINGS.bayPitch - SG_OPENINGS.paneHalfWidth;
+    const paneX1 =
+      SG_ROOM.x0 + (SG_OPENINGS.bays - 0.5) * SG_OPENINGS.bayPitch + SG_OPENINGS.paneHalfWidth;
+    const paneZ0 = SG_ROOM.wallZ0 + SG_OPENINGS.paneInset;
+    const paneZ1 = SG_ROOM.wallZ1 - SG_OPENINGS.paneInset;
+    // The two parquet slots share the one wood program and its exact reflected-radiance body.
+    expect(compile(ornament).fragmentShader).toBe(parquetFs);
+    expect(compile(marble).fragmentShader).not.toContain('sgParquetReturn');
+    expect(compile(marble).fragmentShader).toContain(OUTGOING_LINE);
+
+    // True reflected eye ray intersected with the pane plane on the selected long wall.
+    expect(parquetFs).toContain('vec3 viewDir = normalize( eye - p );');
+    expect(parquetFs).toContain('float cosView = dot( n, viewDir );');
+    expect(parquetFs).toContain('vec3 r = reflect( -viewDir, n );');
+    expect(parquetFs).toContain(`float wallZ = r.z < 0.0 ? ${ff(paneZ0)} : ${ff(paneZ1)};`);
+    expect(parquetFs).toContain('float t = ( wallZ - p.z ) / r.z;');
+    expect(parquetFs).toContain('vec3 q = p + t * r;');
+    // Finite bank ends, real repeated bay spacing and pane width, two shared tier centres.
+    expect(parquetFs).toContain(
+      `float bankX = smoothstep( ${ff(SG_ROOM.x0)}, ${ff(paneX0)}, q.x )\n` +
+        `    * ( 1.0 - smoothstep( ${ff(paneX1)}, ${ff(SG_ROOM.x1)}, q.x ) );`,
+    );
+    expect(parquetFs).toContain(
+      `float dx = abs( fract( ( q.x - ${ff(SG_ROOM.x0)} ) / ${ff(SG_OPENINGS.bayPitch)} ) - 0.5 ) * ${ff(SG_OPENINGS.bayPitch)};`,
+    );
+    expect(parquetFs).toContain(
+      `float paneX = 1.0 - smoothstep( ${ff(SG_OPENINGS.paneHalfWidth)} - soft, ${ff(SG_OPENINGS.paneHalfWidth)} + soft, dx );`,
+    );
+    expect(parquetFs).toContain(
+      `float lower = 1.0 - smoothstep( ${ff(SG_OPENINGS.paneHalfHeight)} - soft, ${ff(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${ff(SG_OPENINGS.lowerCentreY)} ) );`,
+    );
+    expect(parquetFs).toContain(
+      `float upper = 1.0 - smoothstep( ${ff(SG_OPENINGS.paneHalfHeight)} - soft, ${ff(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${ff(SG_OPENINGS.upperCentreY)} ) );`,
+    );
+    // Shared lower-tier foot attenuation, mean bay fill and path-length softening/dissolve.
+    expect(parquetFs).toContain(
+      `float footT = clamp( ( q.y - ${ff(SG_OPENINGS.lowerFootY)} ) / ${ff(2 * SG_OPENINGS.paneHalfHeight)}, 0.0, 1.0 );`,
+    );
+    expect(parquetFs).toContain(
+      `float foot = mix( ${ff(SG_PANE_FOOT)}, 1.0, footT * ( 2.0 - footT ) );`,
+    );
+    expect(parquetFs).toContain('float coverY = lower * foot + upper;');
+    expect(parquetFs).toContain(
+      `float soft = min( ${ff(p.softFloor)} + ${ff(p.softSlope)} * t, ${ff(p.softMax)} );`,
+    );
+    expect(parquetFs).toContain(
+      `float detail = 1.0 - smoothstep( ${ff(p.detailStart)}, ${ff(p.detailEnd)}, t );`,
+    );
+    expect(parquetFs).toContain(
+      `float xCover = mix( ${ff((2 * SG_OPENINGS.paneHalfWidth) / SG_OPENINGS.bayPitch)}, paneX, detail );`,
+    );
+    // Grazing-angle dielectric Fresnel and the shared state-weighted cool pane radiance.
+    expect(parquetFs).toContain('float grazing = 1.0 - clamp( cosView, 0.0, 1.0 );');
+    expect(parquetFs).toContain('float grazing2 = grazing * grazing;');
+    expect(parquetFs).toContain(
+      `float fresnel = ${ff(p.f0)} + ${ff(1 - p.f0)} * grazing2 * grazing2 * grazing;`,
+    );
+    const src = SG_DAYLIGHT.source;
+    expect(parquetFs).toContain(
+      `vec3 pane = w.x * ${v3(src.coolDay)} + w.y * ${v3(src.coolDusk)} + w.z * ${v3(src.coolNight)};`,
+    );
+    expect(parquetFs).toContain(
+      `return pane * ( ${ff(p.gain)} * fresnel * bankX * xCover * coverY );`,
+    );
+    // Constant work, no sampler, no loop in the parquet return body; outgoing call is unique.
+    const bodyStart = parquetFs.indexOf('vec3 sgParquetReturn(');
+    const bodyEnd = parquetFs.indexOf('\n}', bodyStart) + 2;
+    const body = parquetFs.slice(bodyStart, bodyEnd);
+    expect(body.length).toBeGreaterThan(0);
+    expect(body).toContain(`return pane * ( ${ff(p.gain)} * fresnel * bankX * xCover * coverY );`);
+    expect(body).not.toMatch(/for\s*\(/);
+    expect(body).not.toMatch(/while\s*\(/);
+    expect(body).not.toContain('texture');
+    expect(body).not.toContain('sampler');
+    expect(parquetFs.split(PARQUET_CALL)).toHaveLength(2);
+    expect(parquetFs.split(`${OUTGOING_LINE}${PARQUET_CALL}`)).toHaveLength(2);
+    expect(parquetFs.indexOf('vec3 sgParquetReturn(')).toBeLessThan(
+      parquetFs.indexOf(OUTGOING_LINE),
+    );
+    expect(parquetFs.indexOf(OUTGOING_LINE)).toBeLessThan(
+      parquetFs.indexOf('#include <tonemapping_fragment>'),
+    );
   });
 
   it('carries the shared raw state mixture in both dual and single chart reads', () => {
@@ -543,6 +656,24 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(SG_DAYLIGHT.specularChandelierDay).toBe(0.24);
     expect(SG_DAYLIGHT.specularCatch).toBe(0.11);
     expect(SG_DAYLIGHT.specularWarm).toBe(0.42);
+    // Head 3 parquet-return raw draft (creative-owned; update with the next tuning sitting).
+    const q = SG_DAYLIGHT.parquet;
+    expect(q.f0).toBe(0.045);
+    expect(q.gain).toBe(0.42);
+    expect(q.softFloor).toBe(0.15);
+    expect(q.softSlope).toBe(0.048);
+    expect(q.softMax).toBe(0.85);
+    expect(q.detailStart).toBe(8.0);
+    expect(q.detailEnd).toBe(40.0);
+    expect(q.f0).toBeGreaterThan(0);
+    expect(q.f0).toBeLessThan(1);
+    expect(q.gain).toBeGreaterThan(0);
+    expect(q.softFloor).toBeGreaterThan(0);
+    expect(q.softSlope).toBeGreaterThan(0);
+    expect(q.softMax).toBeGreaterThan(q.softFloor);
+    expect(q.softMax).toBeLessThan(2 * SG_OPENINGS.paneHalfHeight);
+    expect(q.detailStart).toBeGreaterThan(0);
+    expect(q.detailEnd).toBeGreaterThan(q.detailStart);
   });
 
   it('specialises the white-receiver availability curve by receiving material', () => {
@@ -627,5 +758,20 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       installDaylight(root);
       expect(() => compile(material)).toThrow(/daylight anchors/);
     }
+    // The wood program also requires the final outgoing-light line for the parquet return.
+    const wood = new THREE.MeshStandardMaterial({ name: 'parquet' });
+    wood.onBeforeCompile = (shader) => {
+      shader.vertexShader = THREE.ShaderLib.standard.vertexShader;
+      shader.fragmentShader = `uniform vec3 sgState;\n${THREE.ShaderLib.standard.fragmentShader
+        .replace(
+          '#include <lights_fragment_maps>',
+          '#include <lights_fragment_maps>\nvec3 lightMapIrradiance = lmpRead(lightMap, sgP, sgRc) * lightMapIntensity;',
+        )
+        .replace(OUTGOING_LINE, 'vec3 outgoingLight = totalDiffuse;')}`;
+    };
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), wood));
+    installDaylight(root);
+    expect(() => compile(wood)).toThrow(/daylight anchors/);
   });
 });

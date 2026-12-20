@@ -1,7 +1,8 @@
 // rooms/st-george/daylight.ts
 /**
  * St George's receiver-side daylight response — light round head 2 (the two long walls),
- * tuned by the fifth taste batch.
+ * tuned by the fifth taste batch, plus head 3 (`parquet-return`): a soft view-dependent
+ * reflected radiance of the same finite two-tier window banks on the varnished parquet.
  *
  * A compact, smooth room-space field for the charted receiver materials, composed around the
  * two real finite window banks (z = wallZ0 / wallZ1, bays along x, tier band centred in y):
@@ -46,6 +47,22 @@
  *     wider smooth shoulder s²(3−2s) on the same bank alignment, and both share the same
  *     narrow catch — one pair, not three additive day lobes. The two evening glass and
  *     fixture lobes are unchanged and remain cubic on all gilt;
+ *   - a view-dependent reflected radiance of the two long window banks on the varnished
+ *     parquet only (`SG_DL_WOOD` / the exported `parquet` and `ornament-parquet` slots),
+ *     added to the final outgoing radiance before tone mapping as light, never as an albedo
+ *     stripe or emissive floor: the true reflected eye ray from the world parquet plane
+ *     intersects whichever long wall it heads toward, and an analytic repeated aperture of
+ *     the real finite bay spacing, pane extent, two tier heights and pane plane (constant
+ *     work, no loop) is evaluated there. A Schlick dielectric Fresnel on the view grazing
+ *     angle keeps it modest looking down and livelier along the floor; the shared cool
+ *     source vectors weighted by the raw `sgState` weights carry the windows' colour and
+ *     state strength (so the day return recedes at dusk and night), and the lower tier
+ *     carries the same shared pane foot attenuation as the glass. Aperture boundaries
+ *     soften with the reflected path length and the bay repetition dissolves towards the
+ *     bank's mean pane fill in the distance; the bank fades across the real finite ends and
+ *     the analytic wall intersection is clipped to the bank's own x range, so no return
+ *     continues through an end wall or onto the non-parquet dais geometry. The balance
+ *     numbers in `SG_DAYLIGHT.parquet` are a raw draft for the next creative sitting;
  *   - a local merged-lattice correction on the wall program only: the part of `wall-marble`
  *     that is the existing projecting glazing bars (merged into that slot) inside the actual
  *     opening rectangles close to the pane plane, attenuated by the illumination already in
@@ -61,7 +78,7 @@
  */
 import type * as THREE from 'three';
 import { CLOTH_MATERIAL_NAME } from './cloth-address';
-import { SG_OPENINGS, SG_PANE_TINT, SG_ROOM, WINDOW_MATERIAL_NAME } from './openings';
+import { SG_OPENINGS, SG_PANE_FOOT, SG_PANE_TINT, SG_ROOM, WINDOW_MATERIAL_NAME } from './openings';
 
 /** Composed onto the charted program cache key for the receiver materials only. */
 export const DAYLIGHT_CACHE_SUFFIX = 'sg-daylight';
@@ -146,6 +163,14 @@ const HALF_X = (SG_ROOM.x1 - SG_ROOM.x0) / 2;
 const MID_X = (SG_ROOM.x0 + SG_ROOM.x1) / 2;
 /** Vertical-offset softening floor (m) near a bank plane: keeps the near bank thick, not pointlike. */
 const VERTICAL_FLOOR = 0.2;
+/** Finite bank extents on the wall: first/last pane edges in x and the pane plane in z. */
+const PARQUET_PANE_X0 = SG_ROOM.x0 + 0.5 * SG_OPENINGS.bayPitch - SG_OPENINGS.paneHalfWidth;
+const PARQUET_PANE_X1 =
+  SG_ROOM.x0 + (SG_OPENINGS.bays - 0.5) * SG_OPENINGS.bayPitch + SG_OPENINGS.paneHalfWidth;
+const PARQUET_PANE_Z0 = SG_ROOM.wallZ0 + SG_OPENINGS.paneInset;
+const PARQUET_PANE_Z1 = SG_ROOM.wallZ1 - SG_OPENINGS.paneInset;
+/** Mean luminous-glass fill fraction of one bay (46 % authored pane width). */
+const PARQUET_FILL_X = (2 * SG_OPENINGS.paneHalfWidth) / SG_OPENINGS.bayPitch;
 
 /**
  * Shared St George daylight field parameters and per-state source vectors. Colours are
@@ -163,7 +188,11 @@ const VERTICAL_FLOOR = 0.2;
  * broad member, `specularDay`) and the suspended metal (`specularChandelierDay`, the same
  * s^12 catch paired with a wider smooth shoulder s²(3−2s) in that same daylight lobe, not a
  * third additive lobe). The two evening glass and fixture lobes are unchanged and remain
- * cubic on all gilt.
+ * cubic on all gilt. `parquet` is the raw-draft varnish return on the two wood slots only:
+ * `f0` its normal-incidence reflectance, `gain` the overall radiance scale, `softFloor` /
+ * `softSlope` / `softMax` the wall-space aperture edge softening (m, m per m of reflected
+ * path, cap), and `detailStart` / `detailEnd` the reflected-path distances (m) over which
+ * the repeating bay contrast dissolves into the mean pane fill.
  */
 export const SG_DAYLIGHT = {
   wrap: 0.24,
@@ -201,6 +230,16 @@ export const SG_DAYLIGHT = {
   specularChandelierDay: 0.24,
   specularCatch: 0.11,
   specularWarm: 0.42,
+  /** Raw-draft varnish return balance for the next creative sitting (not taste-final). */
+  parquet: {
+    f0: 0.045,
+    gain: 0.42,
+    softFloor: 0.15,
+    softSlope: 0.048,
+    softMax: 0.85,
+    detailStart: 8.0,
+    detailEnd: 40.0,
+  },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
     coolDusk: scaled(COOL_DUSK, 0.155),
@@ -419,6 +458,37 @@ vec3 sgDaylightSpecular( vec3 w, vec3 p, vec3 n, vec3 viewDir ) {
 }
 `;
 
+const { parquet } = SG_DAYLIGHT;
+const PARQUET_GLSL = `vec3 sgParquetReturn( vec3 eye, vec3 p, vec3 n, vec3 w ) {
+  vec3 viewDir = normalize( eye - p );
+  float cosView = dot( n, viewDir );
+  if ( cosView <= 0.0001 ) return vec3( 0.0 );
+  vec3 r = reflect( -viewDir, n );
+  if ( abs( r.z ) < 0.0001 ) return vec3( 0.0 );
+  float wallZ = r.z < 0.0 ? ${f(PARQUET_PANE_Z0)} : ${f(PARQUET_PANE_Z1)};
+  float t = ( wallZ - p.z ) / r.z;
+  if ( t <= 0.0 ) return vec3( 0.0 );
+  vec3 q = p + t * r;
+  float bankX = smoothstep( ${f(SG_ROOM.x0)}, ${f(PARQUET_PANE_X0)}, q.x )
+    * ( 1.0 - smoothstep( ${f(PARQUET_PANE_X1)}, ${f(SG_ROOM.x1)}, q.x ) );
+  if ( bankX <= 0.0 ) return vec3( 0.0 );
+  float soft = min( ${f(parquet.softFloor)} + ${f(parquet.softSlope)} * t, ${f(parquet.softMax)} );
+  float dx = abs( fract( ( q.x - ${f(SG_ROOM.x0)} ) / ${f(SG_OPENINGS.bayPitch)} ) - 0.5 ) * ${f(SG_OPENINGS.bayPitch)};
+  float paneX = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfWidth)} - soft, ${f(SG_OPENINGS.paneHalfWidth)} + soft, dx );
+  float detail = 1.0 - smoothstep( ${f(parquet.detailStart)}, ${f(parquet.detailEnd)}, t );
+  float xCover = mix( ${f(PARQUET_FILL_X)}, paneX, detail );
+  float lower = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfHeight)} - soft, ${f(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${f(SG_OPENINGS.lowerCentreY)} ) );
+  float upper = 1.0 - smoothstep( ${f(SG_OPENINGS.paneHalfHeight)} - soft, ${f(SG_OPENINGS.paneHalfHeight)} + soft, abs( q.y - ${f(SG_OPENINGS.upperCentreY)} ) );
+  float footT = clamp( ( q.y - ${f(SG_OPENINGS.lowerFootY)} ) / ${f(2 * SG_OPENINGS.paneHalfHeight)}, 0.0, 1.0 );
+  float foot = mix( ${f(SG_PANE_FOOT)}, 1.0, footT * ( 2.0 - footT ) );
+  float coverY = lower * foot + upper;
+  float grazing = 1.0 - clamp( cosView, 0.0, 1.0 );
+  float grazing2 = grazing * grazing;
+  float fresnel = ${f(parquet.f0)} + ${f(1 - parquet.f0)} * grazing2 * grazing2 * grazing;
+  vec3 pane = w.x * ${vec3(source.coolDay)} + w.y * ${vec3(source.coolDusk)} + w.z * ${vec3(source.coolNight)};
+  return pane * ( ${f(parquet.gain)} * fresnel * bankX * xCover * coverY );
+}`;
+
 const VERTEX_DECL = 'out highp vec3 vSgWorld;\nout highp vec3 vSgWorldN;\n';
 const VERTEX_CALL =
   '\n\tvSgWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;\n\tvSgWorldN = normalize( mat3( modelMatrix ) * normal );';
@@ -430,6 +500,8 @@ const IRRADIANCE_CALL =
   '\n\tlightMapIrradiance = sgDaylightIrradiance( lightMapIrradiance, sgState, vSgWorld, normalize( vSgWorldN ) );';
 const SPECULAR_CALL =
   '\n\tradiance += sgDaylightSpecular( sgState, vSgWorld, normalize( vSgWorldN ), normalize( cameraPosition - vSgWorld ) ) * material.metalness;';
+const OUTGOING_LINE = 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;';
+const OUTGOING_CALL = `${OUTGOING_LINE}\n\toutgoingLight += sgParquetReturn( cameraPosition, vSgWorld, normalize( vSgWorldN ), sgState );`;
 
 /**
  * Patches the charted receiver program: one world-space position/normal varying pair and the
@@ -440,7 +512,9 @@ const SPECULAR_CALL =
  * for the shared `chandelier-gilt` slot, which contains both standing and suspended fixtures
  * (it receives both SG_DL_GILT and SG_DL_CHANDELIER, still metallic-only; the standing vs
  * suspended choice is made inside that program by a fixed height selection in empty space),
- * and the metallic specular return is emitted only for the metallic gilt programs.
+ * and the metallic specular return is emitted only for the metallic gilt programs. The wood
+ * program alone receives `sgParquetReturn` and its outgoing-radiance call; every other
+ * receiver keeps the smaller program without it.
  */
 export function patchDaylightShader(
   shader: THREE.WebGLProgramParametersWithUniforms,
@@ -452,17 +526,22 @@ export function patchDaylightShader(
     !CHART_READ.test(shader.fragmentShader)
   )
     throw new Error('st-george: daylight anchors');
+  const wood = part === 'wood';
+  if (wood && !shader.fragmentShader.includes(OUTGOING_LINE))
+    throw new Error('st-george: daylight anchors');
   const metallic = part === 'gilt' || part === 'chandelier';
   const call = metallic ? `${IRRADIANCE_CALL}${SPECULAR_CALL}` : IRRADIANCE_CALL;
   const partDefine = part ? `#define SG_DL_${part.toUpperCase()} 1\n` : '';
   const giltDefine = part === 'chandelier' ? '#define SG_DL_GILT 1\n' : '';
   shader.vertexShader =
     VERTEX_DECL + shader.vertexShader.replace(UV_VERTEX, `${UV_VERTEX}${VERTEX_CALL}`);
+  const fragment = shader.fragmentShader.replace(CHART_READ, (read) => `${read}\n${call}`);
   shader.fragmentShader =
     giltDefine +
     partDefine +
     FRAGMENT_DECL +
-    shader.fragmentShader.replace(CHART_READ, (read) => `${read}\n${call}`);
+    (wood ? PARQUET_GLSL : '') +
+    (wood ? fragment.replace(OUTGOING_LINE, OUTGOING_CALL) : fragment);
 }
 
 /**
