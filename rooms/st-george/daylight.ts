@@ -75,6 +75,18 @@
  *     hand; the wall around the openings, the pane emission and the stock environment are
  *     untouched.
  *
+ * Marble-turn (head 1): the vertical sides of the 48 true bay column shafts read as one
+ * continuous cylindrical marble turn: a state-calibrated pooled ambient fill plus the
+ * existing broad bank/return/fixture field evaluated with the horizontal radial normal,
+ * a redistribution of daylight between the two unweighted bank lobes, gentle partner-inward
+ * shaping, a soft shelter under the projecting capital and a gradual exchange towards a
+ * quieter warmer return low down. The local facet plate — including its old balance, availability
+ * mask and shoulder — no longer contributes on true shaft sides; the analytic field and
+ * Three's physical/environment lighting both use the radial normal on those fragments, with
+ * the environments damped (`SG_DAYLIGHT.shaft.envScale`) so the PMREM stripe cannot reinstate
+ * a hard grazing edge. True shaft sides are identified from room geometry before any normal
+ * override; pilasters, bases, tops/bottoms and every other receiver keep the existing path.
+ *
  * State weights are the shared raw `sgState` (day, dusk, nightChandeliers) written from the
  * frame's BlendWeights; the cool source colours derive from the shared pane tint in
  * openings.ts. `installDaylight` chains onto the already-installed charted shader hook of
@@ -254,6 +266,48 @@ export const SG_DAYLIGHT = {
     detailStart: 6.0,
     detailEnd: 35.0,
   },
+  /** Marble-turn (head 1): true vertical shaft sides. `ambient` is the per-state constant
+   *  fill calibrated against the delivered plates' pooled open mid-band in the existing
+   *  shader response: A_s = T_s − k_s·F̄_s, with T_s the pooled current output (day
+   *  [3.06471, 2.84744, 2.55177], dusk [0.65556, 0.52525, 0.44155], night
+   *  [0.37711, 0.31509, 0.23887]) and F̄_s the pooled existing clean directional field over
+   *  the 384 faces at mid-shaft with the radial normal (day [1.46622, 1.42175, 1.48896],
+   *  dusk [0.20598, 0.19151, 0.19658], night [0.18490, 0.14101, 0.09750]). That calibration
+   *  and its ambient subtraction describe the pre-shaping reference only; the final shaft
+   *  light below is a redistribution of the same pooled level, not a renormalised fit to it.
+   *  `gain` scales that broad field; `dayTransfer` moves equal-and-opposite weights out of
+   *  the unweighted Z1 bank lobe and into the unweighted Z0 lobe (`south`/`north` by row);
+   *  `southRelease` is the normalised distance along the half-hall over which the south-row
+   *  transfer fades back out towards both ends; `inward` gently dims the flank facing the
+   *  partner; `shelter` and its y range feather the small shade under the projecting capital;
+   *  `lowReturn` is the reduced warmer T_s target (the calibrated pooled T_s multiplied
+   *  channelwise by [0.70, 0.58, 0.45]) and `lowMix` its maximum share of the local
+   *  analytic illumination near the base, exchanged smoothly over the bottom 1.10 m;
+   *  `envScale` damps the shaft-side environment response. All values are linear irradiance
+   *  constants. */
+  shaft: {
+    gain: { day: 1.55, dusk: 1.5, nightChandeliers: 0.9 },
+    ambient: {
+      day: [0.79207, 0.64373, 0.24388],
+      dusk: [0.34659, 0.23799, 0.14668],
+      nightChandeliers: [0.2107, 0.18818, 0.15112],
+    },
+    dayTransfer: { south: 0.1, north: 0.44 },
+    southRelease: { start: 0.48, end: 0.82 },
+    inward: 0.12,
+    shelter: 0.16,
+    shelterStartY: 15.78,
+    shelterEndY: 16.35,
+    lowMix: 0.3,
+    lowReturn: {
+      day: [2.1453, 1.65152, 1.1483],
+      dusk: [0.45889, 0.30465, 0.1987],
+      nightChandeliers: [0.26398, 0.18275, 0.10749],
+    },
+    lowBaseY: 10.32,
+    lowTopY: 11.42,
+    envScale: 0.35,
+  },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
     coolDusk: scaled(COOL_DUSK, 0.155),
@@ -269,7 +323,7 @@ export const SG_DAYLIGHT = {
 const f = (value: number): string => value.toFixed(5);
 const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
 
-const { balance, knee, bank, fixture, source } = SG_DAYLIGHT;
+const { balance, knee, bank, fixture, shaft, source } = SG_DAYLIGHT;
 const bankDy = (d: string): string =>
   `dy * ( ${d} * ${d} + ${f(bank.verticalFloor * bank.verticalFloor)} ) / ( ${d} * ${d} + ${f(bank.verticalScale * bank.verticalScale)} )`;
 
@@ -339,8 +393,25 @@ float sgGlassFootprint( vec3 p ) {
   return smoothstep( 0.0, 0.018, inside ) * inFront * ( 1.0 - smoothstep( 0.075, 0.14, wallD ) );
 }
 #endif
+#ifdef SG_DL_SHAFT
+vec4 sgShaftSolve( vec3 p, vec3 n ) {
+  vec3 origN = normalize( n );
+  float isSide = ( abs( origN.y ) < 0.05 && p.y > 10.321 && p.y < 16.349 && p.x < 137.0 ) ? 1.0 : 0.0;
+  float pitch = 47.0 / 12.0;
+  float bay = clamp( floor( ( p.x - 91.0 ) / pitch ), 0.0, 11.0 );
+  float stat = 91.0 + ( bay + 0.5 ) * pitch;
+  float member = p.x - stat >= 0.0 ? 1.0 : -1.0;
+  float cx = stat + member * pitch * 0.125;
+  float cz = p.z < 14.5 ? 7.0625 : 21.9375;
+  return vec4( cx, cz, member, isSide );
+}
+#endif
 vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
   vec3 nn = normalize( n );
+#ifdef SG_DL_SHAFT
+  vec4 sh = sgShaftSolve( p, n );
+  if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );
+#endif
   vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
   sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );
   float b0 = ${f(bank.weightZ0)} * sgBankDiffuse( nn, v0 );
@@ -360,6 +431,11 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #ifdef SG_DL_SHAFT
   float preference = 0.58 * side * near;
   dayBank = 1.23 * ( dayBank + preference * ( k0 - k1 ) );
+  float shaftEnd = abs( ( sh.x - ${f(bank.midX)} ) / ${f(bank.halfX)} );
+  float southKeep = 1.0 - smoothstep( ${f(shaft.southRelease.start)}, ${f(shaft.southRelease.end)}, shaftEnd );
+  float shaftTransfer = mix( ${f(shaft.dayTransfer.north)}, ${f(shaft.dayTransfer.south)} * southKeep, 0.5 + 0.5 * side );
+  float shaftAcross = b0 / ${f(bank.weightZ0)} - b1 / ${f(bank.weightZ1)};
+  dayBank += sh.w * 1.23 * shaftTransfer * shaftAcross;
 #elif !defined( SG_DL_WALL ) && !defined( SG_DL_CLOTH )
   dayBank += 0.24 * side * near * ( k0 - k1 ) * upright;
 #endif
@@ -416,6 +492,25 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
   field = w.x * dayField * vec3( 0.94, 0.89, 0.81 ) + 0.92 * eveningField;
 #endif
   vec3 result = base + field * mask;
+#ifdef SG_DL_SHAFT
+  float shaftInward = max( 0.0, -sh.z * nn.x );
+  float shaftShelter = smoothstep( ${f(shaft.shelterStartY)}, ${f(shaft.shelterEndY)}, p.y );
+  float shaftLow = 1.0 - smoothstep( ${f(shaft.lowBaseY)}, ${f(shaft.lowTopY)}, p.y );
+  vec3 shaftDir = w.x * ${f(shaft.gain.day)} * dayField
+                + w.y * ${f(shaft.gain.dusk)} * duskField
+                + w.z * ${f(shaft.gain.nightChandeliers)} * nightField;
+  vec3 shaftAmb = w.x * ${vec3(shaft.ambient.day)}
+                + w.y * ${vec3(shaft.ambient.dusk)}
+                + w.z * ${vec3(shaft.ambient.nightChandeliers)};
+  vec3 shaftLowReturn = w.x * ${vec3(shaft.lowReturn.day)}
+                      + w.y * ${vec3(shaft.lowReturn.dusk)}
+                      + w.z * ${vec3(shaft.lowReturn.nightChandeliers)};
+  shaftDir *= 1.0 - ${f(shaft.inward)} * shaftInward * shaftInward;
+  vec3 shaftResult = shaftAmb + shaftDir;
+  shaftResult = mix( shaftResult, shaftLowReturn, ${f(shaft.lowMix)} * shaftLow );
+  shaftResult *= 1.0 - ${f(shaft.shelter)} * shaftShelter;
+  result = mix( result, shaftResult, sh.w );
+#endif
 #ifndef SG_DL_WOOD
   vec2 passage = sgDaylightPassage( p, nn );
 #ifdef SG_DL_SHAFT
@@ -427,6 +522,9 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
   passage.y *= 0.60;
 #endif
   float openLight = w.x * mask;
+#ifdef SG_DL_SHAFT
+  openLight = w.x * mix( mask, 1.0, sh.w );
+#endif
   float topY = dot( result, vec3( ${SG_LUMINANCE.map(f).join(', ')} ) );
   vec3 daylightWhite = ${vec3(COOL_DAY)};
   vec3 topLight = mix( result, topY * daylightWhite, 0.72 );
@@ -518,6 +616,22 @@ const SPECULAR_CALL =
   '\n\tradiance += sgDaylightSpecular( sgState, vSgWorld, normalize( vSgWorldN ), normalize( cameraPosition - vSgWorld ) ) * material.metalness;';
 const OUTGOING_LINE = 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;';
 const OUTGOING_CALL = `${OUTGOING_LINE}\n\toutgoingLight += sgParquetReturn( cameraPosition, vSgWorld, normalize( vSgWorldN ), sgState );`;
+const NORMAL_MAPS = '#include <normal_fragment_maps>';
+const NORMAL_OVERRIDE = `#ifdef SG_DL_SHAFT
+	vec4 shP = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );
+	if ( shP.w > 0.5 ) {
+		vec3 nW = normalize( vec3( vSgWorld.x - shP.x, 0.0, vSgWorld.z - shP.y ) );
+		vec3 nV = normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz ) * faceDirection;
+		normal = nV;
+		nonPerturbedNormal = nV;
+	}
+#endif`;
+const ENV_ANCHOR = 'radiance += iblRadiance;';
+const ENV_DAMP = `${ENV_ANCHOR}
+#ifdef SG_DL_SHAFT
+	vec4 shE = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );
+	if ( shE.w > 0.5 ) { iblIrradiance *= ${f(shaft.envScale)}; radiance *= ${f(shaft.envScale)}; }
+#endif`;
 
 /**
  * Patches the charted receiver program: one world-space position/normal varying pair and the
@@ -551,7 +665,10 @@ export function patchDaylightShader(
   const giltDefine = part === 'chandelier' ? '#define SG_DL_GILT 1\n' : '';
   shader.vertexShader =
     VERTEX_DECL + shader.vertexShader.replace(UV_VERTEX, `${UV_VERTEX}${VERTEX_CALL}`);
-  const fragment = shader.fragmentShader.replace(CHART_READ, (read) => `${read}\n${call}`);
+  const fragment = shader.fragmentShader
+    .replace(CHART_READ, (read) => `${read}\n${call}`)
+    .replace(NORMAL_MAPS, `${NORMAL_MAPS}\n${NORMAL_OVERRIDE}`)
+    .replace(ENV_ANCHOR, ENV_DAMP);
   shader.fragmentShader =
     giltDefine +
     partDefine +

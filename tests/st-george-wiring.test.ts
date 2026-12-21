@@ -7,7 +7,7 @@
 // all-or-nothing manifest law, step 2 part 1), so the pin skips loud until then — never faked.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -278,9 +278,11 @@ describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {
   // joined the allowlist: a PARALLEL lane flips its own records rows on the branch (the
   // records law), the merge lands them.
   const gitDir = (): string => {
-    const dot = readFileSync(join(ROOT, '.git'), 'utf8').trim();
+    const dotPath = join(ROOT, '.git');
+    if (statSync(dotPath).isDirectory()) return dotPath;
+    const dot = readFileSync(dotPath, 'utf8').trim();
     const m = /^gitdir:\s*(.+)$/.exec(dot);
-    return m?.[1] ?? join(ROOT, '.git');
+    return m?.[1] ?? dotPath;
   };
   const ALLOWED = [
     /^src\/world\/registry\.ts$/,

@@ -220,8 +220,20 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(marbleFs).toContain('float k1 = b1 * mix( 1.0, 0.82000, turn );');
     expect(marbleFs).toContain('dayBank = k0 + k1;');
     expect(marbleFs).toContain('float side = clamp( ( 14.50000 - p.z ) / 4.0, -1.0, 1.0 );');
+    // Marble-turn tune: true shaft sides transfer equal-and-opposite unweighted bank
+    // weights (Z1 -> Z0), gated by sh.w, with a north/south row choice and a south-only
+    // end release; the non-side continuation keeps its original signed preference.
+    const shShaft = SG_DAYLIGHT.shaft;
     expect(marbleFs).toContain(
-      '#ifdef SG_DL_SHAFT\n  float preference = 0.58 * side * near;\n  dayBank = 1.23 * ( dayBank + preference * ( k0 - k1 ) );',
+      '#ifdef SG_DL_SHAFT\n' +
+        '  float preference = 0.58 * side * near;\n' +
+        '  dayBank = 1.23 * ( dayBank + preference * ( k0 - k1 ) );\n' +
+        `  float shaftEnd = abs( ( sh.x - ${ff(SG_DAYLIGHT.bank.midX)} ) / ${ff(SG_DAYLIGHT.bank.halfX)} );\n` +
+        `  float southKeep = 1.0 - smoothstep( ${ff(shShaft.southRelease.start)}, ${ff(shShaft.southRelease.end)}, shaftEnd );\n` +
+        `  float shaftTransfer = mix( ${ff(shShaft.dayTransfer.north)}, ${ff(shShaft.dayTransfer.south)} * southKeep, 0.5 + 0.5 * side );\n` +
+        `  float shaftAcross = b0 / ${ff(SG_DAYLIGHT.bank.weightZ0)} - b1 / ${ff(SG_DAYLIGHT.bank.weightZ1)};\n` +
+        '  dayBank += sh.w * 1.23 * shaftTransfer * shaftAcross;\n' +
+        '#elif !defined( SG_DL_WALL ) && !defined( SG_DL_CLOTH )',
     );
     expect(marbleFs).toContain('dayBank += 0.24 * side * near * ( k0 - k1 ) * upright;');
     const fieldDefs = marbleFs.slice(
@@ -438,6 +450,128 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(flameFs).not.toContain('sgParquetReturn');
     expect(flameFs).not.toContain('#define SG_DL_CHANDELIER 1');
     expect(flameFs.split(SPECULAR_CALL)).toHaveLength(1);
+  });
+
+  it('turns true shaft sides by the radial normal and state-calibrated fill on both consumers', () => {
+    const { root, materials } = roomRoot(['wall-marble', 'column-marble']);
+    const [marble, shaftMaterial] = materials as [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ];
+    applyTechnique('a', 'st-george', root, chart(), WHITE, noRenderer, ledger);
+    installDaylight(root);
+    const wallFs = compile(marble).fragmentShader;
+    const shaftFs = compile(shaftMaterial).fragmentShader;
+    expect(shaftFs.startsWith('#define SG_DL_SHAFT 1\n')).toBe(true);
+    expect(wallFs.startsWith('#define SG_DL_WALL 1\n')).toBe(true);
+    expect(wallFs).not.toContain('#define SG_DL_SHAFT 1\n');
+
+    // True shaft-side identity comes from room geometry before any normal override:
+    // the 48 bay members (8-sided shafts), excluding square bases (y <= 10.32), horizontal
+    // faces and the planar east-wall pilasters (x >= 137.7875).
+    const solve = [
+      'vec4 sgShaftSolve( vec3 p, vec3 n ) {',
+      '  vec3 origN = normalize( n );',
+      '  float isSide = ( abs( origN.y ) < 0.05 && p.y > 10.321 && p.y < 16.349 && p.x < 137.0 ) ? 1.0 : 0.0;',
+      '  float pitch = 47.0 / 12.0;',
+      '  float bay = clamp( floor( ( p.x - 91.0 ) / pitch ), 0.0, 11.0 );',
+      '  float stat = 91.0 + ( bay + 0.5 ) * pitch;',
+      '  float member = p.x - stat >= 0.0 ? 1.0 : -1.0;',
+      '  float cx = stat + member * pitch * 0.125;',
+      '  float cz = p.z < 14.5 ? 7.0625 : 21.9375;',
+      '  return vec4( cx, cz, member, isSide );',
+      '}',
+    ].join('\n');
+    for (const fs of [wallFs, shaftFs]) {
+      expect(fs).toContain(`#ifdef SG_DL_SHAFT\n${solve}\n#endif`);
+    }
+
+    // Analytic field: radial horizontal normal on true shaft sides only.
+    expect(shaftFs).toContain(
+      'vec3 nn = normalize( n );\n' +
+        '#ifdef SG_DL_SHAFT\n' +
+        '  vec4 sh = sgShaftSolve( p, n );\n' +
+        '  if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );\n' +
+        '#endif',
+    );
+
+    // Shaft-side output: pooled state fill + gained existing broad field, gentle inward
+    // partner shaping, a gradual exchange towards the reduced warmer T_s target near the
+    // base and capital shelter; no local plate/base/mask/shoulder.
+    const s = SG_DAYLIGHT.shaft;
+    const shaftBlock = [
+      '#ifdef SG_DL_SHAFT',
+      '  float shaftInward = max( 0.0, -sh.z * nn.x );',
+      `  float shaftShelter = smoothstep( ${ff(s.shelterStartY)}, ${ff(s.shelterEndY)}, p.y );`,
+      `  float shaftLow = 1.0 - smoothstep( ${ff(s.lowBaseY)}, ${ff(s.lowTopY)}, p.y );`,
+      `  vec3 shaftDir = w.x * ${ff(s.gain.day)} * dayField`,
+      `                + w.y * ${ff(s.gain.dusk)} * duskField`,
+      `                + w.z * ${ff(s.gain.nightChandeliers)} * nightField;`,
+      `  vec3 shaftAmb = w.x * ${v3(s.ambient.day)}`,
+      `                + w.y * ${v3(s.ambient.dusk)}`,
+      `                + w.z * ${v3(s.ambient.nightChandeliers)};`,
+      `  vec3 shaftLowReturn = w.x * ${v3(s.lowReturn.day)}`,
+      `                      + w.y * ${v3(s.lowReturn.dusk)}`,
+      `                      + w.z * ${v3(s.lowReturn.nightChandeliers)};`,
+      `  shaftDir *= 1.0 - ${ff(s.inward)} * shaftInward * shaftInward;`,
+      '  vec3 shaftResult = shaftAmb + shaftDir;',
+      `  shaftResult = mix( shaftResult, shaftLowReturn, ${ff(s.lowMix)} * shaftLow );`,
+      `  shaftResult *= 1.0 - ${ff(s.shelter)} * shaftShelter;`,
+      '  result = mix( result, shaftResult, sh.w );',
+      '#endif',
+    ].join('\n');
+    expect(shaftFs).toContain(shaftBlock);
+    expect(shaftBlock).not.toMatch(/plate|rawY|availability|mask|shoulder/);
+    // The old additive lowWarm term is gone; the low return is a raw-state mix applied
+    // after inward shaping and before the capital shelter, linear in w.
+    expect(shaftFs).not.toContain('shaftLowWarm');
+    expect(shaftFs).not.toContain('lowWarm');
+    const inwardAt = shaftFs.indexOf(
+      `  shaftDir *= 1.0 - ${ff(s.inward)} * shaftInward * shaftInward;`,
+    );
+    const lowMixAt = shaftFs.indexOf(
+      `  shaftResult = mix( shaftResult, shaftLowReturn, ${ff(s.lowMix)} * shaftLow );`,
+    );
+    const shelterAt = shaftFs.indexOf(`  shaftResult *= 1.0 - ${ff(s.shelter)} * shaftShelter;`);
+    expect(inwardAt).toBeGreaterThan(0);
+    expect(lowMixAt).toBeGreaterThan(inwardAt);
+    expect(shelterAt).toBeGreaterThan(lowMixAt);
+    expect(shaftFs).toContain('float openLight = w.x * mask;');
+    expect(shaftFs).toContain('openLight = w.x * mix( mask, 1.0, sh.w );');
+
+    // Physical/environment consumer: world radial normal in view space, faceDirection-aware,
+    // inserted after normal_fragment_maps and before clearcoat/lights_physical_fragment so
+    // geometryNormal, dfg, geometryRoughness and IBL all see it; horizontal faces stay excluded.
+    const normalAt = shaftFs.indexOf('#include <normal_fragment_maps>');
+    const overrideAt = shaftFs.indexOf(
+      'vec4 shP = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );',
+    );
+    expect(normalAt).toBeGreaterThan(0);
+    expect(overrideAt).toBeGreaterThan(normalAt);
+    expect(overrideAt).toBeLessThan(shaftFs.indexOf('#include <clearcoat_normal_fragment_begin>'));
+    expect(overrideAt).toBeLessThan(shaftFs.indexOf('#include <lights_physical_fragment>'));
+    expect(shaftFs).toContain(
+      'vec4 shP = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );\n' +
+        '\tif ( shP.w > 0.5 ) {\n' +
+        '\t\tvec3 nW = normalize( vec3( vSgWorld.x - shP.x, 0.0, vSgWorld.z - shP.y ) );\n' +
+        '\t\tvec3 nV = normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz ) * faceDirection;\n' +
+        '\t\tnormal = nV;\n' +
+        '\t\tnonPerturbedNormal = nV;\n' +
+        '\t}',
+    );
+    const dampAt = shaftFs.indexOf(
+      'radiance += iblRadiance;\n' +
+        '#ifdef SG_DL_SHAFT\n' +
+        '\tvec4 shE = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );\n' +
+        '\tif ( shE.w > 0.5 ) { iblIrradiance *= 0.35000; radiance *= 0.35000; }\n' +
+        '#endif',
+    );
+    expect(dampAt).toBeGreaterThan(0);
+    expect(dampAt).toBeLessThan(shaftFs.indexOf('#include <lights_fragment_end>'));
+    // The wall program carries the same guarded text (shared source) but never the shaft define.
+    expect(wallFs).toContain('vec4 shP = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );');
+    expect(wallFs).toContain('radiance += iblRadiance;');
+    expect(wallFs).not.toContain('#define SG_DL_SHAFT 1\n');
   });
 
   it('reflects the finite two-tier bank on the wood program only, sharing the room and pane geometry', () => {
@@ -680,6 +814,36 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(q.detailNear).toBeLessThan(1);
     expect(q.detailStart).toBeGreaterThan(0);
     expect(q.detailEnd).toBeGreaterThan(q.detailStart);
+    // Marble-turn (head 1) starting prescription, calibrated against the pooled delivered
+    // plate open mid-band in the existing shader response.
+    const sh = SG_DAYLIGHT.shaft;
+    expect(sh.gain).toEqual({ day: 1.55, dusk: 1.5, nightChandeliers: 0.9 });
+    expect(sh.ambient).toEqual({
+      day: [0.79207, 0.64373, 0.24388],
+      dusk: [0.34659, 0.23799, 0.14668],
+      nightChandeliers: [0.2107, 0.18818, 0.15112],
+    });
+    // Marble-turn tune 1: day transfer between unweighted bank lobes, south-only end
+    // release, gradual low-return exchange and the extended capital shelter reach.
+    expect(sh.dayTransfer).toEqual({ south: 0.1, north: 0.44 });
+    expect(sh.southRelease).toEqual({ start: 0.48, end: 0.82 });
+    expect(sh.inward).toBe(0.12);
+    expect(sh.shelter).toBe(0.16);
+    expect(sh.shelterStartY).toBe(15.78);
+    expect(sh.shelterEndY).toBe(16.35);
+    expect(sh.lowMix).toBe(0.3);
+    expect(sh.lowReturn).toEqual({
+      day: [2.1453, 1.65152, 1.1483],
+      dusk: [0.45889, 0.30465, 0.1987],
+      nightChandeliers: [0.26398, 0.18275, 0.10749],
+    });
+    expect(sh.lowBaseY).toBe(10.32);
+    expect(sh.lowTopY).toBe(11.42);
+    expect(sh.envScale).toBe(0.35);
+    for (const state of STATES) {
+      expect(sh.gain[state]).toBeGreaterThan(0);
+      for (const channel of sh.ambient[state]) expect(channel).toBeGreaterThan(0);
+    }
   });
 
   it('specialises the white-receiver availability curve by receiving material', () => {
