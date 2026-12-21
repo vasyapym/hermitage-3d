@@ -370,6 +370,15 @@ export const SG_DAYLIGHT = {
     chairRadiusZ: 1.22,
     chairRadiusY: 1.6,
   },
+  /** Weight on the floor: core/skirt end distances in metres and their peak
+   *  fractional losses of the local received light, before footprint filtering. */
+  contact: {
+    marble: { core: 0.085, skirt: 0.225, firm: 0.4, soft: 0.14 },
+    dais: { core: 0.07, skirt: 0.165, firm: 0.27, soft: 0.085 },
+    standard: { core: 0.048, skirt: 0.115, firm: 0.18, soft: 0.055 },
+    tread: { core: 0.035, skirt: 0.085, firm: 0.14, soft: 0.035 },
+    chair: { core: 0.052, skirt: 0.12, firm: 0.19, soft: 0.045 },
+  },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
     coolDusk: scaled(COOL_DUSK, 0.155),
@@ -385,7 +394,9 @@ export const SG_DAYLIGHT = {
 const f = (value: number): string => value.toFixed(5);
 const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
 
-const { balance, knee, bank, fixture, shaft, innerPier, recess, source } = SG_DAYLIGHT;
+const { balance, knee, bank, fixture, shaft, innerPier, recess, contact, source } = SG_DAYLIGHT;
+const contactProfile = (a: (typeof contact)[keyof typeof contact]): string =>
+  `vec4( ${f(a.core)}, ${f(a.skirt)}, ${f(a.firm)}, ${f(a.soft)} )`;
 type PierAnchor = (typeof innerPier)['south' | 'north']['low' | 'middle' | 'high'];
 const pierLight = (a: PierAnchor): string =>
   `( w.x * ${vec3(a.day)} + w.y * ${vec3(a.dusk)} + w.z * ${vec3(a.nightChandeliers)} )`;
@@ -471,8 +482,71 @@ vec4 sgShaftSolve( vec3 p, vec3 n ) {
   return vec4( cx, cz, member, isSide );
 }
 #endif
+#if defined( SG_DL_WOOD ) || defined( SG_DL_CLOTH )
+// Metres covered on the supporting plane. Evaluate derivatives before receiver branches.
+float sgContactPixel( vec3 p ) {
+  vec2 dx = dFdx( p.xz );
+  vec2 dy = dFdy( p.xz );
+  return sqrt( dot( dx, dx ) + dot( dy, dy ) );
+}
+// Exterior distance to a solid rectangle, or to a finite segment when halfSize.x is zero.
+float sgFootDistance( vec2 delta, vec2 halfSize ) {
+  return length( max( abs( delta ) - halfSize, vec2( 0.0 ) ) );
+}
+float sgContactLoss( float d, float pixel, vec4 profile ) {
+  float core = profile.x;
+  float skirt = profile.y;
+  float spread = min( 0.5 * pixel, 0.5 * core );
+  float width = core + spread;
+  float firm = ( 1.0 - smoothstep( 0.0, width, d ) ) * core / width;
+  float soft = 1.0 - smoothstep( 0.0, skirt, d );
+  float resolved = 1.0 - smoothstep( 0.65 * skirt, 1.75 * skirt, pixel );
+  return resolved * ( profile.z * firm + profile.w * soft );
+}
+#endif
+#ifdef SG_DL_WOOD
+float sgWoodContact( vec3 p, vec3 n, float pixel ) {
+  if ( n.y < 0.999 || abs( p.y - 10.00425 ) > 0.006 ) return 0.0;
+  float az = abs( p.z - 14.5 );
+  if ( az > 6.8 ) {
+    float pitch = 47.0 / 12.0;
+    float bay = clamp( floor( ( p.x - 91.0 ) / pitch ), 0.0, 11.0 );
+    float stat = 91.0 + ( bay + 0.5 ) * pitch;
+    vec2 pairDelta = vec2( abs( p.x - stat ) - pitch * 0.125, az - 7.4375 );
+    float marble = sgFootDistance( pairDelta, vec2( 17.0 / 48.0 ) );
+    return sgContactLoss( marble, pixel, ${contactProfile(contact.marble)} );
+  }
+  if ( p.x < 133.0 ) return 0.0;
+  float standard = sgFootDistance( vec2( p.x - 133.510417, az - 3.833333 ), vec2( 17.0 / 56.0 ) );
+  float dais = sgFootDistance( vec2( p.x - 134.041667, az ), vec2( 0.0, 17.0 / 6.0 ) );
+  return max( sgContactLoss( standard, pixel, ${contactProfile(contact.standard)} ),
+              sgContactLoss( dais, pixel, ${contactProfile(contact.dais)} ) );
+}
+#endif
+#ifdef SG_DL_CLOTH
+float sgTreadContact( vec3 p, vec3 n, float pixel ) {
+  if ( n.y < 0.999 ) return 0.0;
+  float z = p.z - 14.5;
+  if ( abs( p.y - 10.2 ) < 0.002 ) {
+    float d = sgFootDistance( vec2( p.x - 134.237500, z ), vec2( 0.0, 2.550000 ) );
+    return sgContactLoss( d, pixel, ${contactProfile(contact.tread)} );
+  }
+  if ( abs( p.y - 10.4 ) < 0.002 ) {
+    float d = sgFootDistance( vec2( p.x - 134.433333, z ), vec2( 0.0, 2.266667 ) );
+    return sgContactLoss( d, pixel, ${contactProfile(contact.tread)} );
+  }
+  if ( abs( p.y - 10.6 ) < 0.002 ) {
+    float d = sgFootDistance( vec2( p.x - 136.250000, z ), vec2( 0.45, 0.60 ) );
+    return sgContactLoss( d, pixel, ${contactProfile(contact.chair)} );
+  }
+  return 0.0;
+}
+#endif
 vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
   vec3 nn = normalize( n );
+#if defined( SG_DL_WOOD ) || defined( SG_DL_CLOTH )
+  float contactPixel = sgContactPixel( p );
+#endif
 #ifdef SG_DL_SHAFT
   vec4 sh = sgShaftSolve( p, n );
   if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );
@@ -646,6 +720,11 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
   float lattice = dot( w, vec3( 0.265, 0.32, 0.36 ) );
   result *= 1.0 - glass * hot * ( 1.0 - lattice );
 #endif
+#ifdef SG_DL_WOOD
+  result *= 1.0 - sgWoodContact( p, nn, contactPixel );
+#elif defined( SG_DL_CLOTH )
+  result *= 1.0 - sgTreadContact( p, nn, contactPixel );
+#endif
   return result;
 }
 vec3 sgDaylightSpecLobe( vec3 r, vec3 v, float radius ) {
@@ -681,6 +760,7 @@ vec3 sgDaylightSpecular( vec3 w, vec3 p, vec3 n, vec3 viewDir ) {
 
 const { parquet } = SG_DAYLIGHT;
 const PARQUET_GLSL = `vec3 sgParquetReturn( vec3 eye, vec3 p, vec3 n, vec3 w ) {
+  float contactPixel = sgContactPixel( p );
   vec3 viewDir = normalize( eye - p );
   float cosView = dot( n, viewDir );
   if ( cosView <= 0.0001 ) return vec3( 0.0 );
@@ -709,6 +789,7 @@ const PARQUET_GLSL = `vec3 sgParquetReturn( vec3 eye, vec3 p, vec3 n, vec3 w ) {
   float grazing2 = grazing * grazing;
   float fresnel = ${f(parquet.f0)} + ${f(1 - parquet.f0)} * grazing2 * grazing2 * grazing;
   vec3 pane = w.x * ${vec3(source.coolDay)} + w.y * ${vec3(source.coolDusk)} + w.z * ${vec3(source.coolNight)};
+  pane *= 1.0 - sgWoodContact( p, n, contactPixel );
   return pane * ( ${f(parquet.gain)} * fresnel * bankX * xCover * coverY );
 }`;
 

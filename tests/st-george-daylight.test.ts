@@ -549,8 +549,13 @@ describe('St George daylight — receiver specialisation and cloth owner composi
 
     // Analytic field: radial horizontal normal on true shaft sides only; quiet-stone adds
     // the inner pilaster front exchange as the else-branch after the true-shaft test.
+    // Head 4 adds the guarded contact-pixel metric immediately after the normalized normal.
     expect(shaftFs).toContain(
-      `vec3 nn = normalize( n );\n#ifdef SG_DL_SHAFT\n${pierExchange()}\n#endif`,
+      'vec3 nn = normalize( n );\n' +
+        '#if defined( SG_DL_WOOD ) || defined( SG_DL_CLOTH )\n' +
+        '  float contactPixel = sgContactPixel( p );\n' +
+        '#endif\n' +
+        `#ifdef SG_DL_SHAFT\n${pierExchange()}\n#endif`,
     );
 
     // Shaft-side output: pooled state fill + gained existing broad field, gentle inward
@@ -1034,6 +1039,310 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(parquetFs.indexOf(OUTGOING_LINE)).toBeLessThan(
       parquetFs.indexOf('#include <tonemapping_fragment>'),
     );
+  });
+
+  it('weight-on-floor: pins the contact profiles, folded footprints, gates and loss application', () => {
+    const { root, materials } = roomRoot([
+      'parquet',
+      'ornament-parquet',
+      'throne-cloth',
+      'wall-marble',
+      'column-marble',
+    ]);
+    const [parquet, ornament, cloth, marble, shaftMaterial] = materials as [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ];
+    applyTechnique('a', 'st-george', root, chart(), WHITE, noRenderer, ledger);
+    installClothOrnament(root);
+    installDaylight(root);
+    const woodFs = compile(parquet).fragmentShader;
+    const clothFs = compile(cloth).fragmentShader;
+    const wallFs = compile(marble).fragmentShader;
+    const shaftFs = compile(shaftMaterial).fragmentShader;
+    expect(compile(ornament).fragmentShader).toBe(woodFs);
+
+    // Head 4 weight-on-floor: the five closed-profile contact pins (core end, skirt end,
+    // peak firm and soft fractional losses of the local received light).
+    const c = SG_DAYLIGHT.contact;
+    // Declared between recess and source in the shared parameter object.
+    const contactKeys = Object.keys(SG_DAYLIGHT);
+    expect(contactKeys.indexOf('contact')).toBe(contactKeys.indexOf('recess') + 1);
+    expect(contactKeys.indexOf('source')).toBe(contactKeys.indexOf('contact') + 1);
+    expect(c).toEqual({
+      marble: { core: 0.085, skirt: 0.225, firm: 0.4, soft: 0.14 },
+      dais: { core: 0.07, skirt: 0.165, firm: 0.27, soft: 0.085 },
+      standard: { core: 0.048, skirt: 0.115, firm: 0.18, soft: 0.055 },
+      tread: { core: 0.035, skirt: 0.085, firm: 0.14, soft: 0.035 },
+      chair: { core: 0.052, skirt: 0.12, firm: 0.19, soft: 0.045 },
+    });
+    for (const profile of Object.values(c)) {
+      expect(profile.core).toBeGreaterThan(0);
+      expect(profile.skirt).toBeGreaterThan(profile.core);
+      expect(profile.firm).toBeGreaterThan(profile.soft);
+      expect(profile.soft).toBeGreaterThan(0);
+      expect(profile.firm + profile.soft).toBeLessThan(1);
+    }
+    const profile = (a: (typeof c)[keyof typeof c]): string =>
+      `vec4( ${ff(a.core)}, ${ff(a.skirt)}, ${ff(a.firm)}, ${ff(a.soft)} )`;
+    const contactHelpers = [
+      '#if defined( SG_DL_WOOD ) || defined( SG_DL_CLOTH )',
+      '// Metres covered on the supporting plane. Evaluate derivatives before receiver branches.',
+      'float sgContactPixel( vec3 p ) {',
+      '  vec2 dx = dFdx( p.xz );',
+      '  vec2 dy = dFdy( p.xz );',
+      '  return sqrt( dot( dx, dx ) + dot( dy, dy ) );',
+      '}',
+      '// Exterior distance to a solid rectangle, or to a finite segment when halfSize.x is zero.',
+      'float sgFootDistance( vec2 delta, vec2 halfSize ) {',
+      '  return length( max( abs( delta ) - halfSize, vec2( 0.0 ) ) );',
+      '}',
+      'float sgContactLoss( float d, float pixel, vec4 profile ) {',
+      '  float core = profile.x;',
+      '  float skirt = profile.y;',
+      '  float spread = min( 0.5 * pixel, 0.5 * core );',
+      '  float width = core + spread;',
+      '  float firm = ( 1.0 - smoothstep( 0.0, width, d ) ) * core / width;',
+      '  float soft = 1.0 - smoothstep( 0.0, skirt, d );',
+      '  float resolved = 1.0 - smoothstep( 0.65 * skirt, 1.75 * skirt, pixel );',
+      '  return resolved * ( profile.z * firm + profile.w * soft );',
+      '}',
+      '#endif',
+      '#ifdef SG_DL_WOOD',
+      'float sgWoodContact( vec3 p, vec3 n, float pixel ) {',
+      '  if ( n.y < 0.999 || abs( p.y - 10.00425 ) > 0.006 ) return 0.0;',
+      '  float az = abs( p.z - 14.5 );',
+      '  if ( az > 6.8 ) {',
+      '    float pitch = 47.0 / 12.0;',
+      '    float bay = clamp( floor( ( p.x - 91.0 ) / pitch ), 0.0, 11.0 );',
+      '    float stat = 91.0 + ( bay + 0.5 ) * pitch;',
+      '    vec2 pairDelta = vec2( abs( p.x - stat ) - pitch * 0.125, az - 7.4375 );',
+      '    float marble = sgFootDistance( pairDelta, vec2( 17.0 / 48.0 ) );',
+      `    return sgContactLoss( marble, pixel, ${profile(c.marble)} );`,
+      '  }',
+      '  if ( p.x < 133.0 ) return 0.0;',
+      '  float standard = sgFootDistance( vec2( p.x - 133.510417, az - 3.833333 ), vec2( 17.0 / 56.0 ) );',
+      '  float dais = sgFootDistance( vec2( p.x - 134.041667, az ), vec2( 0.0, 17.0 / 6.0 ) );',
+      `  return max( sgContactLoss( standard, pixel, ${profile(c.standard)} ),`,
+      `              sgContactLoss( dais, pixel, ${profile(c.dais)} ) );`,
+      '}',
+      '#endif',
+      '#ifdef SG_DL_CLOTH',
+      'float sgTreadContact( vec3 p, vec3 n, float pixel ) {',
+      '  if ( n.y < 0.999 ) return 0.0;',
+      '  float z = p.z - 14.5;',
+      '  if ( abs( p.y - 10.2 ) < 0.002 ) {',
+      '    float d = sgFootDistance( vec2( p.x - 134.237500, z ), vec2( 0.0, 2.550000 ) );',
+      `    return sgContactLoss( d, pixel, ${profile(c.tread)} );`,
+      '  }',
+      '  if ( abs( p.y - 10.4 ) < 0.002 ) {',
+      '    float d = sgFootDistance( vec2( p.x - 134.433333, z ), vec2( 0.0, 2.266667 ) );',
+      `    return sgContactLoss( d, pixel, ${profile(c.tread)} );`,
+      '  }',
+      '  if ( abs( p.y - 10.6 ) < 0.002 ) {',
+      '    float d = sgFootDistance( vec2( p.x - 136.250000, z ), vec2( 0.45, 0.60 ) );',
+      `    return sgContactLoss( d, pixel, ${profile(c.chair)} );`,
+      '  }',
+      '  return 0.0;',
+      '}',
+      '#endif',
+    ].join('\n');
+    // Shared source text is compiled into every receiver program under its part guard;
+    // only wood and cloth carry the active defines (wall/shaft preprocess the text away).
+    for (const fs of [woodFs, clothFs, wallFs, shaftFs]) {
+      expect(fs).toContain(
+        `  return vec4( cx, cz, member, isSide );\n}\n#endif\n${contactHelpers}\nvec3 sgDaylightIrradiance(`,
+      );
+      expect(fs).toContain(
+        '#ifdef SG_DL_WOOD\nfloat sgWoodContact( vec3 p, vec3 n, float pixel ) {',
+      );
+      expect(fs).toContain(
+        '#ifdef SG_DL_CLOTH\nfloat sgTreadContact( vec3 p, vec3 n, float pixel ) {',
+      );
+      expect(fs.split('float sgContactPixel( vec3 p ) {')).toHaveLength(2);
+      expect(fs.split('float sgWoodContact(')).toHaveLength(2);
+      expect(fs.split('float sgTreadContact(')).toHaveLength(2);
+    }
+    expect(woodFs.startsWith('#define SG_DL_WOOD 1\n')).toBe(true);
+    expect(clothFs.startsWith('#define SG_DL_CLOTH 1\n')).toBe(true);
+    expect(wallFs.startsWith('#define SG_DL_WALL 1\n')).toBe(true);
+    expect(shaftFs.startsWith('#define SG_DL_SHAFT 1\n')).toBe(true);
+    expect(wallFs).not.toContain('#define SG_DL_WOOD 1\n');
+    expect(wallFs).not.toContain('#define SG_DL_CLOTH 1\n');
+    expect(clothFs).not.toContain('#define SG_DL_WOOD 1\n');
+    expect(woodFs).not.toContain('#define SG_DL_CLOTH 1\n');
+    expect(shaftFs).not.toContain('#define SG_DL_WOOD 1\n');
+    expect(shaftFs).not.toContain('#define SG_DL_CLOTH 1\n');
+    expect(woodFs).toContain('vec3 sgParquetReturn(');
+    expect(clothFs).not.toContain('sgParquetReturn');
+    expect(wallFs).not.toContain('sgParquetReturn');
+    expect(shaftFs).not.toContain('sgParquetReturn');
+
+    // The derivative metric is computed once in the irradiance entry, after the normal
+    // and before the shaft/pier/recess plate exchanges, for wood and cloth only.
+    const metric = [
+      '#if defined( SG_DL_WOOD ) || defined( SG_DL_CLOTH )',
+      '  float contactPixel = sgContactPixel( p );',
+      '#endif',
+    ].join('\n');
+    for (const fs of [woodFs, clothFs, wallFs, shaftFs]) {
+      expect(fs).toContain(`vec3 nn = normalize( n );\n${metric}\n#ifdef SG_DL_SHAFT`);
+    }
+    // Wood also carries the same derivative line inside sgParquetReturn (checked below).
+    expect(woodFs.split('  float contactPixel = sgContactPixel( p );')).toHaveLength(3);
+    expect(clothFs.split('  float contactPixel = sgContactPixel( p );')).toHaveLength(2);
+    expect(wallFs.split('  float contactPixel = sgContactPixel( p );')).toHaveLength(2);
+    expect(shaftFs.split('  float contactPixel = sgContactPixel( p );')).toHaveLength(2);
+
+    // The final received-light loss applies after result is formed, after the passage
+    // (cloth) and the wall lattice block, guarded to the active wood/cloth program.
+    const resultLoss = [
+      '#ifdef SG_DL_WOOD',
+      '  result *= 1.0 - sgWoodContact( p, nn, contactPixel );',
+      '#elif defined( SG_DL_CLOTH )',
+      '  result *= 1.0 - sgTreadContact( p, nn, contactPixel );',
+      '#endif',
+      '  return result;',
+    ].join('\n');
+    for (const fs of [woodFs, clothFs, wallFs, shaftFs]) {
+      expect(fs).toContain(
+        `  result *= 1.0 - glass * hot * ( 1.0 - lattice );\n#endif\n${resultLoss}\n}`,
+      );
+      expect(fs.split('  return result;')).toHaveLength(2);
+      const formedAt = fs.indexOf('  vec3 result = base + field * mask;');
+      const passageAt = fs.indexOf(
+        '  result += openLight * ( passage.x * topLight + passage.y * result );',
+      );
+      const wallAt = fs.indexOf('  result *= 1.0 - glass * hot * ( 1.0 - lattice );');
+      const lossAt = fs.indexOf('  result *= 1.0 - sgWoodContact( p, nn, contactPixel );');
+      expect(formedAt).toBeGreaterThan(0);
+      expect(passageAt).toBeGreaterThan(formedAt);
+      expect(wallAt).toBeGreaterThan(passageAt);
+      expect(lossAt).toBeGreaterThan(wallAt);
+    }
+    // Wood carries the same final wood loss on its active program; cloth the tread loss.
+    expect(resultLoss).toContain('result *= 1.0 - sgWoodContact( p, nn, contactPixel );');
+    expect(resultLoss).toContain('result *= 1.0 - sgTreadContact( p, nn, contactPixel );');
+    // Wood-height and upward gates: both wood heights pass (floor 10, ornament 10.0085),
+    // anything else fails; wood and tread receivers must face up.
+    expect(woodFs).toContain('  if ( n.y < 0.999 || abs( p.y - 10.00425 ) > 0.006 ) return 0.0;');
+    expect(clothFs).toContain('  if ( n.y < 0.999 ) return 0.0;');
+    expect(Math.abs(10 - 10.00425)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(10.0085 - 10.00425)).toBeLessThanOrEqual(0.006);
+    expect(Math.abs(10.2 - 10.00425)).toBeGreaterThan(0.006);
+    expect(Math.abs(10.6 - 10.00425)).toBeGreaterThan(0.006);
+
+    // Parquet return: the metric is evaluated before any non-uniform early exit, and the
+    // pane is attenuated by the same wood loss right before the unchanged return line.
+    const parquetStart = woodFs.indexOf('vec3 sgParquetReturn(');
+    const parquetBody = woodFs.slice(parquetStart, woodFs.indexOf('\n}', parquetStart) + 2);
+    const metricAt = parquetBody.indexOf('  float contactPixel = sgContactPixel( p );');
+    expect(parquetBody.indexOf('  vec3 viewDir = normalize( eye - p );')).toBe(
+      metricAt + '  float contactPixel = sgContactPixel( p );\n'.length,
+    );
+    expect(metricAt).toBeGreaterThan(0);
+    for (const exit of [
+      '  if ( cosView <= 0.0001 ) return vec3( 0.0 );',
+      '  if ( abs( r.z ) < 0.0001 ) return vec3( 0.0 );',
+      '  if ( t <= 0.0 ) return vec3( 0.0 );',
+      '  if ( bankX <= 0.0 ) return vec3( 0.0 );',
+    ]) {
+      expect(parquetBody.indexOf(exit)).toBeGreaterThan(metricAt);
+    }
+    const paneLine = `  vec3 pane = w.x * ${v3(SG_DAYLIGHT.source.coolDay)} + w.y * ${v3(SG_DAYLIGHT.source.coolDusk)} + w.z * ${v3(SG_DAYLIGHT.source.coolNight)};`;
+    expect(parquetBody).toContain(
+      `${paneLine}\n` +
+        '  pane *= 1.0 - sgWoodContact( p, n, contactPixel );\n' +
+        `  return pane * ( ${ff(SG_DAYLIGHT.parquet.gain)} * fresnel * bankX * xCover * coverY );`,
+    );
+    expect(woodFs).not.toContain('outgoingLight *=');
+    expect(woodFs.split(PARQUET_CALL)).toHaveLength(2);
+    expect(woodFs).toContain(`${OUTGOING_LINE}${PARQUET_CALL}`);
+
+    // Small numerical checks of the emitted law (no shader mirror): symmetry of the folded
+    // pair, clear inter-bay floor, weak pair midpoint, finite tread/chair ends, projection
+    // filtering bounded to the core and retiring at coarse pixels.
+    const smooth = (a: number, b: number, x: number) => {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const foot = (dx: number, dz: number, hx: number, hz: number) =>
+      Math.hypot(Math.max(Math.abs(dx) - hx, 0), Math.max(Math.abs(dz) - hz, 0));
+    const loss = (
+      d: number,
+      pixel: number,
+      a: { core: number; skirt: number; firm: number; soft: number },
+    ) => {
+      const spread = Math.min(0.5 * pixel, 0.5 * a.core);
+      const width = a.core + spread;
+      const firm = (1 - smooth(0, width, d)) * (a.core / width);
+      const soft = 1 - smooth(0, a.skirt, d);
+      const resolved = 1 - smooth(0.65 * a.skirt, 1.75 * a.skirt, pixel);
+      return resolved * (a.firm * firm + a.soft * soft);
+    };
+    const pitch = 47 / 12;
+    const marbleAt = (x: number, z: number) => {
+      const bay = Math.max(0, Math.min(11, Math.floor((x - 91) / pitch)));
+      const stat = 91 + (bay + 0.5) * pitch;
+      return foot(
+        Math.abs(x - stat) - pitch * 0.125,
+        Math.abs(z - 14.5) - 7.4375,
+        17 / 48,
+        17 / 48,
+      );
+    };
+    // Pair symmetry and footprint meeting: both member centres sit at zero distance,
+    // the folded midpoint is the weak skirt only, and neighbouring bays are clear.
+    const stat = 91 + (3 + 0.5) * pitch;
+    expect(marbleAt(stat + pitch / 8, 7.0625)).toBeCloseTo(0, 10);
+    expect(marbleAt(stat - pitch / 8, 7.0625)).toBeCloseTo(0, 10);
+    expect(marbleAt(stat + 0.6, 7.0625)).toBeCloseTo(marbleAt(stat - 0.6, 7.0625), 10);
+    const gapMid = marbleAt(stat, 7.0625);
+    expect(gapMid).toBeCloseTo(pitch / 8 - 17 / 48, 10);
+    expect(loss(gapMid, 0, c.marble)).toBeLessThan(0.06);
+    expect(loss(0, 0, c.marble)).toBeCloseTo(c.marble.firm + c.marble.soft, 10);
+    expect(loss(gapMid, 0, c.marble)).toBeLessThan(loss(0, 0, c.marble) / 8);
+    // The inter-bay boundary is beyond the marble skirt (loss exactly zero).
+    const boundary = marbleAt(91 + pitch, 7.0625);
+    expect(boundary).toBeGreaterThan(c.marble.skirt);
+    expect(loss(boundary, 0, c.marble)).toBe(0);
+    // Both standards' real plinth centres (z = 10.666667 / 18.333333), not the dais edges;
+    // the air gap between standard and dais survives (no cross-hall cut).
+    const az = (z: number) => Math.abs(z - 14.5);
+    const standardAt = (x: number, z: number) =>
+      foot(x - 133.510417, az(z) - 3.833333, 17 / 56, 17 / 56);
+    const daisAt = (x: number, z: number) => foot(x - 134.041667, az(z), 0, 17 / 6);
+    for (const z of [10.666667, 18.333333]) {
+      expect(standardAt(133.510417, z)).toBeCloseTo(0, 10);
+      expect(standardAt(133.510417 + 17 / 56, z)).toBeCloseTo(0, 10);
+      expect(standardAt(133.510417 + 17 / 56 + 0.1, z)).toBeCloseTo(0.1, 10);
+    }
+    expect(standardAt(133.510417, 14.5 - (17 / 56 + 3.833333) - 0.1)).toBeCloseTo(0.1, 10);
+    expect(standardAt(133.510417, 11.666667)).toBeCloseTo(0.696429, 5);
+    expect(daisAt(133.510417, 11.666667)).toBeCloseTo(0.53125, 10);
+    for (const z of [11.666667, 17.333333, 14.5]) expect(daisAt(134.041667, z)).toBeCloseTo(0, 6);
+    expect(daisAt(134.041667, 11.666667 - 0.1)).toBeCloseTo(0.1, 5);
+    // Finite tread segments (x line, rounded z ends) and the chair's square-cornered
+    // footprint on the top tread (interior distance zero, exterior distance to the rect).
+    expect(foot(0, 0, 0, 2.55)).toBe(0);
+    expect(foot(0, 2.55, 0, 2.55)).toBe(0);
+    expect(foot(0, 2.55 + 0.1, 0, 2.55)).toBeCloseTo(0.1, 10);
+    expect(foot(0.1, 0, 0, 2.55)).toBeCloseTo(0.1, 10);
+    expect(foot(0, 2.266667, 0, 2.266667)).toBe(0);
+    expect(foot(0, 2.266667 + 0.1, 0, 2.266667)).toBeCloseTo(0.1, 10);
+    expect(foot(0, 0, 0.45, 0.6)).toBe(0);
+    expect(foot(0.45 + 0.1, 0, 0.45, 0.6)).toBeCloseTo(0.1, 10);
+    expect(foot(0.45 + 0.05, 0.6 + 0.05, 0.45, 0.6)).toBeCloseTo(Math.hypot(0.05, 0.05), 10);
+    // Projection filtering: peak pays for the bounded core broadening, the skirt reach is
+    // unchanged, and a coarse pixel retires the whole contact instead of a dotted line.
+    expect(loss(0, 0.1, c.marble)).toBeLessThan(loss(0, 0, c.marble));
+    expect(loss(0, 0.1, c.marble)).toBeGreaterThan(0);
+    expect(loss(0.2, 0.1, c.marble)).toBeCloseTo(loss(0.2, 0, c.marble), 10);
+    expect(loss(0, 1.75 * c.marble.skirt, c.marble)).toBe(0);
+    expect(loss(0, 2, c.marble)).toBe(0);
   });
 
   it('carries the shared raw state mixture in both dual and single chart reads', () => {
