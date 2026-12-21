@@ -101,6 +101,41 @@ const pierExchange = (): string => {
     '  }',
   ].join('\n');
 };
+const recessExchange = (): string => {
+  const { open, lintelReach, sideReach, lowReach, chairRadiusZ, chairRadiusY } = SG_DAYLIGHT.recess;
+  return [
+    '#ifdef SG_DL_CLOTH',
+    '  // canopy-back/front only: replace its drawing before both base and availability.',
+    '  if ( nn.x < -0.999 && abs( p.x - 137.00000 ) < 0.002',
+    `       && abs( p.z - ${ff(SG_ROOM.axisZ)} ) < 2.42900`,
+    '       && p.y > 10.59900 && p.y < 15.20100 ) {',
+    `    float recessZ = p.z - ${ff(SG_ROOM.axisZ)};`,
+    '    float recessAcross = recessZ / 2.42857;',
+    `    float lintelShade = 1.0 - smoothstep( -0.10, ${ff(lintelReach)}, 15.0 - p.y );`,
+    `    float returnShade = 1.0 - smoothstep( 0.0, ${ff(sideReach)}, 2.42857 - abs( recessZ ) );`,
+    `    float lowShade = 1.0 - smoothstep( 0.0, ${ff(lowReach)}, p.y - 10.6 );`,
+    '',
+    '    // A single rounded fall about the chair back, mostly hidden by the chair.',
+    '    // Lateral radius: half-width 0.50 m plus 1.44 times its 0.50 m gap.',
+    `    vec2 chairQ = vec2( recessZ / ${ff(chairRadiusZ)}, ( p.y - 11.73 ) / ${ff(chairRadiusY)} );`,
+    '    float chairShade = max( 0.0, 1.0 - dot( chairQ, chairQ ) );',
+    '    chairShade *= chairShade;',
+    '',
+    '    float recessDay = ( 1.0 - 0.72 * lintelShade )',
+    '                    * ( 1.0 - ( 0.22 + 0.045 * recessAcross ) * returnShade )',
+    '                    * ( 1.0 - 0.14 * lowShade )',
+    '                    * ( 1.0 - ( 0.40 + 0.065 * recessZ ) * chairShade );',
+    '    float recessEvening = ( 1.0 - 0.70 * lintelShade )',
+    '                        * ( 1.0 - 0.16 * returnShade )',
+    '                        * ( 1.0 - 0.10 * lowShade )',
+    '                        * ( 1.0 - 0.23 * chairShade );',
+    `    plate = w.x * ${v3(open.day)} * recessDay`,
+    `          + ( w.y * ${v3(open.dusk)}`,
+    `            + w.z * ${v3(open.nightChandeliers)} ) * recessEvening;`,
+    '  }',
+    '#endif',
+  ].join('\n');
+};
 
 const expectReceiverProgram = (shader: Shader): void => {
   const { vertexShader: vs, fragmentShader: fs } = shader;
@@ -787,6 +822,120 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       'float pierFree = smoothstep( 10.36000, 10.68000, p.y )\n' +
         '                   * ( 1.0 - smoothstep( 15.55000, 16.25000, p.y ) );',
     );
+  });
+
+  it('wine-recess: exchanges the canopy-back plate on the raw state before rawY and cloth base', () => {
+    const { root, materials } = roomRoot(['throne-cloth', 'wall-marble']);
+    const [cloth, marble] = materials as [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+    applyTechnique('a', 'st-george', root, chart(), WHITE, noRenderer, ledger);
+    installClothOrnament(root);
+    installDaylight(root);
+    const clothFs = compile(cloth).fragmentShader;
+    const wallFs = compile(marble).fragmentShader;
+    const r = SG_DAYLIGHT.recess;
+
+    // Parameter pin: open clean-core references in linear plate-entry units and the
+    // lintel/side/low reaches and chair radii in metres on the back.
+    expect(r).toEqual({
+      open: {
+        day: [0.96481, 0.72361, 0.48241],
+        dusk: [0.21489, 0.10744, 0.05372],
+        nightChandeliers: [0.13665, 0.09646, 0.06431],
+      },
+      lintelReach: 0.66,
+      sideReach: 1.62,
+      lowReach: 1.32,
+      chairRadiusZ: 1.22,
+      chairRadiusY: 1.6,
+    });
+
+    // The block is guarded by the cloth part define; the cloth owner is the only active
+    // program carrying SG_DL_CLOTH, while the shared source text is present in all programs.
+    const block = recessExchange();
+    expect(clothFs).toContain(block);
+    expect(wallFs).toContain(block);
+    expect(clothFs.startsWith('#define SG_DL_CLOTH 1\n')).toBe(true);
+    expect(wallFs.startsWith('#define SG_DL_WALL 1\n')).toBe(true);
+    expect(wallFs).not.toContain('#define SG_DL_CLOTH 1\n');
+
+    // Guarded west-facing canopy-back/front plane with the delivered-quad bounds.
+    expect(block).toContain(
+      '#ifdef SG_DL_CLOTH\n' +
+        '  // canopy-back/front only: replace its drawing before both base and availability.\n' +
+        '  if ( nn.x < -0.999 && abs( p.x - 137.00000 ) < 0.002\n' +
+        `       && abs( p.z - ${ff(SG_ROOM.axisZ)} ) < 2.42900\n` +
+        '       && p.y > 10.59900 && p.y < 15.20100 ) {',
+    );
+    // Lintel, side and low distances: roof underside, half-width and dais.
+    expect(block).toContain(
+      `    float lintelShade = 1.0 - smoothstep( -0.10, ${ff(r.lintelReach)}, 15.0 - p.y );`,
+    );
+    expect(block).toContain(
+      `    float returnShade = 1.0 - smoothstep( 0.0, ${ff(r.sideReach)}, 2.42857 - abs( recessZ ) );`,
+    );
+    expect(block).toContain(
+      `    float lowShade = 1.0 - smoothstep( 0.0, ${ff(r.lowReach)}, p.y - 10.6 );`,
+    );
+    // Compact squared chair falloff centred below the chair-back midpoint.
+    expect(block).toContain(
+      `    vec2 chairQ = vec2( recessZ / ${ff(r.chairRadiusZ)}, ( p.y - 11.73 ) / ${ff(r.chairRadiusY)} );\n` +
+        '    float chairShade = max( 0.0, 1.0 - dot( chairQ, chairQ ) );\n' +
+        '    chairShade *= chairShade;',
+    );
+    // Full weighted plate assignment: the common state references combine with raw w once.
+    expect(block).toContain(
+      `    plate = w.x * ${v3(r.open.day)} * recessDay\n` +
+        `          + ( w.y * ${v3(r.open.dusk)}\n` +
+        `            + w.z * ${v3(r.open.nightChandeliers)} ) * recessEvening;`,
+    );
+    expect((block.match(/plate = /g) ?? []).length).toBe(1);
+
+    // The exchange is one early sibling after the shaft block's #endif and before geometry,
+    // rawY/availability and the cloth base/mask, so both base and admission see it.
+    const irradianceAt = clothFs.indexOf(
+      'vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {',
+    );
+    const pierAt = clothFs.indexOf(pierExchange(), irradianceAt);
+    const recessAt = clothFs.indexOf(block, irradianceAt);
+    const geometryAt = clothFs.indexOf(
+      'sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );',
+      irradianceAt,
+    );
+    const rawYAt = clothFs.indexOf('float rawY = dot( plate, vec3(', irradianceAt);
+    const availabilityAt = clothFs.indexOf(
+      'float availability = rawY * baseBalance / max( knees, 0.0001 );',
+      irradianceAt,
+    );
+    const baseAt = clothFs.indexOf('vec3 base = plate * baseBalance;', irradianceAt);
+    const clothBaseAt = clothFs.indexOf('base = plate * clothBalance;', irradianceAt);
+    const clothMaskAt = clothFs.indexOf(
+      'mask = smoothstep( 0.0, 2.0 * knees, rawY * clothBalance );',
+      irradianceAt,
+    );
+    expect(irradianceAt).toBeGreaterThanOrEqual(0);
+    expect(pierAt).toBeGreaterThan(irradianceAt);
+    expect(recessAt).toBeGreaterThan(pierAt);
+    // Sibling of the SG_DL_SHAFT block: the shaft block's #endif sits between the two.
+    expect(clothFs.slice(pierAt + pierExchange().length, recessAt)).toBe('\n#endif\n');
+    expect(recessAt).toBeLessThan(geometryAt);
+    expect(recessAt).toBeLessThan(rawYAt);
+    expect(rawYAt).toBeLessThan(availabilityAt);
+    expect(recessAt).toBeLessThan(baseAt);
+    expect(clothBaseAt).toBeGreaterThan(baseAt);
+    expect(clothMaskAt).toBeGreaterThan(clothBaseAt);
+    expect(clothFs).toContain('mask = smoothstep( 0.0, 2.0 * knees, rawY * clothBalance );');
+    expect(clothFs).toContain('passage.y *= 2.55;');
+
+    // Chair falloff shape: a single rounded fall that withdraws at the base and above the crest.
+    const chairShade = (z: number, y: number) => {
+      const q = (z / r.chairRadiusZ) ** 2 + ((y - 11.73) / r.chairRadiusY) ** 2;
+      const s = Math.max(0, 1 - q);
+      return s * s;
+    };
+    expect(chairShade(0.7, 11.73)).toBeCloseTo(0.45, 2);
+    expect(chairShade(1.0, 11.73)).toBeCloseTo(0.11, 2);
+    expect(chairShade(1.22, 11.73)).toBe(0);
+    expect(chairShade(0.75, 10.6)).toBeLessThan(0.02);
   });
 
   it('reflects the finite two-tier bank on the wood program only, sharing the room and pane geometry', () => {

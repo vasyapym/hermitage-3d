@@ -353,6 +353,23 @@ export const SG_DAYLIGHT = {
       },
     },
   },
+  /** Wine-recess (head 3): open canopy-back cloth in linear plate-entry units,
+   *  before cloth balance and availability. Common clean core on both sides:
+   *  day (4,3,2), dusk (4,2,1), night (8.5,6,4) in the corresponding byte scales.
+   *  The room field and passage supply the broad traverse of the daylight.
+   *  Reaches and chair radii are in metres on the back. */
+  recess: {
+    open: {
+      day: [0.96481, 0.72361, 0.48241],
+      dusk: [0.21489, 0.10744, 0.05372],
+      nightChandeliers: [0.13665, 0.09646, 0.06431],
+    },
+    lintelReach: 0.66,
+    sideReach: 1.62,
+    lowReach: 1.32,
+    chairRadiusZ: 1.22,
+    chairRadiusY: 1.6,
+  },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
     coolDusk: scaled(COOL_DUSK, 0.155),
@@ -368,7 +385,7 @@ export const SG_DAYLIGHT = {
 const f = (value: number): string => value.toFixed(5);
 const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
 
-const { balance, knee, bank, fixture, shaft, innerPier, source } = SG_DAYLIGHT;
+const { balance, knee, bank, fixture, shaft, innerPier, recess, source } = SG_DAYLIGHT;
 type PierAnchor = (typeof innerPier)['south' | 'north']['low' | 'middle' | 'high'];
 const pierLight = (a: PierAnchor): string =>
   `( w.x * ${vec3(a.day)} + w.y * ${vec3(a.dusk)} + w.z * ${vec3(a.nightChandeliers)} )`;
@@ -472,6 +489,36 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
     float pierFree = smoothstep( 10.36000, 10.68000, p.y )
                    * ( 1.0 - smoothstep( 15.55000, 16.25000, p.y ) );
     plate = mix( plate, pierOpen, ${f(innerPier.strength)} * pierFree );
+  }
+#endif
+#ifdef SG_DL_CLOTH
+  // canopy-back/front only: replace its drawing before both base and availability.
+  if ( nn.x < -0.999 && abs( p.x - 137.00000 ) < 0.002
+       && abs( p.z - ${f(SG_ROOM.axisZ)} ) < 2.42900
+       && p.y > 10.59900 && p.y < 15.20100 ) {
+    float recessZ = p.z - ${f(SG_ROOM.axisZ)};
+    float recessAcross = recessZ / 2.42857;
+    float lintelShade = 1.0 - smoothstep( -0.10, ${f(recess.lintelReach)}, 15.0 - p.y );
+    float returnShade = 1.0 - smoothstep( 0.0, ${f(recess.sideReach)}, 2.42857 - abs( recessZ ) );
+    float lowShade = 1.0 - smoothstep( 0.0, ${f(recess.lowReach)}, p.y - 10.6 );
+
+    // A single rounded fall about the chair back, mostly hidden by the chair.
+    // Lateral radius: half-width 0.50 m plus 1.44 times its 0.50 m gap.
+    vec2 chairQ = vec2( recessZ / ${f(recess.chairRadiusZ)}, ( p.y - 11.73 ) / ${f(recess.chairRadiusY)} );
+    float chairShade = max( 0.0, 1.0 - dot( chairQ, chairQ ) );
+    chairShade *= chairShade;
+
+    float recessDay = ( 1.0 - 0.72 * lintelShade )
+                    * ( 1.0 - ( 0.22 + 0.045 * recessAcross ) * returnShade )
+                    * ( 1.0 - 0.14 * lowShade )
+                    * ( 1.0 - ( 0.40 + 0.065 * recessZ ) * chairShade );
+    float recessEvening = ( 1.0 - 0.70 * lintelShade )
+                        * ( 1.0 - 0.16 * returnShade )
+                        * ( 1.0 - 0.10 * lowShade )
+                        * ( 1.0 - 0.23 * chairShade );
+    plate = w.x * ${vec3(recess.open.day)} * recessDay
+          + ( w.y * ${vec3(recess.open.dusk)}
+            + w.z * ${vec3(recess.open.nightChandeliers)} ) * recessEvening;
   }
 #endif
   vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
