@@ -75,6 +75,32 @@ const PARQUET_CALL =
   '\n\toutgoingLight += sgParquetReturn( cameraPosition, vSgWorld, normalize( vSgWorldN ), sgState );';
 const ff = (value: number): string => value.toFixed(5);
 const v3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(ff).join(', ')} )`;
+const pierLight = (a: {
+  day: readonly number[];
+  dusk: readonly number[];
+  nightChandeliers: readonly number[];
+}): string => `( w.x * ${v3(a.day)} + w.y * ${v3(a.dusk)} + w.z * ${v3(a.nightChandeliers)} )`;
+const pierExchange = (): string => {
+  const pier = SG_DAYLIGHT.innerPier;
+  return [
+    '  vec4 sh = sgShaftSolve( p, n );',
+    '  if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );',
+    '  else if ( nn.x < -0.999 && abs( p.x - 137.78750 ) < 0.002',
+    `         && abs( abs( p.z - ${ff(SG_ROOM.axisZ)} ) - 3.93125 ) < 0.355`,
+    '         && p.y > 10.32000 && p.y < 16.35000 ) {',
+    `    float pierNorth = step( ${ff(SG_ROOM.axisZ)}, p.z );`,
+    `    vec3 pierLow = mix( ${pierLight(pier.south.low)}, ${pierLight(pier.north.low)}, pierNorth );`,
+    `    vec3 pierMid = mix( ${pierLight(pier.south.middle)}, ${pierLight(pier.north.middle)}, pierNorth );`,
+    `    vec3 pierHigh = mix( ${pierLight(pier.south.high)}, ${pierLight(pier.north.high)}, pierNorth );`,
+    '    float h = ( smoothstep( 10.32000, 16.35000, p.y ) - 0.5 ) * ( 54.0 / 23.0 );',
+    '    vec3 pierOpen = pierMid + 0.5 * h * ( pierHigh - pierLow',
+    '                  + h * ( pierHigh + pierLow - 2.0 * pierMid ) );',
+    '    float pierFree = smoothstep( 10.36000, 10.68000, p.y )',
+    '                   * ( 1.0 - smoothstep( 15.55000, 16.25000, p.y ) );',
+    `    plate = mix( plate, pierOpen, ${ff(pier.strength)} * pierFree );`,
+    '  }',
+  ].join('\n');
+};
 
 const expectReceiverProgram = (shader: Shader): void => {
   const { vertexShader: vs, fragmentShader: fs } = shader;
@@ -486,13 +512,10 @@ describe('St George daylight — receiver specialisation and cloth owner composi
       expect(fs).toContain(`#ifdef SG_DL_SHAFT\n${solve}\n#endif`);
     }
 
-    // Analytic field: radial horizontal normal on true shaft sides only.
+    // Analytic field: radial horizontal normal on true shaft sides only; quiet-stone adds
+    // the inner pilaster front exchange as the else-branch after the true-shaft test.
     expect(shaftFs).toContain(
-      'vec3 nn = normalize( n );\n' +
-        '#ifdef SG_DL_SHAFT\n' +
-        '  vec4 sh = sgShaftSolve( p, n );\n' +
-        '  if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );\n' +
-        '#endif',
+      `vec3 nn = normalize( n );\n#ifdef SG_DL_SHAFT\n${pierExchange()}\n#endif`,
     );
 
     // Shaft-side output: pooled state fill + gained existing broad field, gentle inward
@@ -572,6 +595,198 @@ describe('St George daylight — receiver specialisation and cloth owner composi
     expect(wallFs).toContain('vec4 shP = sgShaftSolve( vSgWorld, normalize( vSgWorldN ) );');
     expect(wallFs).toContain('radiance += iblRadiance;');
     expect(wallFs).not.toContain('#define SG_DL_SHAFT 1\n');
+  });
+
+  it('quiet-stone: exchanges the two inner pilaster west fronts on the raw state before rawY', () => {
+    const { root, materials } = roomRoot(['column-marble', 'wall-marble']);
+    const [shaftMaterial, marble] = materials as [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ];
+    applyTechnique('a', 'st-george', root, chart(), WHITE, noRenderer, ledger);
+    installDaylight(root);
+    const shaftFs = compile(shaftMaterial).fragmentShader;
+    const wallFs = compile(marble).fragmentShader;
+    const pier = SG_DAYLIGHT.innerPier;
+
+    // The two inner fronts' pre-balance plate references, in plate-entry linear RGB
+    // (decoded byte/255 x effective white point x gain), pinned per side and level.
+    expect(pier).toEqual({
+      strength: 0.84,
+      south: {
+        low: {
+          day: [1.20601, 0.96481, 0.72361],
+          dusk: [0.26861, 0.16117, 0.05372],
+          nightChandeliers: [0.16077, 0.11254, 0.06431],
+        },
+        middle: {
+          day: [1.20601, 0.99927, 0.72361],
+          dusk: [0.27629, 0.16117, 0.05372],
+          nightChandeliers: [0.17225, 0.12632, 0.08038],
+        },
+        high: {
+          day: [1.34385, 1.15433, 0.72361],
+          dusk: [0.32233, 0.16117, 0.05372],
+          nightChandeliers: [0.17455, 0.12861, 0.08038],
+        },
+      },
+      north: {
+        low: {
+          day: [1.10264, 0.96481, 0.72361],
+          dusk: [0.26861, 0.16117, 0.05372],
+          nightChandeliers: [0.14699, 0.11254, 0.06431],
+        },
+        middle: {
+          day: [1.24047, 1.05096, 0.72361],
+          dusk: [0.28396, 0.16117, 0.05372],
+          nightChandeliers: [0.16766, 0.12861, 0.08038],
+        },
+        high: {
+          day: [1.3783, 1.20601, 0.72361],
+          dusk: [0.32233, 0.16117, 0.09977],
+          nightChandeliers: [0.17455, 0.12861, 0.08038],
+        },
+      },
+    });
+
+    // Both programs carry the shared source text; the wall program still has no shaft define.
+    const block = `#ifdef SG_DL_SHAFT\n${pierExchange()}\n#endif`;
+    expect(shaftFs).toContain(block);
+    expect(wallFs).toContain(block);
+    expect(wallFs.startsWith('#define SG_DL_WALL 1\n')).toBe(true);
+    expect(shaftFs.startsWith('#define SG_DL_SHAFT 1\n')).toBe(true);
+    expect(shaftFs).not.toContain('#define SG_DL_PIER');
+
+    // The exchange is one early plate replacement inside sgDaylightIrradiance and strictly
+    // precedes sgDaylightGeometry, rawY/availability and base so both consumers see it.
+    const irradianceAt = shaftFs.indexOf(
+      'vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {',
+    );
+    const exchangeAt = shaftFs.indexOf(pierExchange());
+    const geometryAt = shaftFs.indexOf(
+      'sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );',
+      irradianceAt,
+    );
+    const rawYAt = shaftFs.indexOf('float rawY = dot( plate, vec3(', irradianceAt);
+    const availabilityAt = shaftFs.indexOf(
+      'float availability = rawY * baseBalance / max( knees, 0.0001 );',
+      irradianceAt,
+    );
+    const baseAt = shaftFs.indexOf('vec3 base = plate * baseBalance;', irradianceAt);
+    expect(irradianceAt).toBeGreaterThanOrEqual(0);
+    expect(exchangeAt).toBeGreaterThan(irradianceAt);
+    expect(exchangeAt).toBeLessThan(geometryAt);
+    expect(exchangeAt).toBeLessThan(rawYAt);
+    expect(rawYAt).toBeLessThan(availabilityAt);
+    expect(exchangeAt).toBeLessThan(baseAt);
+    expect(shaftFs.split('plate = mix( plate, pierOpen, 0.84000 * pierFree );')).toHaveLength(2);
+
+    // Ordinary state weights: six anchors, each a linear combination of raw w components
+    // with the state's own reference RGB; no other weights or balance factors enter.
+    const anchors = [
+      pier.south.low,
+      pier.south.middle,
+      pier.south.high,
+      pier.north.low,
+      pier.north.middle,
+      pier.north.high,
+    ];
+    for (const anchor of anchors) expect(shaftFs).toContain(pierLight(anchor));
+    expect((pierExchange().match(/w\.x \* /g) ?? []).length).toBe(6);
+    expect((pierExchange().match(/w\.y \* /g) ?? []).length).toBe(6);
+    expect((pierExchange().match(/w\.z \* /g) ?? []).length).toBe(6);
+    expect(shaftFs).toContain('uniform vec3 sgState;');
+    expect(shaftFs).toContain(IRRADIANCE_CALL);
+
+    // Geometry selection mirrored from the emitted line: the west normal excludes the
+    // returns; the inner offsets accept both inner fronts and reject the two outer fronts;
+    // the true-shaft branch keeps every actual bay column out of the exchange.
+    type Vec3 = readonly [number, number, number];
+    const len = (n: Vec3) => Math.hypot(n[0], n[1], n[2]);
+    const isSide = (p: Vec3, n: Vec3) =>
+      Math.abs(n[1] / len(n)) < 0.05 && p[1] > 10.321 && p[1] < 16.349 && p[0] < 137.0;
+    const isInnerFront = (p: Vec3, n: Vec3) => {
+      if (isSide(p, n)) return false;
+      const nnx = n[0] / len(n);
+      return (
+        nnx < -0.999 &&
+        Math.abs(p[0] - 137.7875) < 0.002 &&
+        Math.abs(Math.abs(p[2] - SG_ROOM.axisZ) - 3.93125) < 0.355 &&
+        p[1] > 10.32 &&
+        p[1] < 16.35
+      );
+    };
+    const west: Vec3 = [-1, 0, 0];
+    const southZ = SG_ROOM.axisZ - 3.93125;
+    const northZ = SG_ROOM.axisZ + 3.93125;
+    expect(southZ).toBeCloseTo(10.56875, 10);
+    expect(northZ).toBeCloseTo(18.43125, 10);
+    const midY = 13.335;
+    expect(isInnerFront([137.7875, midY, southZ], west)).toBe(true);
+    expect(isInnerFront([137.7875, midY, northZ], west)).toBe(true);
+    // Outer west fronts (|z - axisZ| = 5.92875) and east-facing/return faces stay out.
+    expect(isInnerFront([137.7875, midY, SG_ROOM.axisZ - 5.92875], west)).toBe(false);
+    expect(isInnerFront([137.7875, midY, SG_ROOM.axisZ + 5.92875], west)).toBe(false);
+    expect(isInnerFront([137.7875, midY, southZ], [0, 0, 1])).toBe(false);
+    expect(isInnerFront([137.7875, midY, southZ], [0, 0, -1])).toBe(false);
+    expect(isInnerFront([137.7875, midY, southZ], [1, 0, 0])).toBe(false);
+    expect(isInnerFront([137.7875, midY, southZ], [0, 1, 0])).toBe(false);
+    // A true bay shaft side (horizontal normal, x < 137) stays on its radial branch.
+    expect(isInnerFront([120.0, 13.0, southZ], west)).toBe(false);
+    expect(shaftFs).toContain(
+      'if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );\n  else if',
+    );
+
+    // Height profile and end meetings: the shallow quadratic passes through the three
+    // references at their centres and exchange weight dies at the plinth/capital meetings.
+    const smoothstep = (a: number, b: number, x: number) => {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const hAt = (y: number) => (smoothstep(10.32, 16.35, y) - 0.5) * (54 / 23);
+    const pierFree = (y: number) => smoothstep(10.36, 10.68, y) * (1 - smoothstep(15.55, 16.25, y));
+    const centres = [
+      [11.325, 'low'],
+      [13.335, 'middle'],
+      [15.345, 'high'],
+    ] as const;
+    expect(hAt(11.325)).toBeCloseTo(-1, 10);
+    expect(hAt(13.335)).toBeCloseTo(0, 10);
+    expect(hAt(15.345)).toBeCloseTo(1, 10);
+    for (const y of [11.325, 13.335, 15.345]) expect(pierFree(y)).toBe(1);
+    // The two end meetings (plinth y=10.32 and capital y=16.35) retain the original
+    // light: the selection excludes the exact ends and pierFree is zero at both, with the
+    // lower exchange completing by 10.68 and the upper one starting only at 15.55.
+    expect(isInnerFront([137.7875, 10.32, southZ], west)).toBe(false);
+    expect(isInnerFront([137.7875, 16.35, southZ], west)).toBe(false);
+    for (const y of [10.32, 10.35, 10.36, 16.25, 16.3, 16.35]) {
+      expect(pierFree(y)).toBe(0);
+      expect(pier.strength * pierFree(y)).toBe(0);
+    }
+    expect(pierFree(10.68)).toBe(1);
+    expect(pierFree(15.55)).toBe(1);
+    for (const side of ['south', 'north'] as const) {
+      const s = pier[side];
+      for (const state of STATES) {
+        for (const [y, level] of centres) {
+          const low = s.low[state];
+          const mid = s.middle[state];
+          const high = s.high[state];
+          const h = hAt(y);
+          const open = low.map((l, i) => {
+            const m = mid[i] ?? 0;
+            const u = high[i] ?? 0;
+            return m + 0.5 * h * (u - l + h * (u + l - 2 * m));
+          });
+          const refs = s[level][state];
+          for (let i = 0; i < refs.length; i++) expect(open[i]).toBeCloseTo(refs[i] ?? 0, 12);
+        }
+      }
+    }
+    expect(shaftFs).toContain(
+      'float pierFree = smoothstep( 10.36000, 10.68000, p.y )\n' +
+        '                   * ( 1.0 - smoothstep( 15.55000, 16.25000, p.y ) );',
+    );
   });
 
   it('reflects the finite two-tier bank on the wood program only, sharing the room and pane geometry', () => {

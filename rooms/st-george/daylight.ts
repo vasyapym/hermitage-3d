@@ -308,6 +308,51 @@ export const SG_DAYLIGHT = {
     lowTopY: 11.42,
     envScale: 0.35,
   },
+  /** Quiet-stone (head 2): the two inner pilaster west fronts flanking the throne (south
+   *  `pilaster--1-0-shaft/west` zc 10.56875; north `pilaster-1-0-shaft/west` zc 18.43125).
+   *  `low`/`middle`/`high` are pre-balance plate references for those fronts, not final fill:
+   *  linear RGB in plate-entry units (decoded chart byte/255 times that state's effective
+   *  white point × gain), the channelwise median of the central-seven-row averages in the
+   *  world-y intervals low 10.725–11.925, middle 12.485–14.185, high 14.745–15.945 m.
+   *  `strength` is the share of the early plate exchange towards the shallow quadratic
+   *  through those three levels. */
+  innerPier: {
+    strength: 0.84,
+    south: {
+      low: {
+        day: [1.20601, 0.96481, 0.72361],
+        dusk: [0.26861, 0.16117, 0.05372],
+        nightChandeliers: [0.16077, 0.11254, 0.06431],
+      },
+      middle: {
+        day: [1.20601, 0.99927, 0.72361],
+        dusk: [0.27629, 0.16117, 0.05372],
+        nightChandeliers: [0.17225, 0.12632, 0.08038],
+      },
+      high: {
+        day: [1.34385, 1.15433, 0.72361],
+        dusk: [0.32233, 0.16117, 0.05372],
+        nightChandeliers: [0.17455, 0.12861, 0.08038],
+      },
+    },
+    north: {
+      low: {
+        day: [1.10264, 0.96481, 0.72361],
+        dusk: [0.26861, 0.16117, 0.05372],
+        nightChandeliers: [0.14699, 0.11254, 0.06431],
+      },
+      middle: {
+        day: [1.24047, 1.05096, 0.72361],
+        dusk: [0.28396, 0.16117, 0.05372],
+        nightChandeliers: [0.16766, 0.12861, 0.08038],
+      },
+      high: {
+        day: [1.3783, 1.20601, 0.72361],
+        dusk: [0.32233, 0.16117, 0.09977],
+        nightChandeliers: [0.17455, 0.12861, 0.08038],
+      },
+    },
+  },
   source: {
     coolDay: scaled(COOL_DAY, 1.34),
     coolDusk: scaled(COOL_DUSK, 0.155),
@@ -323,7 +368,10 @@ export const SG_DAYLIGHT = {
 const f = (value: number): string => value.toFixed(5);
 const vec3 = (rgb: readonly number[]): string => `vec3( ${rgb.map(f).join(', ')} )`;
 
-const { balance, knee, bank, fixture, shaft, source } = SG_DAYLIGHT;
+const { balance, knee, bank, fixture, shaft, innerPier, source } = SG_DAYLIGHT;
+type PierAnchor = (typeof innerPier)['south' | 'north']['low' | 'middle' | 'high'];
+const pierLight = (a: PierAnchor): string =>
+  `( w.x * ${vec3(a.day)} + w.y * ${vec3(a.dusk)} + w.z * ${vec3(a.nightChandeliers)} )`;
 const bankDy = (d: string): string =>
   `dy * ( ${d} * ${d} + ${f(bank.verticalFloor * bank.verticalFloor)} ) / ( ${d} * ${d} + ${f(bank.verticalScale * bank.verticalScale)} )`;
 
@@ -411,6 +459,20 @@ vec3 sgDaylightIrradiance( vec3 plate, vec3 w, vec3 p, vec3 n ) {
 #ifdef SG_DL_SHAFT
   vec4 sh = sgShaftSolve( p, n );
   if ( sh.w > 0.5 ) nn = normalize( vec3( p.x - sh.x, 0.0, p.z - sh.y ) );
+  else if ( nn.x < -0.999 && abs( p.x - 137.78750 ) < 0.002
+         && abs( abs( p.z - ${f(SG_ROOM.axisZ)} ) - 3.93125 ) < 0.355
+         && p.y > 10.32000 && p.y < 16.35000 ) {
+    float pierNorth = step( ${f(SG_ROOM.axisZ)}, p.z );
+    vec3 pierLow = mix( ${pierLight(innerPier.south.low)}, ${pierLight(innerPier.north.low)}, pierNorth );
+    vec3 pierMid = mix( ${pierLight(innerPier.south.middle)}, ${pierLight(innerPier.north.middle)}, pierNorth );
+    vec3 pierHigh = mix( ${pierLight(innerPier.south.high)}, ${pierLight(innerPier.north.high)}, pierNorth );
+    float h = ( smoothstep( 10.32000, 16.35000, p.y ) - 0.5 ) * ( 54.0 / 23.0 );
+    vec3 pierOpen = pierMid + 0.5 * h * ( pierHigh - pierLow
+                  + h * ( pierHigh + pierLow - 2.0 * pierMid ) );
+    float pierFree = smoothstep( 10.36000, 10.68000, p.y )
+                   * ( 1.0 - smoothstep( 15.55000, 16.25000, p.y ) );
+    plate = mix( plate, pierOpen, ${f(innerPier.strength)} * pierFree );
+  }
 #endif
   vec3 v0; vec3 v1; vec3 vFix; float near; float fixMod;
   sgDaylightGeometry( p, v0, v1, vFix, near, fixMod );
