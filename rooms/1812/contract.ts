@@ -148,8 +148,8 @@ export const contract: RoomContract = {
   lighting: { states: ['day', 'dusk', 'nightChandeliers'], blend: 'lightmapBlend' },
   neighbors: [
     { to: 'jordan', airlock: 'landing-airlock' },
-    // DECISION-1 (the appended hall): the east end's doorway — the throne-airlock's other end.
-    { to: 'st-george', airlock: 'throne-airlock' },
+    // DEC-064: the throne-airlock neighbor to St George's Hall is retired with the room
+    // (backlog, docs/parking-lot.md); the east-wall door leaves stay closed in place.
   ],
   budget: {
     trianglesMax: 60_000,

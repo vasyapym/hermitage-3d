@@ -26,27 +26,25 @@ describe('rooms/index.ts (committed registry)', () => {
   it('fences clean: routes, ids, airlocks, bidirectional edges, stops, looks, holds', () => {
     expect(validateRegistry(ENTRIES, AIRLOCKS)).toEqual([]);
   });
-  it('is exactly the §1.1 chain, extended by DEC-025 and DECISION-1', () => {
+  it('is exactly the §1.1 chain, extended by DEC-025; St George is retired (DEC-064)', () => {
     expect(ENTRIES.map((e) => e.id)).toEqual([
       'square',
       'rastrelli-gallery',
       'jordan',
       'military-gallery',
-      'st-george',
     ]);
-    expect(ENTRIES.map((e) => e.route)).toEqual(['/', '/gallery', '/jordan', '/1812', '/throne']);
+    expect(ENTRIES.map((e) => e.route)).toEqual(['/', '/gallery', '/jordan', '/1812']);
     expect(AIRLOCKS.map((a) => a.id)).toEqual([
       'arch-portal',
       'gallery-airlock',
       'landing-airlock',
-      'throne-airlock',
     ]);
     // DEC-025: the landing airlock retargets to the 1812 room (a cut with a destination).
     expect(AIRLOCKS[2]?.to).toBe('military-gallery');
-    // mg-1812-look DECISION-1: the east doorway is a real opening now — the beats are the
-    // 'doorway' class (the closed-decor cut retires with the fallback it shipped).
-    expect(AIRLOCKS[3]?.to).toBe('st-george');
-    expect(AIRLOCKS[3]?.transit).toBe('doorway');
+    // DEC-064: the throne-airlock and the hall's entry are gone; no live route reaches it.
+    expect(AIRLOCKS.some((a) => a.id === 'throne-airlock')).toBe(false);
+    expect(ENTRIES.some((e) => e.id === 'st-george')).toBe(false);
+    expect(ENTRIES.some((e) => e.route === '/throne')).toBe(false);
   });
   it('contract budgets equal the generated manifests', () => {
     for (const entry of roomEntries) {

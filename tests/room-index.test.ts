@@ -4,9 +4,10 @@ import { ENTRIES } from '../rooms/index';
 import { indexLabel, indexRows, nextIndex } from '../src/ui/room-index';
 
 describe('indexRows', () => {
-  it('lists the square and every built room in route order (the registry is the index)', () => {
+  it('lists the square and every built room in route order; retired St George is absent', () => {
     const rows = indexRows(ENTRIES, null);
-    expect(rows.map((r) => r.route)).toEqual(['/', '/gallery', '/jordan', '/1812', '/throne']);
+    expect(rows.map((r) => r.route)).toEqual(['/', '/gallery', '/jordan', '/1812']);
+    expect(rows.some((r) => r.route === '/throne' || r.node === 'st-george')).toBe(false);
   });
 
   it('marks exactly the active node current', () => {

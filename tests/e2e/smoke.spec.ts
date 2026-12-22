@@ -298,20 +298,16 @@ test('arrow walk: the prompt click and a fresh ArrowRight at a settled end enter
 // between configurations — the round-17 measurement trap).
 test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }) => {
   test.slow(); // same data-bound dwell per transit, on top of the instant reduced-motion cuts
-  // The R3 walk crosses FOUR extra airlocks (the 1812 cut, the throne cut, and their
-  // reverses) and walks 56 landings (18 forward + 6 across the 1812 gallery — mg-approach-split's
-  // M3b makes it six — + 5 across the hall + 28 backward; the 2026-11-16
-  // hall + 27 backward; the 2026-11-16
-  // re-choreography reinstated the gallery's axis rests — the 2026-11-17 walk re-tune
-  // retires G1b, one leg fewer in each direction — and the reduced-motion cut law lands on
-  // every stop, soft or hard). Every
+  // The walk crosses the airlocks of the live chain (square → gallery → jordan → 1812) and
+  // returns; St George's Hall is retired to the backlog (DEC-064), so the 1812 gallery's M4
+  // doors are the inert terminal stop again. Every
   // room entry is a full mount behind the card. MEASURED at 44 calls (the six-stop
   // gallery) on the CI-representative SwiftShader env: 6.0–8.3 min wall ⇒ the 900-s
   // budget's ratio ≈ 1.8–2.4; at the walk's 54 calls the same per-leg arithmetic reads
   // ≈ 7.4–10.2 min wall ⇒ ratio ≈ 1.5–2.0, the headroom still covers it — the number
   // verifies at the office/box battery (the Sol review: the historical stall measurement is
   // not a current guarantee).
-  test.setTimeout(900_000); // 56 walkTo calls — the hall's five legs each way on top of the 44-call shape the 6.0–8.3 m measurement covered — × (the dwell-drain wait + the pressability poll + one coherent landing read) + boot + every airlock crossed both ways; the ≈×1.5–2.0 headroom over the same per-leg arithmetic (SwiftShader) still covers it, the number verifies at the office/box battery
+  test.setTimeout(900_000); // the forward + backward walk with every airlock crossed both ways × (the dwell-drain wait + the pressability poll + one coherent landing read) + boot; the 900-s budget keeps its prior headroom, the number verifies at the office/box battery
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const hud = await bootDeterministic(page, `${AT}&det=1&hud=1&lang=en`);
   // One accepted press per landing. The keydown handler drops any press while the arrival is
@@ -366,14 +362,8 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
     M2: 'The lantern — the vault and the glazing bars above the gallery.',
     M3: 'The monarchs — the end wall, the large portraits above the small.',
     M3b: 'The St George doors — one click more: the threshold in the east wall.',
-    M4: 'The doors in the east wall lead to St George’s Hall — the Great Throne Room.',
-    // DECISION-1: the five hall landings join the walk — the EN corpus verbatim (h0 carries
-    // the sourced h0 reword, the strings step).
-    H0: 'St George’s Hall, the Large Throne Room. After the narrow gallery the palace opens: white marble, double ranks of Corinthian columns, and the throne at the far end of the axis.',
-    H1: 'Corinthian columns carry the balcony; their gilt capitals catch the light of two tiers of windows.',
-    H2: 'Look up, then down: the gilded ornament of the ceiling is repeated in the parquet, cut from sixteen kinds of wood.',
-    H3: 'The throne place: a crimson canopy, the double-headed eagle, and the throne on its stepped dais.',
-    H4: 'Above the throne, Saint George and the dragon in white marble. The route ends here for now.',
+    // DEC-064: St George's Hall is retired to the backlog; the closed-doors caption returns.
+    M4: 'The doors are closed; beyond them — St George’s Hall.',
   };
   // A leg spans the data-bound load + mount behind the card (seconds on a starved page; the
   // backward entries re-mount, since the exit disposes the room left), the card's hold, one
@@ -514,37 +504,28 @@ test('keyboard walk: every stop reachable, reduced-motion cuts', async ({ page }
   );
   // DEC-025: the landing's far end is no longer inert — the same forward press crosses the
   // retargeted airlock into the 1812 room (a cut: the card, then the M0 seed), and the walk
-  // lands M0–M4 the same way it landed the phase-2 stops. DECISION-1: M4's own departure is
-  // wired the same way — the forward press crosses the throne-airlock into the hall
-  // (transit: 'cut', holdMs 800: the card, then the H0 seed; the hall rides the route
-  // #/throne), and the walk lands H0–H4 the same way it landed the 1812 stops.
-  for (const stop of ['M0', 'M1', 'M2', 'M3', 'M3b', 'M4', 'H0', 'H1', 'H2', 'H3', 'H4']) {
+  // lands M0–M4 the same way it landed the phase-2 stops. DEC-064: St George's Hall is
+  // retired, so M4's doors are the route's inert end again.
+  for (const stop of ['M0', 'M1', 'M2', 'M3', 'M3b', 'M4']) {
     await walkTo(stop);
   }
-  // The route's end (H4, the dais foot) is the new inert end: a press past it, made in
-  // the ready state the H4 landing poll proved (no fresh pre-press read — the same
-  // redundant-double-read rule as the legs' presses), changes nothing. The hall's only
-  // airlock side sits at H0, the entry stop (§1.1's chain end). After the re-check window,
-  // one coherent sample shows the stop, the room and an idle hold: no transit opened.
+  // The route's end (M4, the closed doors) is the inert end: a press past it, made in
+  // the ready state the M4 landing poll proved (no fresh pre-press read — the same
+  // redundant-double-read rule as the legs' presses), changes nothing. After the re-check
+  // window, one coherent sample shows the stop, the room and an idle hold: no transit opened.
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(2000);
-  expect(await sampleHud(), 'inert end: the press past H4 opened nothing').toEqual({
-    stop: 'H4',
+  expect(await sampleHud(), 'inert end: the press past M4 opened nothing').toEqual({
+    stop: 'M4',
     holdMs: IDLE_HOLD,
-    room: 'st-george',
+    room: 'military-gallery',
     moving: 'false', // the motion bit: nothing walks after a press that admitted nothing
-    u: 1, // H4 is the hall's last of five stops: its exact stop parameter
+    u: 1, // M4 is the 1812 gallery's last of six stops: its exact stop parameter
   });
-  // Backward: the whole way home through the airlocks — H0's backward push is the throne-
-  // airlock's reverse (the cut back to the 1812 room), M0's backward push is the landing
+  // Backward: the whole way home through the airlocks — M0's backward push is the landing
   // airlock's reverse (the cut back to jordan), and the backward entries seed the far stop
-  // (M4, then J4, then G2, then S1) so the direction of travel is preserved (§6.1 seed law).
+  // (J4, then G2, then S1) so the direction of travel is preserved (§6.1 seed law).
   for (const stop of [
-    'H3',
-    'H2',
-    'H1',
-    'H0',
-    'M4',
     'M3b',
     'M3',
     'M2',

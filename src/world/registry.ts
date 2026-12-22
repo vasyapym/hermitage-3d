@@ -18,6 +18,8 @@ import type { RoomLedger } from '../engine/ledger';
 import type { CaptionKey, Key } from '../i18n/keys';
 
 export type { RoomLedger } from '../engine/ledger';
+// 'st-george' stays in the three unions so the retired module and its pins still compile;
+// it is NOT in ENTRIES/AIRLOCKS (retired to the backlog, DEC-064, docs/parking-lot.md).
 export type RoomId = 'rastrelli-gallery' | 'jordan' | 'military-gallery' | 'st-george';
 export type NodeHandle = RoomId | 'square';
 // 'index-square-cut' is the host-owned square jump's cut (design-gallery §6.4): the square

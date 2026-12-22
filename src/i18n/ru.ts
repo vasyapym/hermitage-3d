@@ -94,9 +94,9 @@ export const ru = {
   // mg-approach-split: подпись нового промежуточного останова — ЧЕРНОВИК, на слово владельца
   // (сидение утвердит; RU-канон).
   'caption.m3b': 'Двери Святого Георгия\u00A0— ещё клик: порог в\u00A0восточной стене.',
-  // mg-1812-look DECISION-1: двери — настоящий проём в восточной стене; подпись закрытых
-  // дверей уходит вместе с фолбэком, который она описывала.
-  'caption.m4': 'Двери в\xa0восточной стене ведут в\xa0Георгиевский зал\xa0— Большой тронный.',
+  // DEC-064: St George's Hall is retired to the backlog and the doors stay closed (the
+  // mg-1812-look wording returned to the closed-doors caption it replaced).
+  'caption.m4': 'Двери закрыты: за\u00A0дверями\u00A0— Георгиевский зал.',
   // The St George's Hall stops (DECISION-1 STRINGS, sourcing-gated): h0 carries the round-2
   // rework (the unsourced «сорок восемь колонн» replaced by the sourced clause); h1–h4 verified.
   'caption.h0':

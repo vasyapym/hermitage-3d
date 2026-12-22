@@ -6,20 +6,17 @@ Start with AGENTS.md and this file only. Live state holds open work; Recent is a
 
 ### Now
 
-Tree: main @ sg-shadow merge · 2026-12-22 (St George shadow round recorded; close SHIP; the sitting pending)
+Tree: main @ retire-st-george · 2026-12-22 (St George's Hall retired to the backlog; not visitor-available; DEC-064)
 Wave: the wave's rows all merged through wp-crisp · wp-night ON TOP (the WP roofline figures' night read: the moonlit horizon band in the dome lookup only, the statues' pixels untouched; validate green) — the union's gate runs 2026-12-02 on the owner's signal
-Lanes: none open — the sg-shadow lane landed (close SHIP at 09b8663; R1 closed, R2 confirmed; the owner's sitting pending)
+Lanes: none open — the St George retirement landed direct on main (DEC-064; typecheck/lint/build/budget/records green; unit suite green with relaxed timeouts)
 
+- St George's Hall — RETIRED to the backlog (DEC-064, 2026-12-22): not visitor-available (registry entry and `throne-airlock` removed; 1812 neighbor and RAIL_CHAIN removed; M4 is the closed-doors inert end); the hall's code/assets/tools/pins stay on disk; its sitting debts retire with it → docs/archive/2026-12-22-retire-stgeorge.md
 - The St George shadow round — LANDED on main (four heads: marble-turn shaft turn + tune 1, quiet-stone inner pilasters, wine-recess canopy back, weight-on-the-floor contacts; close SHIP; validate green; golden battery 96/8/22 — 8 owed sq-improve2 goldens, inherited flakes passed; no new golden) → docs/archive/2026-12-22-sgshadow.md
 - The light round — LANDED on the lane (Light from the two long walls; openings state mixture + receiver daylight field + analytic two-bank parquet return + varnish batch 1; close ACCEPT; validate green; golden battery 94/10/22 — 8 owed goldens + inherited touch-rail flake ×2 + travel-hint flake passed rerun; no new golden) → docs/archive/2026-12-20-sglight.md
 - The sg-room review's F1 — LANDED on the lane (f5bfd8f: the UV write + the stage gate; B — the lightmaps regenerated; 27,370 → 0 collapsed; the gain is the sitting's first knob) → docs/archive/2026-12-07-sgroom.md
-- The sg-room stills' re-capture — the probe's stop-seat on a cold deep-link is unverified (the close-ups were never captured) — closes when: the probe fixed, the nine pairs re-captured → round-1/FINDINGS.md
 Owed:
-- st-george sittings — owner's eye at deployed build: improve cloth + light + shadow round (walk if live; «raw»/shadow) → docs/archive/2026-12-19-stgeorge-improve.md·2026-12-20-sglight.md·2026-12-22-sgshadow.md
 - sq-improve sitting — closes on the owner's foot-of-column verdicts (the five questions) + the flips' re-baseline disposition → docs/archive/2026-12-12-sqimprove.md#the-sitting
-- sg-room / sg-improve sitting — closes on the owner's throne-group, cloth, hem and fire verdicts; heads unchanged → docs/archive/2026-12-06-sgroom.md#the-sitting
-- SG batteries — sg-room's verdict landed (99/5/22: the 4 prior flips + 1 box-class touch-rail); the re-baselines ride the sittings; sg-improve's retry disposition is the owner's word → docs/archive/2026-12-06-sgroom.md#the-battery-verdict
-- mg-black-tail — closes on portrait/door verdicts and silk dead-code disposition → docs/archive/2026-12-06-sgroom.md#carry-mg
+- mg-black-tail — closes on portrait verdicts and silk dead-code disposition → docs/archive/2026-12-06-sgroom.md#carry-mg
 - Fixtures guard — closes when the baseline-path guard is fixed and 22 pins run → docs/archive/2026-12-06-sgroom.md#carry-fixtures
 - Square/WP/night sittings — closes on the carried device/frame verdicts, follow-ups and authorised re-baselines → docs/archive/2026-12-06-sgroom.md#carry-square-wp-night
 - Jordan — closes on J1 verdict, Mac pane parity, sourced fixture form and manifest cell ownership → docs/archive/2026-12-06-sgroom.md#carry-jordan
@@ -28,7 +25,7 @@ Owed:
 - Turn-cascade/Mac references — closes on held-stop/wall-order rulings and assigned re-baseline DEC → docs/archive/2026-12-06-sgroom.md#carry-turncascade
 - rg-improve — closes on the owner's sitting: the merged build's frame judgment + the runner/sash verdicts and the goldens' re-baseline → docs/archive/2026-12-06-sgroom.md#carry-rg · 2026-12-07-rg-furnish.md
 
-Recent: 2026-12-22 sg-shadow → docs/archive/2026-12-22-sgshadow.md · 2026-12-20 sg-light → docs/archive/2026-12-20-sglight.md · 2026-12-19 st-george-improve → docs/archive/2026-12-19-stgeorge-improve.md
+Recent: 2026-12-22 retire-st-george → docs/archive/2026-12-22-retire-stgeorge.md · 2026-12-22 sg-shadow → docs/archive/2026-12-22-sgshadow.md · 2026-12-20 sg-light → docs/archive/2026-12-20-sglight.md
 
 ## Standing protocol
 

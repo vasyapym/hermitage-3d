@@ -10,12 +10,17 @@
  * Verified against the rail at r18: the keyboard walk observed every airlock firing through
  * its portal box, forward and backward. The three id unions in registry.ts are the list's
  * data and widen with the line (DECISION-1 FILES).
+ *
+ * DEC-064 (2026-12-22): St George's Hall (rooms/st-george/, public/assets/st-george/) is
+ * RETIRED TO THE BACKLOG and not visitor-available — the live list keeps the square and the
+ * three rooms through military-gallery; the throne-airlock and the hall's entry are gone
+ * (restore both rows, the 1812 neighbor, and main.ts RAIL_CHAIN to bring it back; see
+ * docs/parking-lot.md).
  */
 import type { AirlockDef, RegistryEntry } from '../src/world/registry';
 import { contract as militaryContract } from './1812/contract';
 import { contract as jordanContract } from './jordan/contract';
 import { contract as galleryContract } from './rastrelli-gallery/contract';
-import { contract as georgeContract } from './st-george/contract';
 
 export const AIRLOCKS: readonly AirlockDef[] = [
   {
@@ -57,27 +62,6 @@ export const AIRLOCKS: readonly AirlockDef[] = [
     headingFrom: null,
     headingTo: null,
   },
-  {
-    // mg-1812-look DECISION-1 (the owner's door ask; the DECISION-1 closed-decor fallback
-    // retires): the real St George doorway built into the east wall's last bay — wall plane
-    // x 90.5, centre line z 12.5, opening 1.9 × 3.4 m (DOOR_W × DOOR_H), two runtime-hinged
-    // leaves (rooms/1812/room.ts's 'leaf' role; src/world/door.ts's laws). The boxes re-seat
-    // the beats: the departure box straddles the wall plane (the arch-portal's shape) so the
-    // depart travel reads 2.5 m to x 88.75 — 0.80 m short of the swung leaf tips; the arrival
-    // box centre is the hall-axis point 1.5 m west of H0, so the arrive is a 1.5 m push-in and
-    // the 2 m jog between the door line (z 12.5) and the hall axis (z 14.5) hides in the card.
-    // The heading is DECLARED (the rail's end tangent points south; the door faces east) —
-    // src/world/door.ts doorHeading; §4.1a bent by name in the round's record.
-    id: 'throne-airlock',
-    from: 'military-gallery',
-    to: 'st-george',
-    portalFrom: { min: [89.5, 10, 11.5], max: [91.5, 13.3, 13.5] },
-    portalTo: { min: [91.0, 10, 13.5], max: [93.0, 13.3, 15.5] },
-    transit: 'doorway',
-    holdMs: 800,
-    headingFrom: [1, 0, 0],
-    headingTo: null,
-  },
 ];
 
 export const ENTRIES: readonly RegistryEntry[] = [
@@ -108,11 +92,6 @@ export const ENTRIES: readonly RegistryEntry[] = [
     contract: militaryContract,
     thunk: () => import('./1812/room').then((m) => m.room),
   },
-  {
-    kind: 'room',
-    id: 'st-george',
-    route: '/throne',
-    contract: georgeContract,
-    thunk: () => import('./st-george/room').then((m) => m.room),
-  },
+  // Retired to the backlog (DEC-064, docs/parking-lot.md): St George's Hall is not a
+  // visitor destination. rooms/st-george/ and its assets stay on disk for a future return.
 ];

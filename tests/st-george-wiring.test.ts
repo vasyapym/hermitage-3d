@@ -34,18 +34,18 @@ const inside = (p: Vec3, b: Bounds): boolean =>
   p[2] >= b.min[2] &&
   p[2] <= b.max[2];
 
-describe('P1 — the registry fences clean; the graph is one chain', () => {
+describe('P1 — the registry fences clean; the graph is one chain (St George retired, DEC-064)', () => {
   it('validates with zero issues', () => {
     expect(validateRegistry(ENTRIES, AIRLOCKS)).toEqual([]);
   });
-  it('is exactly the chain square → rastrelli-gallery → jordan → military-gallery → st-george', () => {
+  it('is exactly the chain square → rastrelli-gallery → jordan → military-gallery', () => {
     expect(ENTRIES.map((e) => e.id)).toEqual([
       'square',
       'rastrelli-gallery',
       'jordan',
       'military-gallery',
-      'st-george',
     ]);
+    expect(ENTRIES.some((e) => e.id === 'st-george')).toBe(false);
     const handles = ENTRIES.map((e) => e.id);
     for (let i = 0; i + 1 < handles.length; i += 1) {
       const from = handles[i];
@@ -60,16 +60,15 @@ describe('P1 — the registry fences clean; the graph is one chain', () => {
   });
 });
 
-describe('P2 — the throne-airlock joins exactly two contracts, each naming the other', () => {
-  it('appears in exactly military-gallery and st-george neighbors', () => {
-    const naming = roomEntries.filter(
-      (e) => e.kind === 'room' && e.contract.neighbors.some((n) => n.airlock === 'throne-airlock'),
-    );
-    expect(naming.map((e) => e.id).sort()).toEqual(['military-gallery', 'st-george']);
-    expect(militaryContract.neighbors).toContainEqual({
+describe('P2 — the throne-airlock is retired; the hall’s kept module still names its counterpart', () => {
+  it('is absent from AIRLOCKS and from the live military-gallery neighbors', () => {
+    expect(AIRLOCKS.some((a) => a.id === 'throne-airlock')).toBe(false);
+    expect(militaryContract.neighbors).not.toContainEqual({
       to: 'st-george',
       airlock: 'throne-airlock',
     });
+    expect(roomEntries.some((e) => e.id === 'st-george')).toBe(false);
+    // The backlog contract stays intact for a future return.
     expect(georgeContract.neighbors).toContainEqual({
       to: 'military-gallery',
       airlock: 'throne-airlock',
@@ -103,54 +102,13 @@ describe('P3 — five stops H0…H4 on one axis; every gaze east', () => {
   });
 });
 
-describe('P4 — the portal boxes enclose their stops; the doorway class; hold 800', () => {
-  const def = AIRLOCKS.find((a) => a.id === 'throne-airlock');
-  if (def === undefined) throw new Error('fixture: the throne-airlock def is missing');
-  const portalTo = def.portalTo;
-  if (portalTo === null) throw new Error('fixture: the throne-airlock has no far portal');
-  it('portalTo encloses H0; the departure box straddles the doorway plane (mg-1812-look DECISION-1: the beats re-seat — the box centres on the door, no longer enclosing the re-sited M4)', () => {
-    const h0 = georgeContract.rail.stops[0];
-    expect(h0?.id).toBe('H0');
-    const m4 = militaryContract.rail.stops.find((s) => s.id === 'M4');
-    expect(m4).toBeDefined();
-    // mg-1812-look DECISION-1: the arrival box centres on the hall-axis point 1.5 m west
-    // of H0 — the arrive law reads the CENTRE (arrivePose's start), not the box enclosure.
-    const arriveCentre = [
-      (portalTo.min[0] + portalTo.max[0]) / 2,
-      (portalTo.min[1] + portalTo.max[1]) / 2,
-      (portalTo.min[2] + portalTo.max[2]) / 2,
-    ];
-    expect(arriveCentre, 'the arrive portal centres 1.5 m west of H0').toEqual([92.0, 11.65, 14.5]);
-    // The depart box straddles the east wall plane (x 90.5) around the door centre line;
-    // M4 rests on the gallery's axis 4.25 m west — the depart glide covers that approach.
-    const centre = [
-      (def.portalFrom.min[0] + def.portalFrom.max[0]) / 2,
-      (def.portalFrom.min[1] + def.portalFrom.max[1]) / 2,
-      (def.portalFrom.min[2] + def.portalFrom.max[2]) / 2,
-    ];
-    expect(centre[0], 'the depart box centres on the door plane x').toBe(90.5);
-    expect(centre[2], 'the depart box centres on the door line z').toBe(12.5);
-    expect(def.headingFrom, 'the declared door heading points east').toEqual([1, 0, 0]);
-    expect(def.headingTo).toBeNull();
-  });
-  it('both boxes are 2 × 2 × 3.3 m (the eye-centred doorway class) and the hold is 800 ms', () => {
-    for (const box of [def.portalFrom, portalTo]) {
-      const [dx, dy, dz] = [
-        box.max[0] - box.min[0],
-        box.max[1] - box.min[1],
-        box.max[2] - box.min[2],
-      ];
-      // mg-1812-look DECISION-1: y 10..13.3 — the box centre sits at eye height (11.65),
-      // the gallery-airlock's eye-centred precedent; the 2 × 2 × 3 J0 convention retires
-      // with the closed-decor fallback.
-      expect(dx, '2 m across (x)').toBeCloseTo(2, 9);
-      expect(dy, '3.3 m tall (y)').toBeCloseTo(3.3, 9);
-      expect(dz, '2 m deep (z)').toBeCloseTo(2, 9);
+describe('P4 — the throne-airlock def is retired (DEC-064)', () => {
+  it('is absent from AIRLOCKS; every live airlock keeps headingFrom/headingTo null', () => {
+    expect(AIRLOCKS.some((a) => a.id === 'throne-airlock')).toBe(false);
+    for (const def of AIRLOCKS) {
+      expect(def.headingFrom, def.id).toBeNull();
+      expect(def.headingTo, def.id).toBeNull();
     }
-    expect(def.holdMs).toBe(800);
-  });
-  it('ships the doorway beats (the real opening; the cut rides reduced motion only)', () => {
-    expect(def.transit).toBe('doorway');
   });
 });
 
@@ -238,28 +196,28 @@ describe('P6 — the manifest mirrors the contract', () => {
   });
 });
 
-describe('P8 — the cold entry, the arriving airlock, the seed stop, the «Залы» index', () => {
-  it('a cold entry at #/throne resolves to st-george with zero issues', () => {
+describe('P8 — St George is retired from every visitor surface (DEC-064)', () => {
+  it('a cold entry at #/throne falls back to the square with unknown-route', () => {
     expect(resolveRoute(ENTRIES, '#/throne')).toEqual({
-      node: 'st-george',
+      node: 'square',
       route: '/throne',
-      issues: [],
+      issues: ['unknown-route'],
+    });
+    expect(resolveRoute(ENTRIES, '#/throne?at=2026-06-21T12:00:00Z')).toEqual({
+      node: 'square',
+      route: '/throne',
+      issues: ['unknown-route'],
     });
   });
-  it('the cold entry arrives through the throne-airlock and lands on the entry stop H0', () => {
-    expect(airlockEntering(AIRLOCKS, 'st-george')?.id).toBe('throne-airlock');
+  it('no airlock enters st-george; the kept contract keeps its H0 entry stop for a future return', () => {
+    expect(airlockEntering(AIRLOCKS, 'st-george')).toBeNull();
     expect(georgeContract.rail.stops[0]?.id).toBe('H0');
   });
-  it('the «Залы» index lists the room (the registry is the index)', () => {
+  it('the «Залы» index omits the hall (the registry is the index)', () => {
     const rows = indexRows(ENTRIES, null);
-    expect(rows.map((r) => r.route)).toContain('/throne');
-    const row = rows.find((r) => r.route === '/throne');
-    expect(row?.titleKey).toBe('data.titleStGeorge');
-    expect(row?.node).toBe('st-george');
+    expect(rows.map((r) => r.route)).not.toContain('/throne');
+    expect(rows.some((r) => r.node === 'st-george')).toBe(false);
   });
-  // The browser half of P8 (the smoke walk crossing the airlock both ways with the ledger
-  // back at boot) is the committed e2e battery's contract — it rides the merge gate, not
-  // this node battery.
 });
 
 describe('P10 — the lane’s diff-scope fence (retires at the merge)', () => {

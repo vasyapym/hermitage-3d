@@ -40,7 +40,7 @@ const ROOM_IDS = [
   'rastrelli-gallery',
   'jordan',
   'military-gallery',
-  'st-george',
+  'st-george', // retired to the backlog (DEC-064): kept so the room's own pins still typecheck
 ] as const satisfies readonly RoomId[];
 
 const isRoomId = (handle: NodeHandle): handle is RoomId =>
